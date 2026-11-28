@@ -39,6 +39,15 @@ return [
         'token' => env('MAPBOX_ACCESS_TOKEN'),
     ],
 
+    /*
+     * LibreOffice convierte los Word de las actas a PDF (modo headless).
+     * En macOS suele estar en /Applications/LibreOffice.app/Contents/MacOS/soffice.
+     */
+    'libreoffice' => [
+        'binary' => env('LIBREOFFICE_BINARY', 'soffice'),
+        'timeout' => (int) env('LIBREOFFICE_TIMEOUT', 60),
+    ],
+
     'hostinger_mailbox' => [
         'enabled' => env('HOSTINGER_MAILBOX_ENABLED', false),
         'host' => env('HOSTINGER_IMAP_HOST', 'imap.hostinger.com'),
@@ -57,6 +66,18 @@ return [
             'encryption' => env('HOSTINGER_SMTP_ENCRYPTION', 'ssl'),
             'username' => env('HOSTINGER_SMTP_USERNAME', 'prodenya@desarrollohumanosn.com'),
             'password' => env('HOSTINGER_SMTP_PASSWORD'),
+        ],
+    ],
+
+    'google_gmail' => [
+        'enabled' => env('GOOGLE_GMAIL_ENABLED', false),
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_GMAIL_REDIRECT_URI', env('APP_URL').'/auth/google/callback'),
+        'address' => env('GOOGLE_GMAIL_ADDRESS', 'prodenya.sn@gmail.com'),
+        'scopes' => [
+            'https://www.googleapis.com/auth/gmail.readonly',
+            'https://www.googleapis.com/auth/gmail.send',
         ],
     ],
 

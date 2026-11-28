@@ -1,36 +1,29 @@
 import { createRoot } from 'react-dom/client';
-import { NotificationCenter } from '@/components/notification-center';
+import type { Root } from 'react-dom/client';
 import PasskeyOnboardingModal from '@/components/passkey-onboarding-modal';
 import { Toaster } from '@/components/ui/sonner';
-import type { NotificationItem } from '@/types';
 
-const notificationMount = document.querySelector<HTMLElement>(
-    '[data-site-notification-center]',
+type ReactMount = HTMLElement & {
+    __prodenyaRoot?: Root;
+};
+
+const headerExtrasMount = document.querySelector<ReactMount>(
+    '[data-site-header-extras]',
 );
 
-if (notificationMount) {
+if (headerExtrasMount) {
     try {
-        const notifications = JSON.parse(
-            notificationMount.dataset.notifications ?? '[]',
-        ) as NotificationItem[];
-        const unreadCount = Number(
-            notificationMount.dataset.notificationsUnread ?? 0,
-        );
-        const standalone = notificationMount.dataset.mode !== 'inertia';
-        const passkeyEnabled =
-            notificationMount.dataset.passkeyEnabled === '1';
+        const standalone = headerExtrasMount.dataset.mode !== 'inertia';
+        const passkeyEnabled = headerExtrasMount.dataset.passkeyEnabled === '1';
         const passkeyPasswordConfirmed =
-            notificationMount.dataset.passkeyPasswordConfirmed === '1';
+            headerExtrasMount.dataset.passkeyPasswordConfirmed === '1';
 
-        createRoot(notificationMount).render(
+        const root =
+            headerExtrasMount.__prodenyaRoot ?? createRoot(headerExtrasMount);
+        headerExtrasMount.__prodenyaRoot = root;
+
+        root.render(
             <>
-                <NotificationCenter
-                    initialNotifications={notifications}
-                    initialUnreadCount={unreadCount}
-                    standalone={standalone}
-                    endpoint={notificationMount.dataset.endpoint}
-                    placement="header"
-                />
                 <PasskeyOnboardingModal
                     enabled={passkeyEnabled}
                     passwordConfirmed={passkeyPasswordConfirmed}
@@ -39,6 +32,6 @@ if (notificationMount) {
             </>,
         );
     } catch {
-        notificationMount.remove();
+        headerExtrasMount.remove();
     }
 }

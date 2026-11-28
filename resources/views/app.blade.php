@@ -4,33 +4,37 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        {{-- Inline script to detect system dark mode preference and apply it immediately --}}
+        {{-- Resolve the stored preference before the stylesheet paints the page. --}}
         <script>
             (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
+                let stored = null;
+                try {
+                    stored = localStorage.getItem('appearance');
+                } catch (e) {}
+                const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('appearance='));
+                const cookieAppearance = cookie ? decodeURIComponent(cookie.slice('appearance='.length)) : null;
+                const appearance = ['light', 'dark', 'system'].includes(stored)
+                    ? stored
+                    : (['light', 'dark', 'system'].includes(cookieAppearance) ? cookieAppearance : '{{ $appearance ?? "system" }}');
 
-                if (appearance === 'system') {
-                    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-                    if (prefersDark) {
-                        document.documentElement.classList.add('dark');
-                    }
-                }
+                document.documentElement.classList.toggle(
+                    'dark',
+                    appearance === 'dark' || (appearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches),
+                );
             })();
         </script>
 
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #f3f7f5;
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: #101a20;
             }
         </style>
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="icon" type="image/png" href="{{ asset('assets/img/SN.png') }}">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +51,25 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
-        <x-inertia::app />
+        <div
+            id="initial-app-loader"
+            role="status"
+            aria-live="polite"
+            aria-label="Cargando aplicacion"
+            style="align-items:center;background:#f3f7f5;color:#39795b;display:flex;inset:0;justify-content:center;position:fixed;z-index:99999;"
+        >
+            <div style="align-items:center;display:flex;flex-direction:column;gap:14px;">
+                <div style="align-items:center;border:1px solid rgba(57,121,91,.2);border-radius:16px;display:flex;height:76px;justify-content:center;padding:14px;width:76px;">
+                    <img src="{{ asset('assets/img/SN.png') }}" alt="" style="height:100%;object-fit:contain;width:100%;">
+                </div>
+                <span style="font-size: calc(11px + 2px);font-weight:700;letter-spacing:.16em;text-transform:uppercase;">PRODENYA</span>
+            </div>
+        </div>
+        <div class="flex min-h-screen flex-col">
+            <div class="min-h-screen flex-1">
+                <x-inertia::app />
+            </div>
+            <x-institutional-footer />
+        </div>
     </body>
 </html>

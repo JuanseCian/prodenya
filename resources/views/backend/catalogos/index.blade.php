@@ -14,9 +14,34 @@
         .catalog-page .catalog-primary { background: #397461; }
         .catalog-page .catalog-primary:hover { background: #286047; }
         .catalog-page .catalog-table { border-color: #dce8e3; box-shadow: 0 10px 28px rgba(21, 52, 72, 0.045); }
-        .catalog-page .catalog-table thead { background: #f3f8f5; }
-        .catalog-page .catalog-table tbody tr:hover { background: #f6fbf8; }
+        .catalog-page .catalog-table thead { background: #f3f8f5; border-bottom: 1px solid #dce8e3; }
+        .catalog-page .catalog-table thead th { color: #3b6a57; letter-spacing: 0.09em; }
+        .catalog-page .catalog-table tbody tr:nth-child(even) { background: #fafcfb; }
+        .catalog-page .catalog-table tbody tr:hover { background: #f1f8f4; }
         .catalog-page .catalog-table a:hover { color: #397461; }
+
+        .catalog-action-edit { background: rgba(57, 116, 97, 0.06); border-color: rgba(57, 116, 97, 0.22); color: #397461; }
+        .catalog-action-edit:hover { background: rgba(57, 116, 97, 0.14); border-color: rgba(57, 116, 97, 0.4); box-shadow: 0 4px 10px rgba(57, 116, 97, 0.14); color: #286047; }
+        .catalog-action-delete { background: rgba(185, 58, 77, 0.055); border-color: rgba(185, 58, 77, 0.2); color: #b33a4d; }
+        .catalog-action-delete:hover { background: rgba(185, 58, 77, 0.12); border-color: rgba(185, 58, 77, 0.38); box-shadow: 0 4px 10px rgba(185, 58, 77, 0.14); color: #962f40; }
+
+        html.dark .catalog-page { color: var(--admin-ink); }
+        html.dark .catalog-page .catalog-hero { background: var(--admin-soft); border-color: var(--admin-line); }
+        html.dark .catalog-page .catalog-kicker { color: #8bc39a; }
+        html.dark .catalog-page h2 { color: var(--admin-ink); }
+        html.dark .catalog-page input:focus { border-color: #4a916f !important; box-shadow: 0 0 0 3px rgba(139, 195, 154, 0.18) !important; }
+        html.dark .catalog-page .catalog-primary { background: #2f6350; }
+        html.dark .catalog-page .catalog-primary:hover { background: #26503f; }
+        html.dark .catalog-page .catalog-table { background: var(--admin-soft); border-color: var(--admin-line); }
+        html.dark .catalog-page .catalog-table thead { background: #1d2f39; border-color: var(--admin-line); }
+        html.dark .catalog-page .catalog-table thead th { color: #8bc39a; }
+        html.dark .catalog-page .catalog-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
+        html.dark .catalog-page .catalog-table tbody tr:hover { background: rgba(139, 195, 154, 0.08); }
+        html.dark .catalog-page .catalog-table a:hover { color: #8bc39a; }
+        html.dark .catalog-action-edit { background: rgba(139, 195, 154, 0.1); border-color: rgba(139, 195, 154, 0.3); color: #8bc39a; }
+        html.dark .catalog-action-edit:hover { background: rgba(139, 195, 154, 0.18); border-color: rgba(139, 195, 154, 0.46); color: #b9e8cc; }
+        html.dark .catalog-action-delete { background: rgba(213, 128, 112, 0.1); border-color: rgba(213, 128, 112, 0.3); color: #d58070; }
+        html.dark .catalog-action-delete:hover { background: rgba(213, 128, 112, 0.18); border-color: rgba(213, 128, 112, 0.46); color: #e99b8e; }
     </style>
 @endpush
 
@@ -81,6 +106,8 @@
                                             <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold {{ $value ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
                                                 {{ $value ? 'Activo' : 'Inactivo' }}
                                             </span>
+                                        @elseif (($column['type'] ?? null) === 'list')
+                                            <span>{{ collect($value ?? [])->implode(' / ') ?: '—' }}</span>
                                         @else
                                             <span class="{{ $loop->first ? 'font-bold text-slate-800' : '' }}">{{ $value ?: '—' }}</span>
                                         @endif
@@ -88,14 +115,14 @@
                                 @endforeach
                                 <td class="px-5 py-4">
                                     <div class="flex justify-end gap-2">
-                                        <a href="{{ route('admin.catalogos.edit', ['catalog' => $catalog, 'item' => $item->getKey()]) }}" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600" title="Editar">
+                                        <a href="{{ route('admin.catalogos.edit', ['catalog' => $catalog, 'item' => $item->getKey()]) }}" class="catalog-action-edit inline-flex h-9 w-9 items-center justify-center rounded-lg border transition" title="Editar">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <form method="POST" action="{{ route('admin.catalogos.destroy', ['catalog' => $catalog, 'item' => $item->getKey()]) }}" onsubmit="return confirm('¿Eliminar este registro?');">
+                                        <form method="POST" action="{{ route('admin.catalogos.destroy', ['catalog' => $catalog, 'item' => $item->getKey()]) }}" onsubmit="return confirm('{{ ($definition['logical_delete'] ?? false) ? '¿Desactivar este registro?' : '¿Eliminar este registro?' }}');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600" title="Eliminar">
-                                                <i class="bi bi-trash3"></i>
+                                            <button type="submit" class="catalog-action-delete inline-flex h-9 w-9 items-center justify-center rounded-lg border transition" title="{{ ($definition['logical_delete'] ?? false) ? 'Desactivar' : 'Eliminar' }}">
+                                                <i class="bi bi-{{ ($definition['logical_delete'] ?? false) ? 'slash-circle' : 'trash3' }}"></i>
                                             </button>
                                         </form>
                                     </div>

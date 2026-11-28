@@ -32,6 +32,7 @@ class Legajo extends Model
         'intervenciones' => 'Intervenciones y registros',
         'derivaciones' => 'Derivaciones y responsables',
         'medidas_abrigo' => 'Medidas de abrigo',
+        'auh' => 'Asignación Universal por Hijo (AUH)',
         'estadisticas' => 'Estadísticas del legajo',
     ];
 
@@ -89,7 +90,12 @@ class Legajo extends Model
             'legajo_problematica',
             'legajo_id',
             'problematica_id',
-        );
+        )->withPivot('detalle');
+    }
+
+    public function mailMessages(): BelongsToMany
+    {
+        return $this->belongsToMany(MailMessage::class, 'mail_message_legajo', 'legajo_id', 'mail_message_id');
     }
 
     public function persona(): BelongsTo

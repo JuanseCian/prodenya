@@ -4,12 +4,17 @@ use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminHomeController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuditoriaController;
-use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\AvisoController;
 use App\Http\Controllers\EstadisticasController;
+use App\Http\Controllers\ManualController;
+use App\Http\Controllers\PuntajeController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::middleware('rol:admin,operador,consulta,oficios,coordinador,profesional,administrativo')
+        ->get('/manual/usuario/pdf', [ManualController::class, 'download'])
+        ->name('manual.download');
+
     Route::controller(EstadisticasController::class)
         ->prefix('estadisticas')
         ->name('estadisticas')
@@ -26,6 +31,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::middleware('rol:admin,coordinador,profesional,administrativo')
                 ->get('/agenda', 'agenda')->name('.agenda');
         });
+
+    Route::middleware('rol:admin,coordinador')
+        ->get('/estadisticas/ranking', [PuntajeController::class, 'index'])
+        ->name('estadisticas.ranking');
 });
 
 Route::middleware(['auth', 'verified'])
@@ -48,7 +57,21 @@ Route::middleware(['auth', 'verified'])
             Route::post('usuarios/{user}/reactivar', [AdminUserController::class, 'reactivate'])->whereNumber('user')->name('usuarios.reactivar');
             Route::post('usuarios/{user}/archivar', [AdminUserController::class, 'archive'])->whereNumber('user')->name('usuarios.archivar');
             Route::post('usuarios/{user}/restaurar', [AdminUserController::class, 'restore'])->whereNumber('user')->name('usuarios.restaurar');
+
+            Route::controller(AvisoController::class)
+                ->prefix('avisos')
+                ->name('avisos.')
+                ->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::get('crear', 'create')->name('create');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('{aviso}/editar', 'edit')->whereNumber('aviso')->name('edit');
+                    Route::put('{aviso}', 'update')->whereNumber('aviso')->name('update');
+                    Route::post('{aviso}/desactivar', 'desactivar')->whereNumber('aviso')->name('desactivar');
+                    Route::post('{aviso}/reactivar', 'reactivar')->whereNumber('aviso')->name('reactivar');
+                });
         });
+
     });
 
 Route::middleware(['auth', 'verified', 'rol:admin'])
@@ -73,3 +96,11 @@ require __DIR__.'/mailbox.php';
 require __DIR__.'/comunicacion.php';
 require __DIR__.'/notificaciones.php';
 require __DIR__.'/workflow.php';
+require __DIR__.'/actas.php';
+require __DIR__.'/legal.php';
+
+if (app()->isLocal()) {
+    Route::get('/_errores/{codigo}', fn (int $codigo) => abort($codigo))
+        ->whereIn('codigo', ['403', '404', '419', '500', '503'])
+        ->name('errores.preview');
+}

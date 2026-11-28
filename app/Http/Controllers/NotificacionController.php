@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Notifications\MensajePrivadoNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,8 +13,8 @@ class NotificacionController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'notificaciones' => $this->notificaciones($request),
-            'notificacionesNoLeidas' => (int) $request->user()->unreadNotifications()->count(),
+            'notificaciones' => $request->user()->notificacionesRecientes(),
+            'notificacionesNoLeidas' => $request->user()->avisosSinLeer(),
         ]);
     }
 
@@ -31,32 +32,15 @@ class NotificacionController extends Controller
 
     public function marcarTodasLeidas(Request $request): RedirectResponse|JsonResponse
     {
-        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+        $request->user()->unreadNotifications()
+            ->where('type', '!=', MensajePrivadoNotification::class)
+            ->update(['read_at' => now()]);
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true]);
         }
 
         return back();
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function notificaciones(Request $request): array
-    {
-        return $request->user()->notifications()
-            ->latest()
-            ->limit(10)
-            ->get()
-            ->map(fn (DatabaseNotification $notification): array => [
-                'id' => $notification->id,
-                'titulo' => $notification->data['titulo'] ?? 'Notificación',
-                'mensaje' => $notification->data['mensaje'] ?? '',
-                'url' => $notification->data['url'] ?? null,
-                'leida' => $notification->read_at !== null,
-                'creada_en' => $notification->created_at?->toIso8601String(),
-            ])
-            ->values()
-            ->all();
     }
 
     private function autorizarNotificacion(Request $request, DatabaseNotification $notification): void

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuhController;
 use App\Http\Controllers\CoberturaSaludController;
 use App\Http\Controllers\CudController;
 use App\Http\Controllers\DerivacionCasoController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\GrupoFamiliarController;
 use App\Http\Controllers\IntervencionController;
 use App\Http\Controllers\LegajoController;
 use App\Http\Controllers\MedidaAbrigoController;
+use App\Models\Auh;
 use App\Models\Barrio;
 use App\Models\Localidad;
 use App\Models\Persona;
@@ -15,14 +17,17 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     // Legajos es la única experiencia visible. Estas rutas mantienen enlaces antiguos funcionando.
-    Route::middleware('rol:admin,operador,coordinador,administrativo')->group(function () {
+    Route::middleware('rol:admin,operador,coordinador,profesional,administrativo')->group(function () {
         Route::get('personas/nueva', fn () => redirect()->route('legajos.create'))->name('personas.create');
         Route::get('legajos/create', [LegajoController::class, 'create'])->name('legajos.create');
         Route::post('legajos', [LegajoController::class, 'store'])->name('legajos.store');
-        Route::get('/legajos/{legajo}/edit', [LegajoController::class, 'edit'])->name('legajos.edit')->whereNumber('legajo');
-        Route::put('/legajos/{legajo}', [LegajoController::class, 'update'])->name('legajos.update')->whereNumber('legajo');
         Route::patch('/legajos/{legajo}/cerrar', [LegajoController::class, 'cerrar'])->name('legajos.cerrar')->whereNumber('legajo');
         Route::patch('/legajos/{legajo}/reabrir', [LegajoController::class, 'reabrir'])->name('legajos.reabrir')->whereNumber('legajo');
+    });
+
+    Route::middleware('rol:admin,administrativo')->group(function () {
+        Route::get('/legajos/{legajo}/edit', [LegajoController::class, 'edit'])->name('legajos.edit')->whereNumber('legajo');
+        Route::put('/legajos/{legajo}', [LegajoController::class, 'update'])->name('legajos.update')->whereNumber('legajo');
     });
 
     Route::middleware('rol:admin,coordinador')->group(function () {
@@ -39,6 +44,19 @@ Route::middleware(['auth'])->group(function () {
             ->name('legajos.cobertura.archivos.descargar')->whereNumber(['legajo', 'archivo']);
     });
 
+    Route::middleware('rol:admin,operador,coordinador,profesional,administrativo')->group(function () {
+        Route::post('/legajos/{legajo}/auh/archivos', [AuhController::class, 'store'])
+            ->name('legajos.auh.archivos.store')->whereNumber('legajo');
+        Route::post('/legajos/{legajo}/auh/planillas/{tipo}', [AuhController::class, 'generarPlanilla'])
+            ->name('legajos.auh.planillas.generar')->whereNumber('legajo')
+            ->whereIn('tipo', array_keys(Auh::PLANILLAS));
+        Route::post('/legajos/{legajo}/auh/planillas/{tipo}/firmar', [AuhController::class, 'firmarPlanilla'])
+            ->name('legajos.auh.planillas.firmar')->whereNumber('legajo')
+            ->whereIn('tipo', array_keys(Auh::PLANILLAS));
+        Route::delete('/legajos/{legajo}/auh/archivos/{auhArchivo}', [AuhController::class, 'destroy'])
+            ->name('legajos.auh.archivos.eliminar')->whereNumber(['legajo', 'auhArchivo']);
+    });
+
     Route::middleware('rol:admin,operador,coordinador,profesional')->group(function () {
         Route::get('/legajos/{legajo}/intervenciones/create', [IntervencionController::class, 'create'])->name('legajos.intervenciones.create')->whereNumber('legajo');
         Route::post('/legajos/{legajo}/intervenciones', [IntervencionController::class, 'store'])->name('legajos.intervenciones.store')->whereNumber('legajo');
@@ -51,6 +69,8 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('rol:admin,coordinador,profesional,administrativo')->group(function () {
         Route::post('/legajos/{legajo}/vinculos', [GrupoFamiliarController::class, 'store'])
             ->name('legajos.vinculos.store')->whereNumber('legajo');
+        Route::patch('/legajos/{legajo}/vinculos/{vinculo}/familiar', [GrupoFamiliarController::class, 'actualizarFamiliar'])
+            ->name('legajos.vinculos.familiar')->whereNumber(['legajo', 'vinculo']);
         Route::delete('/legajos/{legajo}/vinculos/{vinculo}', [GrupoFamiliarController::class, 'destroy'])
             ->name('legajos.vinculos.destroy')->whereNumber(['legajo', 'vinculo']);
     });
@@ -86,6 +106,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('legajos.cud.archivos.descargar')->whereNumber(['legajo', 'cudArchivo']);
         Route::get('/legajos/{legajo}/medidas-abrigo/actas/{acta}', [MedidaAbrigoController::class, 'download'])
             ->name('legajos.medidas-abrigo.actas.descargar')->whereNumber(['legajo', 'acta']);
+        Route::get('/legajos/{legajo}/auh/archivos/{auhArchivo}', [AuhController::class, 'download'])
+            ->name('legajos.auh.archivos.descargar')->whereNumber(['legajo', 'auhArchivo']);
         Route::get('/legajos/{legajo}', [LegajoController::class, 'show'])->name('legajos.show')->whereNumber('legajo');
         Route::get('/legajos/{legajo}/previsualizar-word', [LegajoController::class, 'previsualizarWord'])
             ->name('legajos.previsualizar-word')->whereNumber('legajo');

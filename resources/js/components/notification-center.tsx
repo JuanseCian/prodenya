@@ -1,4 +1,4 @@
-import { usePoll, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { Bell, CheckCheck, ExternalLink, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -26,7 +26,7 @@ type Props = {
     initialUnreadCount: number;
     standalone?: boolean;
     endpoint?: string;
-    placement?: 'floating' | 'header' | 'dashboard';
+    placement?: 'floating' | 'header';
 };
 
 export function NotificationCenter({
@@ -69,14 +69,6 @@ export function NotificationCenter({
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [open]);
 
-    usePoll(
-        POLLING_INTERVAL,
-        {
-            only: ['notificaciones', 'notificacionesNoLeidas'],
-        },
-        { mode: 'rest', autoStart: !standalone },
-    );
-
     useEffect(() => {
         if (standalone || !endpoint) {
             return;
@@ -93,7 +85,7 @@ export function NotificationCenter({
     }, [endpoint, standalone]);
 
     useEffect(() => {
-        if (!standalone || !endpoint) {
+        if (!endpoint) {
             return;
         }
 
@@ -270,28 +262,28 @@ export function NotificationCenter({
             className={
                 placement === 'header'
                     ? 'relative z-[70]'
-                    : placement === 'dashboard'
-                      ? 'relative z-[70]'
-                      : 'fixed top-20 right-4 z-[70]'
+                    : 'fixed top-20 right-4 z-[70]'
             }
         >
             <button
                 ref={triggerRef}
                 type="button"
-                aria-label="Abrir notificaciones"
+                aria-label={
+                    unreadCount > 0
+                        ? `Abrir notificaciones, ${unreadCount} sin leer`
+                        : 'Abrir notificaciones'
+                }
                 aria-expanded={open}
                 onClick={() => setOpen((actual) => !actual)}
-                className={`relative grid size-11 place-items-center rounded-full border transition focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none ${
+                className={`relative grid size-11 place-items-center border transition focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none ${
                     placement === 'header'
-                        ? 'border-white/20 bg-white/10 text-white shadow-none hover:border-white/30 hover:bg-white/16'
-                        : placement === 'dashboard'
-                          ? 'border-[#DCE3DF] bg-white text-[#2C4A5E] shadow-sm hover:bg-[#F3F7F4]'
-                          : 'border-[#DCE3DF] bg-white text-[#2C4A5E] shadow-[0_8px_24px_rgba(23,50,71,0.16)] hover:bg-[#F3F7F4] dark:border-[#3B4552] dark:bg-[#232A34] dark:text-white dark:hover:bg-[#2E3742]'
+                        ? 'rounded-lg border-white/20 bg-white/10 text-white shadow-none hover:border-white/30 hover:bg-white/16'
+                        : 'rounded-full border-[#DCE3DF] bg-white text-[#2C4A5E] shadow-[0_8px_24px_rgba(23,50,71,0.16)] hover:bg-[#F3F7F4] dark:border-[#3B4552] dark:bg-[#232A34] dark:text-white dark:hover:bg-[#2E3742]'
                 }`}
             >
                 <Bell size={19} />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-[#A84635] px-1 text-[0.65rem] font-bold text-white">
+                    <span className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-[#A84635] px-1 text-[length:calc(0.65rem_+_2px)] font-bold text-white">
                         {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                 )}
@@ -383,7 +375,7 @@ export function NotificationCenter({
                                         <span className="mt-1 block text-xs leading-5 text-[#697586] dark:text-white/60">
                                             {notification.mensaje}
                                         </span>
-                                        <span className="mt-1 block text-[0.68rem] text-[#9AA5A0]">
+                                        <span className="mt-1 block text-[length:calc(0.68rem_+_2px)] text-[#9AA5A0]">
                                             {formatDate(notification.creada_en)}
                                         </span>
                                     </span>

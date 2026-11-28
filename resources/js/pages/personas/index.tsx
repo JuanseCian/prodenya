@@ -39,7 +39,7 @@ const GENERO_LABEL: Record<string, string> = {
 };
 
 const thClass =
-    'px-4 py-3 text-left text-[0.68rem] font-bold tracking-[0.12em] text-[#6B8F71] uppercase whitespace-nowrap';
+    'px-4 py-3 text-left text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#6B8F71] uppercase whitespace-nowrap';
 const tdClass = 'px-4 py-3.5 align-top text-sm text-[#2B2F36]';
 
 export default function PersonasIndex({
@@ -69,7 +69,7 @@ export default function PersonasIndex({
             <Head title="Personas" />
 
             <main
-                className="min-h-screen bg-[#F4F6F5] px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
+                className="admin-page-shell min-h-screen bg-background px-4 py-7 sm:px-6 sm:py-9 lg:px-8"
                 style={{ fontFamily: FONT_BODY }}
             >
                 <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
