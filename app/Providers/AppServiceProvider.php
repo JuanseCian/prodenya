@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Notifications\Channels\ResilientBroadcastChannel;
 use Carbon\CarbonImmutable;
+use Illuminate\Notifications\Channels\BroadcastChannel;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Vite;
@@ -16,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(BroadcastChannel::class, ResilientBroadcastChannel::class);
     }
 
     /**

@@ -182,13 +182,14 @@ class ComunicacionController extends Controller
                     : ($archivos !== [] ? 'Te enviaron archivos.' : 'Te compartieron un recurso.');
 
                 $conversacion->loadMissing('usuarios');
-                $conversacion->usuarios
+
+                DB::afterCommit(fn () => $conversacion->usuarios
                     ->where('id', '!=', $request->user()->id)
                     ->each(fn (User $usuario) => $usuario->notify(new MensajePrivadoNotification(
                         conversacionId: $conversacion->id,
                         remitente: $request->user()->name,
                         mensaje: $textoNotificacion,
-                    )));
+                    ))));
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($rutas);

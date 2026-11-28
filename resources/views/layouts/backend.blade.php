@@ -607,8 +607,6 @@
         ? \App\Models\User::where('estado_cuenta', \App\Models\User::ESTADO_PENDIENTE)->count()
         : 0;
 
-    $notificacionesNoLeidas = $usuarioActual ? (int) $usuarioActual->unreadNotifications()->count() : 0;
-
     $nombreUsuario = $usuarioActual?->name ?? '';
     $inicialesUsuario = collect(preg_split('/\s+/', trim($nombreUsuario)))
         ->filter()
@@ -834,31 +832,6 @@
 
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">
 
-                    {{-- Tema --}}
-                    <button
-                        type="button"
-                        id="backend-theme-toggle"
-                        class="backend-icon-button"
-                        aria-label="Cambiar tema claro u oscuro"
-                        title="Cambiar tema"
-                    >
-                        <i class="bi bi-moon-stars backend-theme-icon-light" aria-hidden="true"></i>
-                        <i class="bi bi-sun backend-theme-icon-dark" aria-hidden="true"></i>
-                    </button>
-
-                    {{-- Notificaciones --}}
-                    <a
-                        href="{{ route('home') }}"
-                        class="backend-icon-button"
-                        aria-label="{{ $notificacionesNoLeidas > 0 ? $notificacionesNoLeidas.' notificaciones sin leer' : 'Notificaciones' }}"
-                        title="Ver notificaciones en el sistema"
-                    >
-                        <i class="bi bi-bell" aria-hidden="true"></i>
-                        @if ($notificacionesNoLeidas > 0)
-                            <span class="backend-icon-badge">{{ $notificacionesNoLeidas > 9 ? '9+' : $notificacionesNoLeidas }}</span>
-                        @endif
-                    </a>
-
                     @auth
                         {{-- Menú de usuario --}}
                         <div class="relative">
@@ -979,7 +952,6 @@
             const backdrop = document.getElementById('backend-sidebar-backdrop');
             const collapseToggle = document.getElementById('backend-sidebar-collapse');
             const topbar = document.getElementById('backend-topbar');
-            const themeToggle = document.getElementById('backend-theme-toggle');
             const userToggle = document.getElementById('backend-user-toggle');
             const userMenu = document.getElementById('backend-user-menu');
 
@@ -1002,14 +974,6 @@
             const syncTopbarShadow = () => topbar?.classList.toggle('is-scrolled', window.scrollY > 8);
             syncTopbarShadow();
             window.addEventListener('scroll', syncTopbarShadow, { passive: true });
-
-            /* Tema claro / oscuro (comparte la preferencia con el sistema principal) */
-            themeToggle?.addEventListener('click', () => {
-                const nextAppearance = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-                document.documentElement.classList.toggle('dark', nextAppearance === 'dark');
-                storage.set('appearance', nextAppearance);
-                document.cookie = `appearance=${nextAppearance};path=/;max-age=${60 * 60 * 24 * 365};SameSite=Lax`;
-            });
 
             /* Menú de usuario */
             const setUserMenu = (isOpen) => {
