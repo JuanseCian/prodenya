@@ -6,6 +6,7 @@ use Database\Factories\ActaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Acta extends Model
 {
@@ -187,5 +188,23 @@ class Acta extends Model
     public function creadoPor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creado_por');
+    }
+
+    /**
+     * Legajos adicionales (más allá del primero, guardado en legajo_id) a los que
+     * quedó vinculada esta acta rápida.
+     */
+    public function vinculosLegajo(): HasMany
+    {
+        return $this->hasMany(ActaLegajo::class, 'acta_id');
+    }
+
+    /**
+     * Si esta acta (su legajo principal o alguno de los adicionales) ya está
+     * vinculada al legajo indicado.
+     */
+    public function estaVinculadaA(int $legajoId): bool
+    {
+        return $this->legajo_id === $legajoId || $this->vinculosLegajo()->where('legajo_id', $legajoId)->exists();
     }
 }

@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Models\Acta;
+use App\Models\ActaLegajo;
 use App\Models\AuditoriaEvento;
 use App\Models\Intervencion;
 use App\Models\Legajo;
 use App\Models\TipoIntervencion;
 use App\Models\User;
+use App\Support\FirmaPng;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -350,23 +352,102 @@ class ActaService
     }
 
     /**
-     * Vincula un acta hecha sin legajo: queda asentada como intervención.
+     * Vincula un acta a un legajo. La primera vez queda asentada en esa misma
+     * acta, como siempre. Si ya tenía un legajo y hace falta vincularla a otro
+     * más, se agrega sin tocar el original: las actas de AUH suman el mismo
+     * documento a la sección AUH de ese legajo, y las demás generan su propia
+     * copia firmada con el número de ese legajo, igual que al copiar una
+     * intervención a legajos destino.
      *
      * @param  array<int, string>  $rutas
      */
     public function vincular(Acta $acta, Legajo $legajo, User $usuario, array &$rutas = []): void
     {
-        $acta->update([
+        if ($acta->legajo_id === null) {
+            $acta->update([
+                'legajo_id' => $legajo->id,
+                'vinculado_por' => $usuario->id,
+                'vinculado_en' => now(),
+            ]);
+
+            $this->asentarEnLegajo($acta, $legajo, $usuario, null, $rutas);
+            $this->puntaje->registrarActaVinculada($acta, $usuario);
+
+            AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'intervencion_id' => $acta->intervencion_id]);
+
+            return;
+        }
+
+        if (Acta::esAuh($acta->tipo)) {
+            $this->sumarAAuhDelLegajo($acta, $legajo, $usuario->id, $rutas);
+
+            ActaLegajo::create([
+                'acta_id' => $acta->id,
+                'legajo_id' => $legajo->id,
+                'vinculado_por' => $usuario->id,
+                'vinculado_en' => now(),
+            ]);
+
+            AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'adicional' => true]);
+
+            return;
+        }
+
+        $acta->loadMissing(['intervencion', 'creadoPor']);
+        $copia = $this->registrar(
+            $acta->tipo,
+            $acta->datos ?? [],
+            $this->firmasParaCopia($acta),
+            $usuario,
+            $legajo,
+            $acta->persona_id,
+            null,
+            $rutas,
+            $acta->creadoPor,
+        );
+
+        $grupoCopiaId = $acta->intervencion?->grupo_copia_id ?: (string) Str::uuid();
+
+        if ($acta->intervencion && $acta->intervencion->grupo_copia_id === null) {
+            $acta->intervencion->update(['grupo_copia_id' => $grupoCopiaId]);
+        }
+
+        if ($copia->intervencion_id) {
+            Intervencion::whereKey($copia->intervencion_id)->update([
+                'grupo_copia_id' => $grupoCopiaId,
+                'intervencion_origen_id' => $acta->intervencion_id,
+            ]);
+        }
+
+        ActaLegajo::create([
+            'acta_id' => $acta->id,
             'legajo_id' => $legajo->id,
+            'intervencion_id' => $copia->intervencion_id,
+            'acta_copia_id' => $copia->id,
             'vinculado_por' => $usuario->id,
             'vinculado_en' => now(),
         ]);
 
-        $this->asentarEnLegajo($acta, $legajo, $usuario, null, $rutas);
+        AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'acta_copia_id' => $copia->id, 'adicional' => true]);
+    }
 
-        $this->puntaje->registrarActaVinculada($acta, $usuario);
+    /**
+     * Firmas ya dibujadas de una acta guardada, para generar la copia de otro
+     * legajo con las mismas firmas (el PNG solo vive dentro del Word original).
+     *
+     * @return array<string, array{nombre: string, png: string}>
+     */
+    private function firmasParaCopia(Acta $acta): array
+    {
+        $imagenes = $this->imagenesDeFirmas($acta);
 
-        AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'intervencion_id' => $acta->intervencion_id]);
+        return collect($acta->firmas ?? [])
+            ->filter(fn (array $firma) => isset($imagenes[$firma['rol']]))
+            ->mapWithKeys(fn (array $firma) => [$firma['rol'] => [
+                'nombre' => $firma['nombre'],
+                'png' => FirmaPng::decodificar($imagenes[$firma['rol']]) ?? '',
+            ]])
+            ->all();
     }
 
     /**

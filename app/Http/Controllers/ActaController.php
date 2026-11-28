@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreActaRequest;
 use App\Models\Acta;
+use App\Models\ActaLegajo;
 use App\Models\AuditoriaEvento;
 use App\Models\Legajo;
 use App\Models\Persona;
@@ -238,6 +239,7 @@ class ActaController extends Controller
                 'creado_en' => $acta->creado_en?->toIso8601String(),
                 'firmas' => $acta->firmas ?? [],
                 'secciones' => $this->detalle($acta),
+                'legajos_adicionales' => $acta->legajo_id ? $this->legajosAdicionales($acta) : [],
             ],
         ]);
     }
@@ -262,8 +264,8 @@ class ActaController extends Controller
             ['legajo_id.required' => 'Elegí el legajo.', 'legajo_id.exists' => 'El legajo elegido no existe.'],
         );
 
-        if ($acta->legajo_id !== null) {
-            return back()->withErrors(['legajo_id' => 'Esta acta ya está vinculada a un legajo.']);
+        if ($acta->estaVinculadaA((int) $datos['legajo_id'])) {
+            return back()->withErrors(['legajo_id' => 'Esta acta ya está vinculada a ese legajo.']);
         }
 
         $legajo = Legajo::findOrFail($datos['legajo_id']);
@@ -405,6 +407,22 @@ class ActaController extends Controller
             'vista_url' => route('actas.vista', $acta),
             'vincular_url' => route('actas.vincular', $acta),
         ];
+    }
+
+    /**
+     * Legajos a los que se vinculó esta acta además del principal, con el enlace
+     * a la copia firmada que le corresponde a cada uno (la misma acta, si es de AUH).
+     *
+     * @return array<int, array{legajo: array{id: int, numero_legajo: string, url: string}, vista_url: string}>
+     */
+    private function legajosAdicionales(Acta $acta): array
+    {
+        return $acta->vinculosLegajo()->with(['legajo', 'actaCopia'])->get()
+            ->map(fn (ActaLegajo $vinculo) => [
+                'legajo' => $this->legajoResumen($vinculo->legajo),
+                'vista_url' => route('actas.vista', $vinculo->acta_copia_id ?? $acta),
+            ])
+            ->all();
     }
 
     /**

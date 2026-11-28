@@ -26,6 +26,11 @@ class Problematica extends Model
      */
     public const NOMBRE_OTROS = 'Otros';
 
+    /**
+     * Problemática que habilita la consulta de causas penales en Entramados.
+     */
+    public const NOMBRE_PENAL_JUVENIL = 'Responsabilidad penal juvenil';
+
     public static function idOtros(): ?int
     {
         return static::query()->where('nombre', self::NOMBRE_OTROS)->value('id');

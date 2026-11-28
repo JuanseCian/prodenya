@@ -146,7 +146,89 @@ test('a signed AUH form linked later joins the legajo AUH without creating an in
 
     $this->actingAs($admin)
         ->patch(route('actas.vincular', $acta), ['legajo_id' => $legajo->id])
-        ->assertSessionHasErrors(['legajo_id' => 'Esta acta ya está vinculada a un legajo.']);
+        ->assertSessionHasErrors(['legajo_id' => 'Esta acta ya está vinculada a ese legajo.']);
+});
+
+test('an AUH form already linked can be vinculated to a second legajo without duplicating the Acta row', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+    $hermano = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
+
+    $this->actingAs($admin)->post(route('actas.store', 'auh_declaracion_jurada'), [
+        'legajo_id' => $legajo->id,
+        'responsable' => ['nombre' => 'Pérez, Ana'],
+        'firmas' => [
+            'mds' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
+            'responsable' => ['dibujo' => firmaActaDePrueba()],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $acta = Acta::sole();
+
+    $this->actingAs($admin)
+        ->patch(route('actas.vincular', $acta), ['legajo_id' => $hermano->id])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(Acta::count())->toBe(1)
+        ->and($acta->estaVinculadaA($legajo->id))->toBeTrue()
+        ->and($acta->estaVinculadaA($hermano->id))->toBeTrue()
+        ->and(AuhArchivo::count())->toBe(2)
+        ->and($hermano->auhActual()->first()->archivos()->where('tipo', 'declaracion_jurada')->count())->toBe(1);
+
+    $this->actingAs($admin)
+        ->patch(route('actas.vincular', $acta), ['legajo_id' => $hermano->id])
+        ->assertSessionHasErrors(['legajo_id' => 'Esta acta ya está vinculada a ese legajo.']);
+});
+
+test('a signed quick acta already linked to a legajo can be vinculated to a second one, with its own signed copy and intervention', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+    $hermano = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
+
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), [
+        'legajo_id' => $legajo->id,
+        'fecha' => '2026-11-20',
+        'compareciente_nombre' => 'Pérez, Marta',
+        'relato' => 'Visita conjunta por ambos hermanos.',
+        'firmas' => [
+            'compareciente' => ['nombre' => 'Marta Pérez', 'dibujo' => firmaActaDePrueba()],
+            'equipo' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $original = Acta::sole();
+
+    $this->actingAs($admin)
+        ->patch(route('actas.vincular', $original), ['legajo_id' => $hermano->id])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(Acta::count())->toBe(2);
+
+    $copia = Acta::where('id', '!=', $original->id)->sole();
+    [$xmlCopia, $imagenesCopia] = documentoDeActa($copia);
+
+    expect($copia->legajo_id)->toBe($hermano->id)
+        ->and($copia->firmado)->toBeTrue()
+        ->and($imagenesCopia)->toBe(2)
+        ->and($xmlCopia)->toContain('Visita conjunta por ambos hermanos.')
+        ->and($copia->intervencion)->not->toBeNull()
+        ->and($copia->intervencion->legajo_id)->toBe($hermano->id)
+        ->and($copia->intervencion->intervencion_origen_id)->toBe($original->intervencion_id)
+        ->and($copia->intervencion->grupo_copia_id)->not->toBeNull()
+        ->and($original->fresh()->intervencion->grupo_copia_id)->toBe($copia->intervencion->grupo_copia_id);
+
+    $this->actingAs($admin)
+        ->get(route('actas.vista', $original))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('acta.legajos_adicionales.0.legajo.numero_legajo', $hermano->numero_legajo)
+            ->where('acta.legajos_adicionales.0.vista_url', route('actas.vista', $copia)));
+
+    $this->actingAs($admin)
+        ->get(route('legajos.show', $hermano))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('intervenciones.0.acta.etiqueta', 'Acta inicial'));
 });
 
 test('an unsigned AUH form is linked but does not count as signed in the legajo AUH', function () {
@@ -406,8 +488,10 @@ test('the barrio and school of an acta must be selected from loaded catalogs', f
 
 function crearLegajoParaActa(User $usuario, string $nombre, string $apellido, string $dni): Legajo
 {
-    $provincia = DB::table('provincias')->insertGetId(['nombre' => 'Buenos Aires']);
-    $localidad = DB::table('localidades')->insertGetId(['nombre' => 'San Nicolás', 'provincia_id' => $provincia, 'codigo_postal' => 2900]);
+    $provincia = DB::table('provincias')->where('nombre', 'Buenos Aires')->value('id')
+        ?? DB::table('provincias')->insertGetId(['nombre' => 'Buenos Aires']);
+    $localidad = DB::table('localidades')->where('nombre', 'San Nicolás')->value('id')
+        ?? DB::table('localidades')->insertGetId(['nombre' => 'San Nicolás', 'provincia_id' => $provincia, 'codigo_postal' => 2900]);
     $persona = Persona::create([
         'nombre' => $nombre,
         'apellido' => $apellido,

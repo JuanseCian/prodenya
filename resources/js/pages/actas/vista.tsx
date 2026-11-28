@@ -1,9 +1,17 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, FileText } from 'lucide-react';
+import { ArrowLeft, FileText, Link2 } from 'lucide-react';
+import { useState } from 'react';
 
 import ActaContenido from '@/components/acta-contenido';
 import DescargarActaMenu from '@/components/descargar-acta-menu';
+import { Button } from '@/components/ui/button';
+import VincularActaDialog from '@/components/vincular-acta-dialog';
 import actasRoutes from '@/routes/actas';
+
+interface LegajoAdicional {
+    legajo: { id: number; numero_legajo: string; url: string };
+    vista_url: string;
+}
 
 interface ActaVista {
     id: number;
@@ -15,8 +23,10 @@ interface ActaVista {
     creado_por: string | null;
     creado_en: string | null;
     legajo: { numero_legajo: string; url: string } | null;
+    legajos_adicionales: LegajoAdicional[];
     descarga_url: string;
     descarga_pdf_url: string;
+    vincular_url: string;
     firmas: { rol_label: string; nombre: string }[];
     secciones: {
         titulo: string;
@@ -35,6 +45,8 @@ const fecha = (valor: string | null): string =>
         : '—';
 
 export default function ActaVista({ acta }: Props) {
+    const [vinculando, setVinculando] = useState(false);
+
     return (
         <>
             <Head title={`Ver ${acta.etiqueta}`} />
@@ -71,12 +83,25 @@ export default function ActaVista({ acta }: Props) {
                                         </p>
                                     </div>
                                 </div>
-                                <DescargarActaMenu
-                                    wordUrl={acta.descarga_url}
-                                    pdfUrl={acta.descarga_pdf_url}
-                                    etiqueta={acta.etiqueta}
-                                    variant="outline"
-                                />
+                                <div className="flex flex-wrap items-start gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => setVinculando(true)}
+                                    >
+                                        <Link2 className="size-3.5" />
+                                        {acta.legajo
+                                            ? 'Vincular a otro legajo'
+                                            : 'Vincular a un legajo'}
+                                    </Button>
+                                    <DescargarActaMenu
+                                        wordUrl={acta.descarga_url}
+                                        pdfUrl={acta.descarga_pdf_url}
+                                        etiqueta={acta.etiqueta}
+                                        variant="outline"
+                                    />
+                                </div>
                             </div>
                             <p className="mt-4 text-xs font-medium text-muted-foreground">
                                 {acta.requiere_firma
@@ -85,12 +110,34 @@ export default function ActaVista({ acta }: Props) {
                                         : 'Acta sin todas las firmas requeridas.'
                                     : 'Acta sin firma digital requerida.'}
                             </p>
+
+                            {acta.legajos_adicionales.length > 0 && (
+                                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                    <span className="font-medium">
+                                        También vinculada a:
+                                    </span>
+                                    {acta.legajos_adicionales.map((item) => (
+                                        <Link
+                                            key={item.legajo.id}
+                                            href={item.vista_url}
+                                            className="rounded-full bg-secondary px-2.5 py-1 font-medium text-secondary-foreground hover:bg-accent"
+                                        >
+                                            Legajo {item.legajo.numero_legajo}
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
                         </header>
 
                         <ActaContenido acta={acta} />
                     </article>
                 </div>
             </main>
+
+            <VincularActaDialog
+                acta={vinculando ? acta : null}
+                onClose={() => setVinculando(false)}
+            />
         </>
     );
 }

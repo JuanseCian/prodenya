@@ -950,6 +950,12 @@
         $mensajesSinLeer = auth()->check()
             ? (int) (isset($page) ? data_get($page, 'props.comunicacionNoLeidos', 0) : auth()->user()->mensajesSinLeer())
             : 0;
+        $notificacionesIniciales = auth()->check()
+            ? (isset($page) ? (array) data_get($page, 'props.notificaciones', []) : auth()->user()->notificacionesRecientes())
+            : [];
+        $notificacionesNoLeidasIniciales = auth()->check()
+            ? (int) (isset($page) ? data_get($page, 'props.notificacionesNoLeidas', 0) : auth()->user()->unreadNotifications()->count())
+            : 0;
     @endphp
     <div class="site-shell" id="site-shell">
         <script>
@@ -1085,6 +1091,11 @@
                                 <span>Correo</span>
                             </a>
                         @endif
+                        <div
+                            data-site-header-notifications
+                            data-notifications="{{ json_encode($notificacionesIniciales) }}"
+                            data-unread-count="{{ $notificacionesNoLeidasIniciales }}"
+                        ></div>
                         @php
                             $headerRole = $headerUser->rol?->nombre;
                             $headerCanAgenda = Route::has('agenda.index') && $headerUser->tieneRol('admin', 'coordinador', 'profesional', 'administrativo');

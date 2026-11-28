@@ -16,6 +16,7 @@ import {
     MoreHorizontal,
     Pencil,
     Plus,
+    Scale,
     Send,
     UserRound,
     XCircle,
@@ -72,6 +73,7 @@ interface LegajoDetalle {
     fecha_apertura: string | null;
     profesional: string | null;
     problematicas: string[];
+    tiene_penal_juvenil: boolean;
     persona: {
         id: number;
         nombre_completo: string;
@@ -83,6 +85,14 @@ interface LegajoDetalle {
 interface ProblematicaOpcion {
     id: number;
     nombre: string;
+}
+
+interface CausaPenal {
+    nombre: string;
+    articulo: string | null;
+    ipp: string | null;
+    fecha: string | null;
+    descripcion: string | null;
 }
 
 interface Intervencion {
@@ -179,6 +189,7 @@ interface Props {
     barrios?: string[];
     problematicasDisponibles?: ProblematicaOpcion[];
     problematicasSeleccionadas?: number[];
+    causasPenales?: CausaPenal[];
 }
 
 const tituloCard = 'text-base font-semibold text-[#2C4A5E]';
@@ -229,6 +240,7 @@ export default function LegajoShow({
     barrios = [],
     problematicasDisponibles = [],
     problematicasSeleccionadas = [],
+    causasPenales = [],
 }: Props) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const cerrado = legajo.estado === 'Cerrado';
@@ -1251,6 +1263,112 @@ export default function LegajoShow({
                                                                     : 'Guardar cambios'}
                                                             </button>
                                                         </div>
+                                                    )}
+                                                </CardContent>
+                                            </Card>
+                                        )}
+
+                                        {legajo.tiene_penal_juvenil && (
+                                            <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                                                <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                                                    <div className="flex items-center gap-2">
+                                                        <Scale
+                                                            size={17}
+                                                            className="text-[#6B8F71]"
+                                                        />
+                                                        <CardTitle
+                                                            className={
+                                                                tituloCard
+                                                            }
+                                                            style={{
+                                                                fontFamily:
+                                                                    FONT_HEADING,
+                                                            }}
+                                                        >
+                                                            Causas penales
+                                                            (Entramados)
+                                                        </CardTitle>
+                                                    </div>
+                                                    <p className="mt-1 text-sm text-[#2B2F36]/60">
+                                                        Información de solo
+                                                        lectura del sistema
+                                                        Entramados, cruzada
+                                                        por DNI.
+                                                    </p>
+                                                </CardHeader>
+                                                <CardContent className="px-5 py-5">
+                                                    {causasPenales.length >
+                                                    0 ? (
+                                                        <ul className="grid gap-3">
+                                                            {causasPenales.map(
+                                                                (
+                                                                    causa,
+                                                                    index,
+                                                                ) => (
+                                                                    <li
+                                                                        key={
+                                                                            index
+                                                                        }
+                                                                        className="rounded-lg border border-[#E4E8E5] bg-[#F8FAF9] p-3"
+                                                                    >
+                                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                            <span className="text-sm font-semibold text-[#2B2F36]">
+                                                                                {
+                                                                                    causa.nombre
+                                                                                }
+                                                                            </span>
+                                                                            {causa.articulo && (
+                                                                                <Badge className="border-0 bg-[#EDF3EF] text-[#2C4A5E]">
+                                                                                    {
+                                                                                        causa.articulo
+                                                                                    }
+                                                                                </Badge>
+                                                                            )}
+                                                                        </div>
+                                                                        {(causa.ipp ||
+                                                                            causa.fecha) && (
+                                                                            <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#2B2F36]/70">
+                                                                                {causa.ipp && (
+                                                                                    <div>
+                                                                                        <span className="font-semibold">
+                                                                                            IPP:
+                                                                                        </span>{' '}
+                                                                                        {
+                                                                                            causa.ipp
+                                                                                        }
+                                                                                    </div>
+                                                                                )}
+                                                                                {causa.fecha && (
+                                                                                    <div>
+                                                                                        <span className="font-semibold">
+                                                                                            Fecha:
+                                                                                        </span>{' '}
+                                                                                        {
+                                                                                            causa.fecha
+                                                                                        }
+                                                                                    </div>
+                                                                                )}
+                                                                            </dl>
+                                                                        )}
+                                                                        {causa.descripcion && (
+                                                                            <p className="mt-2 text-sm text-[#2B2F36]/80">
+                                                                                {
+                                                                                    causa.descripcion
+                                                                                }
+                                                                            </p>
+                                                                        )}
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    ) : (
+                                                        <p className="text-sm text-[#2B2F36]/60">
+                                                            No se encontraron
+                                                            causas penales
+                                                            registradas en
+                                                            Entramados para
+                                                            esta persona.
+                                                        </p>
                                                     )}
                                                 </CardContent>
                                             </Card>

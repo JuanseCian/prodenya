@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +147,30 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
                     ->orWhereColumn('mensajes.created_at', '>', 'conversacion_usuario.ultimo_leido_en');
             })
             ->count();
+    }
+
+    /**
+     * Últimas notificaciones de base de datos del usuario, listas para mostrar
+     * en la campana de notificaciones.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function notificacionesRecientes(int $limite = 10): array
+    {
+        return $this->notifications()
+            ->latest()
+            ->limit($limite)
+            ->get()
+            ->map(fn (DatabaseNotification $notification): array => [
+                'id' => $notification->id,
+                'titulo' => $notification->data['titulo'] ?? 'Notificación',
+                'mensaje' => $notification->data['mensaje'] ?? '',
+                'url' => $notification->data['url'] ?? null,
+                'leida' => $notification->read_at !== null,
+                'creada_en' => $notification->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

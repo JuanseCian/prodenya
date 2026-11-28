@@ -12,7 +12,7 @@ class NotificacionController extends Controller
     public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'notificaciones' => $this->notificaciones($request),
+            'notificaciones' => $request->user()->notificacionesRecientes(),
             'notificacionesNoLeidas' => (int) $request->user()->unreadNotifications()->count(),
         ]);
     }
@@ -38,25 +38,6 @@ class NotificacionController extends Controller
         }
 
         return back();
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function notificaciones(Request $request): array
-    {
-        return $request->user()->notifications()
-            ->latest()
-            ->limit(10)
-            ->get()
-            ->map(fn (DatabaseNotification $notification): array => [
-                'id' => $notification->id,
-                'titulo' => $notification->data['titulo'] ?? 'Notificación',
-                'mensaje' => $notification->data['mensaje'] ?? '',
-                'url' => $notification->data['url'] ?? null,
-                'leida' => $notification->read_at !== null,
-                'creada_en' => $notification->created_at?->toIso8601String(),
-            ])
-            ->values()
-            ->all();
     }
 
     private function autorizarNotificacion(Request $request, DatabaseNotification $notification): void

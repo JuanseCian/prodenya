@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\VinculoFamiliar;
 use App\Services\AuhPlanillaService;
 use App\Services\CoberturaSaludService;
+use App\Services\EntramadosLookupService;
 use App\Services\LegajoEstadisticasService;
 use App\Services\LegajoWordExportService;
 use App\Support\Barrios;
@@ -225,6 +226,7 @@ class LegajoController extends Controller
         Request $request,
         Legajo $legajo,
         CoberturaSaludService $coberturaSaludService,
+        EntramadosLookupService $entramadosLookupService,
     ): Response {
         $legajo->load([
             'persona',
@@ -331,6 +333,12 @@ class LegajoController extends Controller
                 ->all();
         }
 
+        $tienePenalJuvenil = $secciones['situacion']
+            && $legajo->problematicas->contains('nombre', Problematica::NOMBRE_PENAL_JUVENIL);
+        $causasPenales = $tienePenalJuvenil && $legajo->persona
+            ? $entramadosLookupService->causasPenalesPorDni($legajo->persona->dni)->all()
+            : [];
+
         return Inertia::render('legajos/show', [
             'legajo' => [
                 'id' => $legajo->id,
@@ -344,6 +352,7 @@ class LegajoController extends Controller
                 'problematicas' => $secciones['situacion']
                     ? $legajo->problematicas->map(fn (Problematica $problematica) => $problematica->etiquetaEnLegajo())->values()
                     : [],
+                'tiene_penal_juvenil' => $tienePenalJuvenil,
                 'persona' => $secciones['persona'] ? [
                     'id' => $legajo->persona->id,
                     'nombre_completo' => "{$legajo->persona->apellido}, {$legajo->persona->nombre}",
@@ -415,6 +424,7 @@ class LegajoController extends Controller
             'problematicasSeleccionadas' => $puedeEditarLegajo
                 ? $legajo->problematicas->pluck('id')->values()->all()
                 : [],
+            'causasPenales' => $causasPenales,
             'puedeCambiarEstado' => $request->user()->tieneRol('admin', 'operador', 'coordinador', 'administrativo')
                 && $secciones['seguimiento'],
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
