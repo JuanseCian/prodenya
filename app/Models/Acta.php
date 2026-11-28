@@ -205,6 +205,10 @@ class Acta extends Model
      */
     public function estaVinculadaA(int $legajoId): bool
     {
-        return $this->legajo_id === $legajoId || $this->vinculosLegajo()->where('legajo_id', $legajoId)->exists();
+        if ($this->legajo_id === $legajoId) {
+            return true;
+        }
+
+        return $this->legajo_id !== null && $this->vinculosLegajo()->where('legajo_id', $legajoId)->exists();
     }
 }

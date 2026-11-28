@@ -9,7 +9,6 @@ use App\Models\Intervencion;
 use App\Models\Legajo;
 use App\Models\TipoIntervencion;
 use App\Models\User;
-use App\Support\FirmaPng;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -137,7 +136,8 @@ class ActaService
 
     /**
      * Genera y guarda el acta. Si va a un legajo, queda asentada como intervención:
-     * la indicada o, si no se indica, una nueva.
+     * la indicada o, si no se indica, una nueva. $grupoCopiaId y $intervencionOrigenId
+     * marcan esa nueva intervención como copia de otra (ver ActaService::vincular()).
      *
      * @param  array<string, mixed>  $datos
      * @param  array<string, array{nombre: string, png: string}>  $firmas
@@ -153,6 +153,8 @@ class ActaService
         ?Intervencion $intervencion = null,
         array &$rutas = [],
         ?User $responsable = null,
+        ?string $grupoCopiaId = null,
+        ?int $intervencionOrigenId = null,
     ): Acta {
         // Responsable: el profesional de la intervención si se indica; si no, quien carga el acta.
         $this->aplicarResponsable($tipo, $datos, $firmas, $responsable ?? $usuario);
@@ -196,7 +198,7 @@ class ActaService
         ]);
 
         if ($legajo) {
-            $this->asentarEnLegajo($acta, $legajo, $usuario, $intervencion, $rutas);
+            $this->asentarEnLegajo($acta, $legajo, $usuario, $intervencion, $rutas, $grupoCopiaId, $intervencionOrigenId);
         }
 
         $this->puntaje->registrarActa($acta, $usuario);
@@ -257,6 +259,19 @@ class ActaService
      */
     public function imagenesDeFirmas(Acta $acta): array
     {
+        return collect($this->imagenesCrudas($acta))
+            ->map(fn (array $imagen) => "data:image/{$imagen['ext']};base64,".base64_encode($imagen['bytes']))
+            ->all();
+    }
+
+    /**
+     * Igual que imagenesDeFirmas(), pero con el PNG/JPEG crudo en vez del data URI:
+     * para reusar la firma dibujada sin la ida y vuelta de base64 (ver firmasParaCopia()).
+     *
+     * @return array<string, array{bytes: string, ext: string}>
+     */
+    private function imagenesCrudas(Acta $acta): array
+    {
         $firmados = collect($acta->firmas ?? [])->pluck('rol');
         $disco = Storage::disk('local');
 
@@ -290,7 +305,7 @@ class ActaService
 
             return collect(array_values($imagenes))
                 ->mapWithKeys(fn (array $imagen, int $posicion) => [
-                    $roles[$posicion] => "data:image/{$imagen[1]};base64,".base64_encode((string) $zip->getFromName($imagen[0])),
+                    $roles[$posicion] => ['bytes' => (string) $zip->getFromName($imagen[0]), 'ext' => $imagen[1]],
                 ])
                 ->all();
         } finally {
@@ -380,13 +395,7 @@ class ActaService
 
         if (Acta::esAuh($acta->tipo)) {
             $this->sumarAAuhDelLegajo($acta, $legajo, $usuario->id, $rutas);
-
-            ActaLegajo::create([
-                'acta_id' => $acta->id,
-                'legajo_id' => $legajo->id,
-                'vinculado_por' => $usuario->id,
-                'vinculado_en' => now(),
-            ]);
+            $this->registrarVinculoAdicional($acta, $legajo, $usuario);
 
             AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'adicional' => true]);
 
@@ -394,39 +403,36 @@ class ActaService
         }
 
         $acta->loadMissing(['intervencion', 'creadoPor']);
-        $copia = $this->registrar(
-            $acta->tipo,
-            $acta->datos ?? [],
-            $this->firmasParaCopia($acta),
-            $usuario,
-            $legajo,
-            $acta->persona_id,
-            null,
-            $rutas,
-            $acta->creadoPor,
-        );
+        $firmas = $this->firmasParaCopia($acta);
 
+        if ($acta->firmado && count($firmas) !== count(Acta::firmantesDe($acta->tipo))) {
+            // Las firmas dibujadas solo viven dentro del Word original: si no se pueden
+            // recuperar todas, mejor no generar una copia que parezca firmada sin estarlo.
+            throw new \RuntimeException("No se pudieron recuperar las firmas del acta #{$acta->id} para copiarla a otro legajo.");
+        }
+
+        // El grupo que agrupa al acta original y a todas sus copias por legajo.
         $grupoCopiaId = $acta->intervencion?->grupo_copia_id ?: (string) Str::uuid();
 
         if ($acta->intervencion && $acta->intervencion->grupo_copia_id === null) {
             $acta->intervencion->update(['grupo_copia_id' => $grupoCopiaId]);
         }
 
-        if ($copia->intervencion_id) {
-            Intervencion::whereKey($copia->intervencion_id)->update([
-                'grupo_copia_id' => $grupoCopiaId,
-                'intervencion_origen_id' => $acta->intervencion_id,
-            ]);
-        }
+        $copia = $this->registrar(
+            $acta->tipo,
+            $acta->datos ?? [],
+            $firmas,
+            $usuario,
+            $legajo,
+            $acta->persona_id,
+            null,
+            $rutas,
+            $acta->creadoPor,
+            $grupoCopiaId,
+            $acta->intervencion_id,
+        );
 
-        ActaLegajo::create([
-            'acta_id' => $acta->id,
-            'legajo_id' => $legajo->id,
-            'intervencion_id' => $copia->intervencion_id,
-            'acta_copia_id' => $copia->id,
-            'vinculado_por' => $usuario->id,
-            'vinculado_en' => now(),
-        ]);
+        $this->registrarVinculoAdicional($acta, $legajo, $usuario, $copia->intervencion_id, $copia->id);
 
         AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'acta_copia_id' => $copia->id, 'adicional' => true]);
     }
@@ -439,15 +445,31 @@ class ActaService
      */
     private function firmasParaCopia(Acta $acta): array
     {
-        $imagenes = $this->imagenesDeFirmas($acta);
+        $imagenes = $this->imagenesCrudas($acta);
 
         return collect($acta->firmas ?? [])
             ->filter(fn (array $firma) => isset($imagenes[$firma['rol']]))
             ->mapWithKeys(fn (array $firma) => [$firma['rol'] => [
                 'nombre' => $firma['nombre'],
-                'png' => FirmaPng::decodificar($imagenes[$firma['rol']]) ?? '',
+                'png' => $imagenes[$firma['rol']]['bytes'],
             ]])
             ->all();
+    }
+
+    /**
+     * Deja constancia de un legajo adicional al que quedó vinculada el acta
+     * (más allá del principal, que ya vive en actas.legajo_id).
+     */
+    private function registrarVinculoAdicional(Acta $acta, Legajo $legajo, User $usuario, ?int $intervencionId = null, ?int $actaCopiaId = null): void
+    {
+        ActaLegajo::create([
+            'acta_id' => $acta->id,
+            'legajo_id' => $legajo->id,
+            'intervencion_id' => $intervencionId,
+            'acta_copia_id' => $actaCopiaId,
+            'vinculado_por' => $usuario->id,
+            'vinculado_en' => now(),
+        ]);
     }
 
     /**
@@ -511,13 +533,22 @@ class ActaService
     /**
      * @param  array<int, string>  $rutas
      */
-    private function asentarEnLegajo(Acta $acta, Legajo $legajo, User $usuario, ?Intervencion $intervencion, array &$rutas): void
-    {
+    private function asentarEnLegajo(
+        Acta $acta,
+        Legajo $legajo,
+        User $usuario,
+        ?Intervencion $intervencion,
+        array &$rutas,
+        ?string $grupoCopiaId = null,
+        ?int $intervencionOrigenId = null,
+    ): void {
         // Las planillas de AUH van a la sección AUH del legajo, sin intervención.
         if (! $intervencion && ! $acta->intervencion_id && ! Acta::esAuh($acta->tipo)) {
             $firmante = $this->firmanteDelServicio($acta->firmas);
             $intervencion = Intervencion::create([
                 'legajo_id' => $legajo->id,
+                'grupo_copia_id' => $grupoCopiaId,
+                'intervencion_origen_id' => $intervencionOrigenId,
                 'tipo_intervencion_id' => TipoIntervencion::firstOrCreate(
                     ['nombre' => Acta::TIPOS[$acta->tipo]['intervencion']],
                     ['activo' => true],
