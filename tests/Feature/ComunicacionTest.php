@@ -39,10 +39,43 @@ test('users can create a direct conversation and exchange messages', function ()
 
     expect($conversacion->usuarios()->count())->toBe(2);
     expect($conversacion->mensajes()->first()->cuerpo)->toBe('Te comparto el seguimiento del caso.');
-    Notification::assertSentTo($destinatario, MensajePrivadoNotification::class, fn ($notification) => $notification->conversacionId === $conversacion->id
+    Notification::assertSentTo($destinatario, MensajePrivadoNotification::class, fn ($notification, array $channels) => $notification->conversacionId === $conversacion->id
         && $notification->remitente === $emisor->name
         && $notification->mensaje === 'Te comparto el seguimiento del caso.'
+        && in_array('broadcast', $channels, true)
     );
+});
+
+test('messages are still sent when the websocket server is unreachable', function () {
+    config([
+        'broadcasting.default' => 'reverb',
+        'broadcasting.connections.reverb' => [
+            'driver' => 'reverb',
+            'key' => 'test-key',
+            'secret' => 'test-secret',
+            'app_id' => 'test-app',
+            'options' => ['host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http', 'useTLS' => false],
+            'client_options' => ['timeout' => 1],
+        ],
+    ]);
+
+    $emisor = User::factory()->create(['rol_id' => 2]);
+    $destinatario = User::factory()->create(['rol_id' => 3]);
+
+    $this->actingAs($emisor)->post(route('comunicacion.conversaciones.store'), [
+        'usuario_id' => $destinatario->id,
+    ]);
+    $conversacion = Conversacion::firstOrFail();
+
+    $this->actingAs($emisor)
+        ->post(route('comunicacion.mensajes.store', $conversacion), [
+            'cuerpo' => 'Mensaje sin servidor de tiempo real.',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($conversacion->mensajes()->count())->toBe(1)
+        ->and($destinatario->notifications()->where('type', MensajePrivadoNotification::class)->count())->toBe(1);
 });
 
 test('users can share an acta and upload files in a message', function () {

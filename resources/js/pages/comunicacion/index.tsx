@@ -35,6 +35,8 @@ import {
 } from '@/components/ui/message';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/user-avatar';
+import type { RealtimeNotification } from '@/lib/realtime';
+import { REALTIME_NOTIFICATION_EVENT, isMensajePrivado } from '@/lib/realtime';
 
 interface Conversacion {
     id: number;
@@ -511,6 +513,39 @@ export default function Comunicacion({
         event.preventDefault();
         enviarMensaje();
     };
+
+    /** Cuando llega un mensaje por WebSocket (Reverb), se recarga la conversación sin tocar nada. */
+    useEffect(() => {
+        const recibirMensaje = (event: Event) => {
+            const notification = (event as CustomEvent<RealtimeNotification>)
+                .detail;
+
+            if (!isMensajePrivado(notification)) {
+                return;
+            }
+
+            router.reload({
+                only: ['conversaciones', 'mensajes', 'comunicacionNoLeidos'],
+                onSuccess: (page) => {
+                    document.dispatchEvent(
+                        new CustomEvent('prodenya:mensajes-changed', {
+                            detail: Number(
+                                page.props.comunicacionNoLeidos ?? 0,
+                            ),
+                        }),
+                    );
+                },
+            });
+        };
+
+        document.addEventListener(REALTIME_NOTIFICATION_EVENT, recibirMensaje);
+
+        return () =>
+            document.removeEventListener(
+                REALTIME_NOTIFICATION_EVENT,
+                recibirMensaje,
+            );
+    }, []);
 
     const actualizar = () => {
         setActualizando(true);
