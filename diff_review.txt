@@ -1,0 +1,537 @@
+diff --git a/app/Http/Controllers/ActaController.php b/app/Http/Controllers/ActaController.php
+index 7c44715..b6c6d3a 100644
+--- a/app/Http/Controllers/ActaController.php
++++ b/app/Http/Controllers/ActaController.php
+@@ -4,6 +4,7 @@
+ 
+ use App\Http\Requests\StoreActaRequest;
+ use App\Models\Acta;
++use App\Models\ActaLegajo;
+ use App\Models\AuditoriaEvento;
+ use App\Models\Legajo;
+ use App\Models\Persona;
+@@ -238,6 +239,7 @@ public function vista(Acta $acta): Response
+                 'creado_en' => $acta->creado_en?->toIso8601String(),
+                 'firmas' => $acta->firmas ?? [],
+                 'secciones' => $this->detalle($acta),
++                'legajos_adicionales' => $acta->legajo_id ? $this->legajosAdicionales($acta) : [],
+             ],
+         ]);
+     }
+@@ -262,8 +264,8 @@ public function vincular(Request $request, Acta $acta, ActaService $actas): Redi
+             ['legajo_id.required' => 'Elegí el legajo.', 'legajo_id.exists' => 'El legajo elegido no existe.'],
+         );
+ 
+-        if ($acta->legajo_id !== null) {
+-            return back()->withErrors(['legajo_id' => 'Esta acta ya está vinculada a un legajo.']);
++        if ($acta->estaVinculadaA((int) $datos['legajo_id'])) {
++            return back()->withErrors(['legajo_id' => 'Esta acta ya está vinculada a ese legajo.']);
+         }
+ 
+         $legajo = Legajo::findOrFail($datos['legajo_id']);
+@@ -407,6 +409,22 @@ private function resumen(Acta $acta): array
+         ];
+     }
+ 
++    /**
++     * Legajos a los que se vinculó esta acta además del principal, con el enlace
++     * a la copia firmada que le corresponde a cada uno (la misma acta, si es de AUH).
++     *
++     * @return array<int, array{legajo: array{id: int, numero_legajo: string, url: string}, vista_url: string}>
++     */
++    private function legajosAdicionales(Acta $acta): array
++    {
++        return $acta->vinculosLegajo()->with(['legajo', 'actaCopia'])->get()
++            ->map(fn (ActaLegajo $vinculo) => [
++                'legajo' => $this->legajoResumen($vinculo->legajo),
++                'vista_url' => route('actas.vista', $vinculo->acta_copia_id ?? $acta),
++            ])
++            ->all();
++    }
++
+     /**
+      * @return array{id: int, numero_legajo: string, url: string}
+      */
+diff --git a/app/Models/Acta.php b/app/Models/Acta.php
+index afaae7c..5a68021 100644
+--- a/app/Models/Acta.php
++++ b/app/Models/Acta.php
+@@ -6,6 +6,7 @@
+ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+ use Illuminate\Database\Eloquent\Relations\BelongsTo;
++use Illuminate\Database\Eloquent\Relations\HasMany;
+ 
+ class Acta extends Model
+ {
+@@ -188,4 +189,22 @@ public function creadoPor(): BelongsTo
+     {
+         return $this->belongsTo(User::class, 'creado_por');
+     }
++
++    /**
++     * Legajos adicionales (más allá del primero, guardado en legajo_id) a los que
++     * quedó vinculada esta acta rápida.
++     */
++    public function vinculosLegajo(): HasMany
++    {
++        return $this->hasMany(ActaLegajo::class, 'acta_id');
++    }
++
++    /**
++     * Si esta acta (su legajo principal o alguno de los adicionales) ya está
++     * vinculada al legajo indicado.
++     */
++    public function estaVinculadaA(int $legajoId): bool
++    {
++        return $this->legajo_id === $legajoId || $this->vinculosLegajo()->where('legajo_id', $legajoId)->exists();
++    }
+ }
+diff --git a/app/Models/ActaLegajo.php b/app/Models/ActaLegajo.php
+new file mode 100644
+index 0000000..c46f779
+--- /dev/null
++++ b/app/Models/ActaLegajo.php
+@@ -0,0 +1,50 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++
++/**
++ * Un legajo adicional al que quedó vinculada un acta rápida que ya tenía su
++ * primer legajo (ese primero sigue guardado en actas.legajo_id). Las actas
++ * que no son de AUH generan su propia copia firmada para cada legajo nuevo
++ * (acta_copia_id); las de AUH reutilizan el mismo documento.
++ */
++class ActaLegajo extends Model
++{
++    protected $table = 'acta_legajos';
++
++    public const CREATED_AT = null;
++
++    public const UPDATED_AT = null;
++
++    protected $fillable = [
++        'acta_id',
++        'legajo_id',
++        'intervencion_id',
++        'acta_copia_id',
++        'vinculado_por',
++        'vinculado_en',
++    ];
++
++    protected function casts(): array
++    {
++        return ['vinculado_en' => 'datetime'];
++    }
++
++    public function acta(): BelongsTo
++    {
++        return $this->belongsTo(Acta::class, 'acta_id');
++    }
++
++    public function legajo(): BelongsTo
++    {
++        return $this->belongsTo(Legajo::class, 'legajo_id');
++    }
++
++    public function actaCopia(): BelongsTo
++    {
++        return $this->belongsTo(Acta::class, 'acta_copia_id');
++    }
++}
+diff --git a/app/Services/ActaService.php b/app/Services/ActaService.php
+index fd3a2e8..fffc1e9 100644
+--- a/app/Services/ActaService.php
++++ b/app/Services/ActaService.php
+@@ -3,11 +3,13 @@
+ namespace App\Services;
+ 
+ use App\Models\Acta;
++use App\Models\ActaLegajo;
+ use App\Models\AuditoriaEvento;
+ use App\Models\Intervencion;
+ use App\Models\Legajo;
+ use App\Models\TipoIntervencion;
+ use App\Models\User;
++use App\Support\FirmaPng;
+ use Carbon\CarbonImmutable;
+ use Illuminate\Support\Facades\Storage;
+ use Illuminate\Support\Str;
+@@ -350,23 +352,102 @@ public function actualizar(Acta $acta, array $datos, array $firmas, User $usuari
+     }
+ 
+     /**
+-     * Vincula un acta hecha sin legajo: queda asentada como intervención.
++     * Vincula un acta a un legajo. La primera vez queda asentada en esa misma
++     * acta, como siempre. Si ya tenía un legajo y hace falta vincularla a otro
++     * más, se agrega sin tocar el original: las actas de AUH suman el mismo
++     * documento a la sección AUH de ese legajo, y las demás generan su propia
++     * copia firmada con el número de ese legajo, igual que al copiar una
++     * intervención a legajos destino.
+      *
+      * @param  array<int, string>  $rutas
+      */
+     public function vincular(Acta $acta, Legajo $legajo, User $usuario, array &$rutas = []): void
+     {
+-        $acta->update([
++        if ($acta->legajo_id === null) {
++            $acta->update([
++                'legajo_id' => $legajo->id,
++                'vinculado_por' => $usuario->id,
++                'vinculado_en' => now(),
++            ]);
++
++            $this->asentarEnLegajo($acta, $legajo, $usuario, null, $rutas);
++            $this->puntaje->registrarActaVinculada($acta, $usuario);
++
++            AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'intervencion_id' => $acta->intervencion_id]);
++
++            return;
++        }
++
++        if (Acta::esAuh($acta->tipo)) {
++            $this->sumarAAuhDelLegajo($acta, $legajo, $usuario->id, $rutas);
++
++            ActaLegajo::create([
++                'acta_id' => $acta->id,
++                'legajo_id' => $legajo->id,
++                'vinculado_por' => $usuario->id,
++                'vinculado_en' => now(),
++            ]);
++
++            AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'adicional' => true]);
++
++            return;
++        }
++
++        $acta->loadMissing(['intervencion', 'creadoPor']);
++        $copia = $this->registrar(
++            $acta->tipo,
++            $acta->datos ?? [],
++            $this->firmasParaCopia($acta),
++            $usuario,
++            $legajo,
++            $acta->persona_id,
++            null,
++            $rutas,
++            $acta->creadoPor,
++        );
++
++        $grupoCopiaId = $acta->intervencion?->grupo_copia_id ?: (string) Str::uuid();
++
++        if ($acta->intervencion && $acta->intervencion->grupo_copia_id === null) {
++            $acta->intervencion->update(['grupo_copia_id' => $grupoCopiaId]);
++        }
++
++        if ($copia->intervencion_id) {
++            Intervencion::whereKey($copia->intervencion_id)->update([
++                'grupo_copia_id' => $grupoCopiaId,
++                'intervencion_origen_id' => $acta->intervencion_id,
++            ]);
++        }
++
++        ActaLegajo::create([
++            'acta_id' => $acta->id,
+             'legajo_id' => $legajo->id,
++            'intervencion_id' => $copia->intervencion_id,
++            'acta_copia_id' => $copia->id,
+             'vinculado_por' => $usuario->id,
+             'vinculado_en' => now(),
+         ]);
+ 
+-        $this->asentarEnLegajo($acta, $legajo, $usuario, null, $rutas);
++        AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'acta_copia_id' => $copia->id, 'adicional' => true]);
++    }
+ 
+-        $this->puntaje->registrarActaVinculada($acta, $usuario);
++    /**
++     * Firmas ya dibujadas de una acta guardada, para generar la copia de otro
++     * legajo con las mismas firmas (el PNG solo vive dentro del Word original).
++     *
++     * @return array<string, array{nombre: string, png: string}>
++     */
++    private function firmasParaCopia(Acta $acta): array
++    {
++        $imagenes = $this->imagenesDeFirmas($acta);
+ 
+-        AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'intervencion_id' => $acta->intervencion_id]);
++        return collect($acta->firmas ?? [])
++            ->filter(fn (array $firma) => isset($imagenes[$firma['rol']]))
++            ->mapWithKeys(fn (array $firma) => [$firma['rol'] => [
++                'nombre' => $firma['nombre'],
++                'png' => FirmaPng::decodificar($imagenes[$firma['rol']]) ?? '',
++            ]])
++            ->all();
+     }
+ 
+     /**
+diff --git a/database/migrations/2026_11_28_000001_create_acta_legajos_table.php b/database/migrations/2026_11_28_000001_create_acta_legajos_table.php
+new file mode 100644
+index 0000000..f8dd2de
+--- /dev/null
++++ b/database/migrations/2026_11_28_000001_create_acta_legajos_table.php
+@@ -0,0 +1,41 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /**
++     * Run the migrations.
++     */
++    public function up(): void
++    {
++        Schema::create('acta_legajos', function (Blueprint $table) {
++            $table->id();
++            // El acta rápida que ya tenía su primer legajo y se vincula a otro más.
++            $table->unsignedInteger('acta_id');
++            $table->unsignedInteger('legajo_id');
++            // Intervención asentada en ese legajo (null en las actas de AUH, que no generan intervención).
++            $table->unsignedInteger('intervencion_id')->nullable();
++            // Copia del Word generada para este legajo, con su propio número de legajo (null en las de AUH).
++            $table->unsignedInteger('acta_copia_id')->nullable();
++            $table->foreignId('vinculado_por')->nullable()->constrained('users')->nullOnDelete();
++            $table->timestamp('vinculado_en')->nullable();
++
++            $table->foreign('acta_id')->references('id')->on('actas')->cascadeOnDelete();
++            $table->foreign('legajo_id')->references('id')->on('legajos')->cascadeOnDelete();
++            $table->foreign('intervencion_id')->references('id')->on('intervenciones')->nullOnDelete();
++            $table->foreign('acta_copia_id')->references('id')->on('actas')->nullOnDelete();
++            $table->unique(['acta_id', 'legajo_id']);
++        });
++    }
++
++    /**
++     * Reverse the migrations.
++     */
++    public function down(): void
++    {
++        Schema::dropIfExists('acta_legajos');
++    }
++};
+diff --git a/resources/js/pages/actas/vista.tsx b/resources/js/pages/actas/vista.tsx
+index 469c30a..b1a1c00 100644
+--- a/resources/js/pages/actas/vista.tsx
++++ b/resources/js/pages/actas/vista.tsx
+@@ -1,10 +1,18 @@
+ import { Head, Link } from '@inertiajs/react';
+-import { ArrowLeft, FileText } from 'lucide-react';
++import { ArrowLeft, FileText, Link2 } from 'lucide-react';
++import { useState } from 'react';
+ 
+ import ActaContenido from '@/components/acta-contenido';
+ import DescargarActaMenu from '@/components/descargar-acta-menu';
++import { Button } from '@/components/ui/button';
++import VincularActaDialog from '@/components/vincular-acta-dialog';
+ import actasRoutes from '@/routes/actas';
+ 
++interface LegajoAdicional {
++    legajo: { id: number; numero_legajo: string; url: string };
++    vista_url: string;
++}
++
+ interface ActaVista {
+     id: number;
+     etiqueta: string;
+@@ -15,8 +23,10 @@ interface ActaVista {
+     creado_por: string | null;
+     creado_en: string | null;
+     legajo: { numero_legajo: string; url: string } | null;
++    legajos_adicionales: LegajoAdicional[];
+     descarga_url: string;
+     descarga_pdf_url: string;
++    vincular_url: string;
+     firmas: { rol_label: string; nombre: string }[];
+     secciones: {
+         titulo: string;
+@@ -35,6 +45,8 @@ const fecha = (valor: string | null): string =>
+         : '—';
+ 
+ export default function ActaVista({ acta }: Props) {
++    const [vinculando, setVinculando] = useState(false);
++
+     return (
+         <>
+             <Head title={`Ver ${acta.etiqueta}`} />
+@@ -71,12 +83,25 @@ export default function ActaVista({ acta }: Props) {
+                                         </p>
+                                     </div>
+                                 </div>
+-                                <DescargarActaMenu
+-                                    wordUrl={acta.descarga_url}
+-                                    pdfUrl={acta.descarga_pdf_url}
+-                                    etiqueta={acta.etiqueta}
+-                                    variant="outline"
+-                                />
++                                <div className="flex flex-wrap items-start gap-2">
++                                    <Button
++                                        type="button"
++                                        size="sm"
++                                        variant="outline"
++                                        onClick={() => setVinculando(true)}
++                                    >
++                                        <Link2 className="size-3.5" />
++                                        {acta.legajo
++                                            ? 'Vincular a otro legajo'
++                                            : 'Vincular a un legajo'}
++                                    </Button>
++                                    <DescargarActaMenu
++                                        wordUrl={acta.descarga_url}
++                                        pdfUrl={acta.descarga_pdf_url}
++                                        etiqueta={acta.etiqueta}
++                                        variant="outline"
++                                    />
++                                </div>
+                             </div>
+                             <p className="mt-4 text-xs font-medium text-muted-foreground">
+                                 {acta.requiere_firma
+@@ -85,12 +110,34 @@ export default function ActaVista({ acta }: Props) {
+                                         : 'Acta sin todas las firmas requeridas.'
+                                     : 'Acta sin firma digital requerida.'}
+                             </p>
++
++                            {acta.legajos_adicionales.length > 0 && (
++                                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
++                                    <span className="font-medium">
++                                        También vinculada a:
++                                    </span>
++                                    {acta.legajos_adicionales.map((item) => (
++                                        <Link
++                                            key={item.legajo.id}
++                                            href={item.vista_url}
++                                            className="rounded-full bg-secondary px-2.5 py-1 font-medium text-secondary-foreground hover:bg-accent"
++                                        >
++                                            Legajo {item.legajo.numero_legajo}
++                                        </Link>
++                                    ))}
++                                </div>
++                            )}
+                         </header>
+ 
+                         <ActaContenido acta={acta} />
+                     </article>
+                 </div>
+             </main>
++
++            <VincularActaDialog
++                acta={vinculando ? acta : null}
++                onClose={() => setVinculando(false)}
++            />
+         </>
+     );
+ }
+diff --git a/tests/Feature/ActaRapidaTest.php b/tests/Feature/ActaRapidaTest.php
+index a0bbb30..9992102 100644
+--- a/tests/Feature/ActaRapidaTest.php
++++ b/tests/Feature/ActaRapidaTest.php
+@@ -146,7 +146,89 @@
+ 
+     $this->actingAs($admin)
+         ->patch(route('actas.vincular', $acta), ['legajo_id' => $legajo->id])
+-        ->assertSessionHasErrors(['legajo_id' => 'Esta acta ya está vinculada a un legajo.']);
++        ->assertSessionHasErrors(['legajo_id' => 'Esta acta ya está vinculada a ese legajo.']);
++});
++
++test('an AUH form already linked can be vinculated to a second legajo without duplicating the Acta row', function () {
++    $admin = User::factory()->create(['rol_id' => 1]);
++    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
++    $hermano = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
++
++    $this->actingAs($admin)->post(route('actas.store', 'auh_declaracion_jurada'), [
++        'legajo_id' => $legajo->id,
++        'responsable' => ['nombre' => 'Pérez, Ana'],
++        'firmas' => [
++            'mds' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
++            'responsable' => ['dibujo' => firmaActaDePrueba()],
++        ],
++    ])->assertSessionHasNoErrors();
++
++    $acta = Acta::sole();
++
++    $this->actingAs($admin)
++        ->patch(route('actas.vincular', $acta), ['legajo_id' => $hermano->id])
++        ->assertRedirect()
++        ->assertSessionHasNoErrors();
++
++    expect(Acta::count())->toBe(1)
++        ->and($acta->estaVinculadaA($legajo->id))->toBeTrue()
++        ->and($acta->estaVinculadaA($hermano->id))->toBeTrue()
++        ->and(AuhArchivo::count())->toBe(2)
++        ->and($hermano->auhActual()->first()->archivos()->where('tipo', 'declaracion_jurada')->count())->toBe(1);
++
++    $this->actingAs($admin)
++        ->patch(route('actas.vincular', $acta), ['legajo_id' => $hermano->id])
++        ->assertSessionHasErrors(['legajo_id' => 'Esta acta ya está vinculada a ese legajo.']);
++});
++
++test('a signed quick acta already linked to a legajo can be vinculated to a second one, with its own signed copy and intervention', function () {
++    $admin = User::factory()->create(['rol_id' => 1]);
++    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
++    $hermano = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
++
++    $this->actingAs($admin)->post(route('actas.store', 'inicial'), [
++        'legajo_id' => $legajo->id,
++        'fecha' => '2026-11-20',
++        'compareciente_nombre' => 'Pérez, Marta',
++        'relato' => 'Visita conjunta por ambos hermanos.',
++        'firmas' => [
++            'compareciente' => ['nombre' => 'Marta Pérez', 'dibujo' => firmaActaDePrueba()],
++            'equipo' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
++        ],
++    ])->assertSessionHasNoErrors();
++
++    $original = Acta::sole();
++
++    $this->actingAs($admin)
++        ->patch(route('actas.vincular', $original), ['legajo_id' => $hermano->id])
++        ->assertRedirect()
++        ->assertSessionHasNoErrors();
++
++    expect(Acta::count())->toBe(2);
++
++    $copia = Acta::where('id', '!=', $original->id)->sole();
++    [$xmlCopia, $imagenesCopia] = documentoDeActa($copia);
++
++    expect($copia->legajo_id)->toBe($hermano->id)
++        ->and($copia->firmado)->toBeTrue()
++        ->and($imagenesCopia)->toBe(2)
++        ->and($xmlCopia)->toContain('Visita conjunta por ambos hermanos.')
++        ->and($copia->intervencion)->not->toBeNull()
++        ->and($copia->intervencion->legajo_id)->toBe($hermano->id)
++        ->and($copia->intervencion->intervencion_origen_id)->toBe($original->intervencion_id)
++        ->and($copia->intervencion->grupo_copia_id)->not->toBeNull()
++        ->and($original->fresh()->intervencion->grupo_copia_id)->toBe($copia->intervencion->grupo_copia_id);
++
++    $this->actingAs($admin)
++        ->get(route('actas.vista', $original))
++        ->assertInertia(fn (Assert $page) => $page
++            ->where('acta.legajos_adicionales.0.legajo.numero_legajo', $hermano->numero_legajo)
++            ->where('acta.legajos_adicionales.0.vista_url', route('actas.vista', $copia)));
++
++    $this->actingAs($admin)
++        ->get(route('legajos.show', $hermano))
++        ->assertInertia(fn (Assert $page) => $page
++            ->where('intervenciones.0.acta.etiqueta', 'Acta inicial'));
+ });
+ 
+ test('an unsigned AUH form is linked but does not count as signed in the legajo AUH', function () {
+@@ -406,8 +488,10 @@
+ 
+ function crearLegajoParaActa(User $usuario, string $nombre, string $apellido, string $dni): Legajo
+ {
+-    $provincia = DB::table('provincias')->insertGetId(['nombre' => 'Buenos Aires']);
+-    $localidad = DB::table('localidades')->insertGetId(['nombre' => 'San Nicolás', 'provincia_id' => $provincia, 'codigo_postal' => 2900]);
++    $provincia = DB::table('provincias')->where('nombre', 'Buenos Aires')->value('id')
++        ?? DB::table('provincias')->insertGetId(['nombre' => 'Buenos Aires']);
++    $localidad = DB::table('localidades')->where('nombre', 'San Nicolás')->value('id')
++        ?? DB::table('localidades')->insertGetId(['nombre' => 'San Nicolás', 'provincia_id' => $provincia, 'codigo_postal' => 2900]);
+     $persona = Persona::create([
+         'nombre' => $nombre,
+         'apellido' => $apellido,
