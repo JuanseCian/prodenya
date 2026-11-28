@@ -25,6 +25,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import Paginacion from '@/components/paginacion-listado';
 import type { Paginador } from '@/components/paginacion-listado';
+import { UserAvatar } from '@/components/user-avatar';
 import auditoria from '@/routes/admin/auditoria';
 import { show as verLegajo } from '@/routes/legajos';
 
@@ -36,6 +37,7 @@ interface Evento {
     recurso: string;
     recurso_id: number | null;
     usuario: string;
+    usuario_avatar: string | null;
     creado_en: string | null;
     datos_antes: Record<string, unknown> | null;
     datos_despues: Record<string, unknown> | null;
@@ -1042,6 +1044,12 @@ function FilaEvento({
                     className="min-w-0 flex-1 text-left"
                 >
                     <span className="block truncate text-sm text-[#405a66]">
+                        <UserAvatar
+                            name={evento.usuario}
+                            src={evento.usuario_avatar}
+                            className="mr-1.5 inline-flex size-5 align-[-5px]"
+                            fallbackClassName="text-[9px]"
+                        />
                         <strong className="font-semibold text-[#162b3a]">
                             {evento.usuario}
                         </strong>{' '}

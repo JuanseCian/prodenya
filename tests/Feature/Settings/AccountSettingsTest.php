@@ -72,3 +72,28 @@ test('account settings require authentication', function () {
     $this->get(route('profile.edit'))->assertRedirect(route('login'));
     $this->post(route('profile.avatar.update'))->assertRedirect(route('login'));
 });
+
+test('profile photos are served by the app without depending on the storage link', function () {
+    Storage::fake('public');
+    $user = User::factory()->create();
+    $otro = User::factory()->create();
+
+    $this->actingAs($user)->post(route('profile.avatar.update'), [
+        'avatar' => UploadedFile::fake()->image('avatar.png'),
+    ]);
+    $user->refresh();
+
+    expect($user->avatar)->toStartWith('/usuarios/'.$user->id.'/avatar?v=');
+
+    $this->actingAs($otro)
+        ->get($user->avatar)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png');
+
+    $this->actingAs($otro)
+        ->get(route('usuarios.avatar', $otro))
+        ->assertNotFound();
+
+    auth()->logout();
+    $this->get($user->avatar)->assertRedirect(route('login'));
+});

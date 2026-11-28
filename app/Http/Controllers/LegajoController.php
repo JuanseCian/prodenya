@@ -350,6 +350,7 @@ class LegajoController extends Controller
                 'observaciones' => $secciones['situacion'] ? $legajo->observaciones : null,
                 'fecha_apertura' => $secciones['seguimiento'] ? $legajo->fecha_apertura?->format('d/m/Y') : null,
                 'profesional' => $secciones['seguimiento'] ? $legajo->profesional?->name : null,
+                'profesional_avatar' => $secciones['seguimiento'] ? $legajo->profesional?->avatar : null,
                 'problematicas' => $secciones['situacion']
                     ? $legajo->problematicas->map(fn (Problematica $problematica) => $problematica->etiquetaEnLegajo())->values()
                     : [],
@@ -450,6 +451,7 @@ class LegajoController extends Controller
                 ] : null,
                 'detalle' => $intervencion->detalle,
                 'profesional' => $intervencion->profesional?->name,
+                'profesional_avatar' => $intervencion->profesional?->avatar,
                 'creado_por' => $intervencion->creadoPor?->name,
                 'firma_nombre' => $intervencion->firma_nombre,
                 'firma_aclaracion' => $intervencion->firma_aclaracion,
@@ -462,6 +464,7 @@ class LegajoController extends Controller
                 'id' => $responsable->id,
                 'usuario_id' => $responsable->usuario_id,
                 'nombre' => $responsable->usuario?->name,
+                'avatar' => $responsable->usuario?->avatar,
                 'profesion' => $responsable->usuario?->profesion,
                 'rol' => $responsable->usuario?->rol?->nombre,
                 'es_principal' => $responsable->es_principal,

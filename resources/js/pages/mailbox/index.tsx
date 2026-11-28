@@ -591,7 +591,7 @@ export default function Mailbox({
                                 title="Traer correos nuevos"
                             >
                                 <RefreshCw
-                                    className={`size-3.5 ${syncing ? 'animate-spin' : ''}`}
+                                    className={`size-3.5 ${syncing ? 'motion-safe:animate-spin motion-reduce:animate-none' : ''}`}
                                 />
                                 <span className="hidden sm:inline">
                                     {syncing ? 'Actualizando…' : 'Actualizar'}
@@ -869,100 +869,126 @@ export default function Mailbox({
                                 )}
                             </div>
 
-                            <div className="min-h-[320px] flex-1 space-y-1 p-2 lg:min-h-0 lg:overflow-y-auto">
-                                {mensajes.data.length === 0 ? (
-                                    <div className="px-5 py-16 text-center">
-                                        <Mail className="mx-auto size-7 text-primary" />
-                                        <p className="mt-3 text-sm font-semibold text-foreground">
-                                            No hay comunicaciones para mostrar.
-                                        </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            Probá cambiar la carpeta o los
-                                            filtros.
-                                        </p>
+                            <div
+                                className="relative min-h-[320px] flex-1 lg:min-h-0 lg:overflow-y-auto"
+                                aria-busy={syncing}
+                            >
+                                {syncing && (
+                                    <div
+                                        className="sticky top-0 z-10 flex items-center gap-2 border-b border-primary/15 bg-card/95 px-4 py-2 text-xs font-semibold text-primary backdrop-blur-sm"
+                                        role="status"
+                                        aria-live="polite"
+                                    >
+                                        <span className="relative flex size-2 shrink-0">
+                                            <span className="absolute inline-flex size-full rounded-full bg-primary/45 motion-safe:animate-ping motion-reduce:animate-none" />
+                                            <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                                        </span>
+                                        Actualizando bandeja
+                                        <span className="ml-auto font-normal text-muted-foreground">
+                                            Buscando mensajes nuevos
+                                        </span>
                                     </div>
-                                ) : (
-                                    mensajes.data.map((mensaje) => (
-                                        <button
-                                            type="button"
-                                            key={mensaje.id}
-                                            onClick={() =>
-                                                abrirMensaje(mensaje)
-                                            }
-                                            aria-current={
-                                                mensaje.id === mensajeId
-                                                    ? 'true'
-                                                    : undefined
-                                            }
-                                            className={`block w-full rounded-xl px-3.5 py-3 text-left transition-colors hover:bg-accent ${mensaje.id === mensajeId ? 'bg-secondary ring-1 ring-primary/20' : mensaje.is_read ? 'bg-card' : 'bg-surface-soft'}`}
-                                        >
-                                            <div className="flex items-start gap-3">
-                                                <span
-                                                    className={`mt-1.5 size-2 shrink-0 rounded-full ${mensaje.is_read ? 'bg-transparent' : 'bg-primary'}`}
-                                                />
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <p
-                                                            className={`truncate text-sm text-foreground ${mensaje.is_read ? 'font-medium' : 'font-bold'}`}
-                                                        >
-                                                            {mensaje.direction ===
-                                                            'outgoing'
-                                                                ? `Para: ${mensaje.to_email}`
-                                                                : mensaje.from_name ||
-                                                                  mensaje.from_email}
-                                                        </p>
-                                                        <span className="flex shrink-0 items-center gap-1.5">
-                                                            {mensaje.has_attachments && (
-                                                                <Paperclip className="size-3 text-muted-foreground" />
-                                                            )}
-                                                            {mensaje.is_starred && (
-                                                                <Star className="size-3 fill-warning text-warning" />
-                                                            )}
-                                                            <time className="text-[length:calc(10px_+_2px)] text-muted-foreground">
-                                                                {formatDate(
-                                                                    mensaje.received_at ??
-                                                                        mensaje.sent_at,
-                                                                )}
-                                                            </time>
-                                                        </span>
-                                                    </div>
-                                                    <p className="mt-0.5 truncate text-xs font-medium text-foreground/80">
-                                                        {mensaje.subject}
-                                                    </p>
-                                                    <p className="mt-0.5 line-clamp-1 text-xs leading-5 text-muted-foreground">
-                                                        {mensaje.preview ||
-                                                            'Sin contenido de texto.'}
-                                                    </p>
-                                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                                        {mensaje.estado && (
-                                                            <span
-                                                                className={`rounded-full border px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold ${estadoClasses[mensaje.estado] ?? estadoClasses.Nuevo}`}
+                                )}
+                                <div
+                                    className={`space-y-1 p-2 transition-opacity duration-300 motion-reduce:transition-none ${syncing ? 'opacity-45' : 'opacity-100'}`}
+                                >
+                                    {mensajes.data.length === 0 ? (
+                                        <div className="px-5 py-16 text-center">
+                                            <Mail className="mx-auto size-7 text-primary" />
+                                            <p className="mt-3 text-sm font-semibold text-foreground">
+                                                No hay comunicaciones para
+                                                mostrar.
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                Probá cambiar la carpeta o los
+                                                filtros.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        mensajes.data.map((mensaje) => (
+                                            <button
+                                                type="button"
+                                                key={mensaje.id}
+                                                onClick={() =>
+                                                    abrirMensaje(mensaje)
+                                                }
+                                                aria-current={
+                                                    mensaje.id === mensajeId
+                                                        ? 'true'
+                                                        : undefined
+                                                }
+                                                className={`block w-full rounded-xl px-3.5 py-3 text-left transition-colors hover:bg-accent ${mensaje.id === mensajeId ? 'bg-secondary ring-1 ring-primary/20' : mensaje.is_read ? 'bg-card' : 'bg-surface-soft'}`}
+                                            >
+                                                <div className="flex items-start gap-3">
+                                                    <span
+                                                        className={`mt-1.5 size-2 shrink-0 rounded-full ${mensaje.is_read ? 'bg-transparent' : 'bg-primary'}`}
+                                                    />
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <p
+                                                                className={`truncate text-sm text-foreground ${mensaje.is_read ? 'font-medium' : 'font-bold'}`}
                                                             >
-                                                                {mensaje.estado}
+                                                                {mensaje.direction ===
+                                                                'outgoing'
+                                                                    ? `Para: ${mensaje.to_email}`
+                                                                    : mensaje.from_name ||
+                                                                      mensaje.from_email}
+                                                            </p>
+                                                            <span className="flex shrink-0 items-center gap-1.5">
+                                                                {mensaje.has_attachments && (
+                                                                    <Paperclip className="size-3 text-muted-foreground" />
+                                                                )}
+                                                                {mensaje.is_starred && (
+                                                                    <Star className="size-3 fill-warning text-warning" />
+                                                                )}
+                                                                <time className="text-[length:calc(10px_+_2px)] text-muted-foreground">
+                                                                    {formatDate(
+                                                                        mensaje.received_at ??
+                                                                            mensaje.sent_at,
+                                                                    )}
+                                                                </time>
                                                             </span>
-                                                        )}
-                                                        {mensaje.clasificacion_categoria_label && (
-                                                            <span className="max-w-[150px] truncate rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold text-primary">
-                                                                {
-                                                                    mensaje.clasificacion_categoria_label
-                                                                }
-                                                            </span>
-                                                        )}
-                                                        {mensaje.prioridad &&
-                                                            mensaje.prioridad !==
-                                                                'normal' && (
-                                                                <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold text-warning">
+                                                        </div>
+                                                        <p className="mt-0.5 truncate text-xs font-medium text-foreground/80">
+                                                            {mensaje.subject}
+                                                        </p>
+                                                        <p className="mt-0.5 line-clamp-1 text-xs leading-5 text-muted-foreground">
+                                                            {mensaje.preview ||
+                                                                'Sin contenido de texto.'}
+                                                        </p>
+                                                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                                            {mensaje.estado && (
+                                                                <span
+                                                                    className={`rounded-full border px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold ${estadoClasses[mensaje.estado] ?? estadoClasses.Nuevo}`}
+                                                                >
                                                                     {
-                                                                        mensaje.prioridad
+                                                                        mensaje.estado
                                                                     }
                                                                 </span>
                                                             )}
+                                                            {mensaje.clasificacion_categoria_label && (
+                                                                <span className="max-w-[150px] truncate rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold text-primary">
+                                                                    {
+                                                                        mensaje.clasificacion_categoria_label
+                                                                    }
+                                                                </span>
+                                                            )}
+                                                            {mensaje.prioridad &&
+                                                                mensaje.prioridad !==
+                                                                    'normal' && (
+                                                                    <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold text-warning">
+                                                                        {
+                                                                            mensaje.prioridad
+                                                                        }
+                                                                    </span>
+                                                                )}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </button>
-                                    ))
-                                )}
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
                             </div>
                             <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
                                 <span>
@@ -1076,11 +1102,30 @@ export default function Mailbox({
                                             </Button>
                                         )}
                                         {cargandoDetalle && (
-                                            <LoaderCircle className="ml-auto size-4 animate-spin text-primary" />
+                                            <span
+                                                className="ml-auto inline-flex items-center gap-2 text-xs font-semibold text-primary"
+                                                role="status"
+                                                aria-live="polite"
+                                            >
+                                                <LoaderCircle className="size-4 motion-safe:animate-spin motion-reduce:animate-none" />
+                                                Cargando mensaje
+                                            </span>
                                         )}
                                     </div>
+                                    {cargandoDetalle && (
+                                        <div
+                                            className="h-1 overflow-hidden bg-primary/10"
+                                            role="progressbar"
+                                            aria-label="Cargando mensaje"
+                                        >
+                                            <div className="h-full w-1/3 animate-[loading-progress_1.2s_ease-in-out_infinite] rounded-full bg-primary motion-reduce:animate-none" />
+                                        </div>
+                                    )}
 
-                                    <article className="flex-1 px-4 py-5 sm:px-7 sm:py-6 lg:min-h-0 lg:overflow-y-auto">
+                                    <article
+                                        className={`flex-1 px-4 py-5 transition-opacity duration-300 motion-reduce:transition-none sm:px-7 sm:py-6 lg:min-h-0 lg:overflow-y-auto ${cargandoDetalle ? 'opacity-55' : 'opacity-100'}`}
+                                        aria-busy={cargandoDetalle}
+                                    >
                                         <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">
                                             {detalle.direction === 'outgoing'
                                                 ? 'Enviado'

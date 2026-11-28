@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -50,6 +51,8 @@ class AuditoriaController extends Controller
                 'a.auditable_type as recurso',
                 'a.auditable_id as recurso_id',
                 'u.name as usuario',
+                'u.id as usuario_id',
+                'u.avatar_path as usuario_avatar_path',
                 'a.creado_en',
                 'a.datos_antes',
                 'a.datos_despues',
@@ -68,6 +71,8 @@ class AuditoriaController extends Controller
                 'p.origen_type as recurso',
                 'p.origen_id as recurso_id',
                 'u.name as usuario',
+                'u.id as usuario_id',
+                'u.avatar_path as usuario_avatar_path',
                 'p.creado_en',
                 DB::raw('NULL as datos_antes'),
                 'p.metadata as datos_despues',
@@ -117,6 +122,7 @@ class AuditoriaController extends Controller
                     'recurso' => $movimiento->recurso ? class_basename($movimiento->recurso) : 'Sistema',
                     'recurso_id' => $movimiento->recurso_id ? (int) $movimiento->recurso_id : null,
                     'usuario' => $movimiento->usuario ?? 'Sistema',
+                    'usuario_avatar' => User::urlDeAvatar($movimiento->usuario_id ? (int) $movimiento->usuario_id : null, $movimiento->usuario_avatar_path),
                     'creado_en' => $movimiento->creado_en,
                     'datos_antes' => $decode($movimiento->datos_antes),
                     'datos_despues' => $decode($movimiento->datos_despues),

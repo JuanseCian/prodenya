@@ -3,10 +3,12 @@ import { Crown, Medal, Trophy } from 'lucide-react';
 
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasModulo } from '@/components/estadisticas-shell';
+import { UserAvatar } from '@/components/user-avatar';
 
 type RankingItem = {
     posicion: number;
     nombre: string;
+    avatar: string | null;
     profesion: string | null;
     rol: string | null;
     puntos: number;
@@ -26,16 +28,6 @@ const podiumStyles = [
 ];
 
 const podiumIcons = [Crown, Medal, Medal];
-
-function iniciales(nombre: string): string {
-    return nombre
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((parte) => parte[0])
-        .join('')
-        .toUpperCase();
-}
 
 function etiquetaRol(rol: string | null): string {
     return rol ? rol.charAt(0).toUpperCase() + rol.slice(1) : 'Equipo';
@@ -87,7 +79,7 @@ export default function Ranking({ ranking, participantes, modulosDisponibles }: 
                                                     <Icon className="size-5 text-[#B88928]" />
                                                 </div>
                                                 <div className="mt-5 flex items-center gap-3">
-                                                    <span className="grid size-12 place-items-center rounded-full bg-[#173247] text-sm font-bold text-white dark:bg-[#CDE8D6] dark:text-[#173247]">{iniciales(item.nombre)}</span>
+                                                    <UserAvatar name={item.nombre} src={item.avatar} className="size-12 bg-[#173247]" fallbackClassName="bg-[#173247] text-sm text-white dark:bg-[#CDE8D6] dark:text-[#173247]" />
                                                     <div className="min-w-0">
                                                         <h3 className="truncate font-semibold text-[#173247] dark:text-[#EDF6FB]">{item.nombre}</h3>
                                                         <p className="mt-1 text-xs text-[#697586] dark:text-[#AFC2CC]">{etiquetaRol(item.rol)}</p>
@@ -109,7 +101,7 @@ export default function Ranking({ ranking, participantes, modulosDisponibles }: 
                                             {restantes.map((item) => (
                                                 <div key={item.nombre} className="flex items-center gap-3 px-5 py-4">
                                                     <span className="w-8 text-center text-sm font-bold text-[#697586] dark:text-[#AFC2CC]">{item.posicion}</span>
-                                                    <span className="grid size-9 place-items-center rounded-full bg-[#EAF2ED] text-xs font-bold text-[#39795B] dark:bg-[#2A4440] dark:text-[#A9D6B9]">{iniciales(item.nombre)}</span>
+                                                    <UserAvatar name={item.nombre} src={item.avatar} className="size-9" fallbackClassName="bg-[#EAF2ED] text-xs text-[#39795B] dark:bg-[#2A4440] dark:text-[#A9D6B9]" />
                                                     <div className="min-w-0 flex-1">
                                                         <p className="truncate text-sm font-semibold text-[#2C4A5E] dark:text-[#D8E2E8]">{item.nombre}</p>
                                                         <p className="text-xs text-[#697586] dark:text-[#AFC2CC]">{etiquetaRol(item.rol)} · {item.movimientos} movimientos</p>

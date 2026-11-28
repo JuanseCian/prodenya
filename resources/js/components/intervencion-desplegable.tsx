@@ -3,6 +3,7 @@ import { ChevronDown, Eye, FileText, Pencil } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import FirmaGuardada from '@/components/firma-guardada';
+import { UserAvatar } from '@/components/user-avatar';
 
 export interface IntervencionDesplegableData {
     id: number;
@@ -11,6 +12,7 @@ export interface IntervencionDesplegableData {
     tipo: string | null;
     detalle: string | null;
     profesional: string | null;
+    profesional_avatar?: string | null;
     creado_por: string | null;
     firma_nombre: string | null;
     firma_aclaracion: string | null;
@@ -153,7 +155,15 @@ export default function IntervencionDesplegable({
                                 <dt className="inline font-semibold text-[#2B2F36]">
                                     Responsable:{' '}
                                 </dt>
-                                <dd className="inline">
+                                <dd className="inline-flex items-center gap-1.5 align-middle">
+                                    {intervencion.profesional && (
+                                        <UserAvatar
+                                            name={intervencion.profesional}
+                                            src={intervencion.profesional_avatar}
+                                            className="size-5"
+                                            fallbackClassName="text-[9px]"
+                                        />
+                                    )}
                                     {intervencion.profesional ?? 'Sin asignar'}
                                 </dd>
                             </div>

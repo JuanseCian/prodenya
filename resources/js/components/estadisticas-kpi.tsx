@@ -40,7 +40,7 @@ export function EstadisticaKpi({
 
     return (
         <article
-            className={`rounded-md border border-l-4 border-[#DCE3E6] bg-white px-4 py-4 shadow-[0_8px_22px_rgba(23,50,71,0.04)] dark:border-[#34424B] dark:bg-[#1D2A31] ${styles.accent}`}
+            className={`stats-kpi-card rounded-md border border-l-4 border-[#DCE3E6] bg-white px-4 py-4 shadow-[0_8px_22px_rgba(23,50,71,0.04)] dark:border-[#34424B] dark:bg-[#1D2A31] ${styles.accent}`}
         >
             <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">

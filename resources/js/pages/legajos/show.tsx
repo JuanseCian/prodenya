@@ -60,6 +60,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { UserAvatar } from '@/components/user-avatar';
 import derivacionesRoutes from '@/routes/derivaciones';
 import legajosRoutes from '@/routes/legajos';
 
@@ -72,6 +73,7 @@ interface LegajoDetalle {
     observaciones: string | null;
     fecha_apertura: string | null;
     profesional: string | null;
+    profesional_avatar?: string | null;
     problematicas: string[];
     tiene_penal_juvenil: boolean;
     persona: {
@@ -102,6 +104,7 @@ interface Intervencion {
     tipo: string | null;
     detalle: string;
     profesional: string | null;
+    profesional_avatar?: string | null;
     creado_por: string | null;
     firma_nombre: string | null;
     firma_aclaracion: string | null;
@@ -130,6 +133,7 @@ interface Responsable {
     id: number;
     usuario_id: number;
     nombre: string | null;
+    avatar?: string | null;
     profesion: string | null;
     rol: string | null;
     es_principal: boolean;
@@ -426,7 +430,19 @@ export default function LegajoShow({
                   },
                   {
                       etiqueta: 'Profesional',
-                      valor: legajo.profesional ?? 'Sin asignar',
+                      valor: legajo.profesional ? (
+                          <span className="inline-flex items-center gap-1.5">
+                              <UserAvatar
+                                  name={legajo.profesional}
+                                  src={legajo.profesional_avatar}
+                                  className="size-5"
+                                  fallbackClassName="text-[9px]"
+                              />
+                              {legajo.profesional}
+                          </span>
+                      ) : (
+                          'Sin asignar'
+                      ),
                   },
               ]
             : []),
@@ -1032,9 +1048,23 @@ export default function LegajoShow({
                                                                     }
                                                                 </Dato>
                                                                 <Dato etiqueta="Profesional asignado">
-                                                                    {
-                                                                        legajo.profesional
-                                                                    }
+                                                                    <span className="inline-flex items-center gap-2">
+                                                                        {legajo.profesional && (
+                                                                            <UserAvatar
+                                                                                name={
+                                                                                    legajo.profesional
+                                                                                }
+                                                                                src={
+                                                                                    legajo.profesional_avatar
+                                                                                }
+                                                                                className="size-6"
+                                                                                fallbackClassName="text-[10px]"
+                                                                            />
+                                                                        )}
+                                                                        {
+                                                                            legajo.profesional
+                                                                        }
+                                                                    </span>
                                                                 </Dato>
                                                                 <div className="sm:col-span-2">
                                                                     <Dato etiqueta="Origen de la derivación">
@@ -1548,8 +1578,20 @@ export default function LegajoShow({
                                                                     }
                                                                 >
                                                                     <td className="px-4 py-3 font-semibold text-[#2C4A5E]">
-                                                                        {responsable.nombre ??
-                                                                            'Usuario sin nombre'}
+                                                                        <span className="inline-flex items-center gap-2">
+                                                                            <UserAvatar
+                                                                                name={
+                                                                                    responsable.nombre
+                                                                                }
+                                                                                src={
+                                                                                    responsable.avatar
+                                                                                }
+                                                                                className="size-7"
+                                                                                fallbackClassName="text-[10px]"
+                                                                            />
+                                                                            {responsable.nombre ??
+                                                                                'Usuario sin nombre'}
+                                                                        </span>
                                                                     </td>
                                                                     <td className="px-4 py-3 text-[#2B2F36]/75">
                                                                         {responsable.profesion ??

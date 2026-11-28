@@ -134,7 +134,7 @@ export default function EstadisticasFiltros({
     return (
         <form
             onSubmit={submitFilters}
-            className="overflow-hidden rounded-md border border-[#DCE3E6] bg-white shadow-[0_8px_24px_rgba(23,50,71,0.04)] dark:border-[#34424B] dark:bg-[#1D2A31]"
+            className="stats-glass-filter overflow-hidden rounded-md border border-[#DCE3E6] bg-white shadow-[0_8px_24px_rgba(23,50,71,0.04)] dark:border-[#34424B] dark:bg-[#1D2A31]"
         >
             <div className="border-b border-[#E8EEEA] px-4 py-4 sm:px-5 dark:border-[#34424B]">
                 <div className="flex flex-wrap items-center justify-between gap-3">

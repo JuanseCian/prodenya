@@ -23,6 +23,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { UserAvatar } from '@/components/user-avatar';
 
 type Scope = 'personal' | 'general';
 
@@ -36,7 +37,7 @@ interface Evento {
     lugar: string | null;
     enlace: string | null;
     estado: string;
-    creador: { id: number; nombre: string } | null;
+    creador: { id: number; nombre: string; avatar: string | null } | null;
     puede_editar: boolean;
     legajos: { id: number; numero_legajo: string }[];
 }
@@ -405,7 +406,20 @@ export default function Agenda({ eventos }: Props) {
                                                                 'general' &&
                                                                 evento.creador && (
                                                                     <p className="inline-flex items-center gap-1.5">
-                                                                        <UserRound className="size-3.5" />
+                                                                        <UserAvatar
+                                                                            name={
+                                                                                evento
+                                                                                    .creador
+                                                                                    .nombre
+                                                                            }
+                                                                            src={
+                                                                                evento
+                                                                                    .creador
+                                                                                    .avatar
+                                                                            }
+                                                                            className="size-5"
+                                                                            fallbackClassName="text-[9px]"
+                                                                        />
                                                                         Creado
                                                                         por{' '}
                                                                         {

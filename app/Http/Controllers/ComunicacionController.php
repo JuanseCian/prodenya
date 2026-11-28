@@ -431,7 +431,7 @@ class ComunicacionController extends Controller
                 ->where('id', '!=', $usuario->id)
                 ->whereHas('rol', fn ($query) => $query->whereIn('nombre', self::ROLES))
                 ->orderBy('name')
-                ->get(['id', 'name', 'email', 'profesion']),
+                ->get(['id', 'name', 'email', 'profesion', 'avatar_path']),
         ]);
     }
 

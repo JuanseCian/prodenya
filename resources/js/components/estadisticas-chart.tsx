@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import type { Intervalo, NombreTotal } from '@/components/estadisticas-types';
 
 type ChartSeries = {
@@ -19,6 +21,8 @@ export function TrendChart({
     label?: string;
     series?: ChartSeries[];
 }) {
+    const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
     if (intervals.length === 0) {
         return (
             <div className="grid min-h-60 place-items-center rounded-md border border-dashed border-[#DCE3E6] bg-[#F8FAFA] px-5 text-center text-sm text-[#697586] dark:border-[#34424B] dark:bg-[#223039] dark:text-[#AFC2CC]">
@@ -58,7 +62,10 @@ export function TrendChart({
     };
 
     return (
-        <div className="overflow-x-auto">
+        <div
+            className="overflow-x-auto"
+            onMouseLeave={() => setActiveIndex(null)}
+        >
             <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#697586] dark:text-[#AFC2CC]">
                 {chartSeries.map((item) => (
                     <span
@@ -72,6 +79,16 @@ export function TrendChart({
                         {item.label}
                     </span>
                 ))}
+                {activeIndex !== null && (
+                    <span className="ml-auto font-semibold text-[#2C4A5E] dark:text-[#D8E2E8]">
+                        {intervals[activeIndex].label}
+                        {chartSeries.map((item) => (
+                            <span className="ml-3" key={item.label}>
+                                {item.label}: {item.values[activeIndex] ?? 0}
+                            </span>
+                        ))}
+                    </span>
+                )}
             </div>
             <svg
                 viewBox={`0 0 ${width} ${height}`}
@@ -142,6 +159,76 @@ export function TrendChart({
                                 );
                             })}
                         </g>
+                    );
+                })}
+
+                {activeIndex !== null && (
+                    <g aria-hidden="true">
+                        <line
+                            x1={
+                                intervals.length > 1
+                                    ? padding.left + activeIndex * step
+                                    : width / 2
+                            }
+                            x2={
+                                intervals.length > 1
+                                    ? padding.left + activeIndex * step
+                                    : width / 2
+                            }
+                            y1={padding.top}
+                            y2={height - padding.bottom}
+                            stroke="var(--stats-chart-label)"
+                            strokeDasharray="3 5"
+                        />
+                        {chartSeries.map((item) => {
+                            const [cx, cy] = point(
+                                item.values[activeIndex] ?? 0,
+                                activeIndex,
+                            ).split(',');
+
+                            return (
+                                <circle
+                                    key={item.label}
+                                    cx={cx}
+                                    cy={cy}
+                                    r="5"
+                                    fill="var(--stats-surface)"
+                                    stroke={item.color}
+                                    strokeWidth="2.5"
+                                />
+                            );
+                        })}
+                    </g>
+                )}
+
+                {intervals.map((interval, index) => {
+                    const previousX =
+                        intervals.length > 1
+                            ? padding.left + (index - 0.5) * step
+                            : 0;
+                    const nextX =
+                        intervals.length > 1
+                            ? padding.left + (index + 0.5) * step
+                            : width;
+
+                    return (
+                        <rect
+                            key={`focus-${interval.key}`}
+                            x={Math.max(padding.left, previousX)}
+                            y={padding.top}
+                            width={
+                                Math.min(width - padding.right, nextX) -
+                                Math.max(padding.left, previousX)
+                            }
+                            height={chartHeight}
+                            fill="transparent"
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`${interval.label}: ${chartSeries.map((item) => `${item.label} ${item.values[index] ?? 0}`).join(', ')}`}
+                            onFocus={() => setActiveIndex(index)}
+                            onBlur={() => setActiveIndex(null)}
+                            onMouseEnter={() => setActiveIndex(index)}
+                        />
                     );
                 })}
 

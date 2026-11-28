@@ -176,7 +176,7 @@
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($usuarios as $usuario)
                             <tr class="transition hover:bg-slate-50/70">
-                                <td class="px-5 py-4"><a href="{{ $detailUrl($usuario->id) }}" class="flex min-w-56 items-center gap-3 no-underline"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-xs font-bold text-indigo-600">{{ collect(explode(' ', trim($usuario->name)))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->join('') }}</span><span class="min-w-0"><strong class="block truncate text-sm font-bold text-slate-800">{{ $usuario->name }}</strong><small class="block truncate text-xs text-slate-500">{{ $usuario->email }}</small></span></a></td>
+                                <td class="px-5 py-4"><a href="{{ $detailUrl($usuario->id) }}" class="flex min-w-56 items-center gap-3 no-underline"><x-user-avatar :user="$usuario" /><span class="min-w-0"><strong class="block truncate text-sm font-bold text-slate-800">{{ $usuario->name }}</strong><small class="block truncate text-xs text-slate-500">{{ $usuario->email }}</small></span></a></td>
                                 <td class="px-5 py-4 text-sm text-slate-600">{{ $usuario->rol?->nombre ? ucfirst($usuario->rol->nombre) : 'Sin asignar' }}</td>
                                 <td class="px-5 py-4"><span class="users-status ring-1 {{ $estadoClasses[$usuario->estado_cuenta] ?? 'bg-slate-100 text-slate-600 ring-slate-200' }}">{{ $estadoLabels[$usuario->estado_cuenta] ?? ucfirst($usuario->estado_cuenta) }}</span></td>
                                 <td class="whitespace-nowrap px-5 py-4 text-sm text-slate-500">{{ $usuario->created_at?->format('d/m/Y') ?: '—' }}</td>
@@ -196,7 +196,7 @@
         <div class="users-detail-backdrop is-open" data-user-detail-close></div>
         <aside class="users-detail is-open" role="dialog" aria-modal="true" aria-labelledby="user-detail-title">
             <div class="users-detail-header">
-                <div class="flex min-w-0 items-center gap-3"><span class="users-detail-avatar">{{ collect(explode(' ', trim($seleccionado->name)))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->join('') }}</span><div class="min-w-0"><h2 id="user-detail-title" class="truncate">{{ $seleccionado->name }}</h2><p class="users-detail-email">{{ $seleccionado->email }}</p></div></div>
+                <div class="flex min-w-0 items-center gap-3">@if ($seleccionado->avatar)<img src="{{ $seleccionado->avatar }}" alt="" class="users-detail-avatar object-cover">@else<span class="users-detail-avatar">{{ collect(explode(' ', trim($seleccionado->name)))->filter()->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->join('') }}</span>@endif<div class="min-w-0"><h2 id="user-detail-title" class="truncate">{{ $seleccionado->name }}</h2><p class="users-detail-email">{{ $seleccionado->email }}</p></div></div>
                 <a href="{{ $detailUrl() }}" class="users-detail-close" aria-label="Cerrar detalle"><i class="bi bi-x-lg"></i></a>
             </div>
             <div class="users-detail-body">

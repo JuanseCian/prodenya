@@ -46,6 +46,7 @@ class AgendaEventoController extends Controller
                 'creador' => $evento->creador ? [
                     'id' => $evento->creador->id,
                     'nombre' => $evento->creador->name,
+                    'avatar' => $evento->creador->avatar,
                 ] : null,
                 'puede_editar' => $usuario->esAdmin()
                     || $usuario->tieneRol('coordinador')

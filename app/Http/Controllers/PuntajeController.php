@@ -28,6 +28,7 @@ class PuntajeController extends Controller
             ->map(fn (User $usuario, int $indice): array => [
                 'posicion' => $indice + 1,
                 'nombre' => $usuario->name,
+                'avatar' => $usuario->avatar,
                 'profesion' => $usuario->profesion,
                 'rol' => $usuario->rol?->nombre,
                 'puntos' => (int) ($usuario->puntaje_movimientos_sum_puntos ?? 0),
