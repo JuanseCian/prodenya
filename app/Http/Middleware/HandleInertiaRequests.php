@@ -104,9 +104,7 @@ class HandleInertiaRequests extends Middleware
             'status' => fn (): ?string => $request->session()->get('status'),
             'comunicacionNoLeidos' => fn (): int => $user?->mensajesSinLeer() ?? 0,
             'notificaciones' => fn (): array => $user?->notificacionesRecientes() ?? [],
-            'notificacionesNoLeidas' => fn (): int => $user
-                ? (int) $user->unreadNotifications()->count()
-                : 0,
+            'notificacionesNoLeidas' => fn (): int => $user?->avisosSinLeer() ?? 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

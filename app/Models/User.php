@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Concerns\HasTeams;
+use App\Notifications\MensajePrivadoNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -134,6 +135,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Avisos del sistema (derivaciones, medidas, invitaciones…) sin leer.
+     * Los mensajes privados tienen su propio contador y no se cuentan acá.
+     */
+    public function avisosSinLeer(): int
+    {
+        return $this->unreadNotifications()
+            ->where('type', '!=', MensajePrivadoNotification::class)
+            ->count();
+    }
+
+    /**
      * Cantidad de mensajes internos que otros usuarios le enviaron y todavía no leyó.
      */
     public function mensajesSinLeer(): int
@@ -158,6 +170,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function notificacionesRecientes(int $limite = 10): array
     {
         return $this->notifications()
+            ->where('type', '!=', MensajePrivadoNotification::class)
             ->latest()
             ->limit($limite)
             ->get()
