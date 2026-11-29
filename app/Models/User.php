@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Concerns\HasTeams;
+use App\Http\Controllers\UserAvatarController;
+use App\Notifications\MensajePrivadoNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -13,10 +15,12 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -106,6 +110,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsTo(Rol::class, 'rol_id');
     }
 
+    public function puntajeMovimientos(): HasMany
+    {
+        return $this->hasMany(PuntajeMovimiento::class, 'usuario_id');
+    }
+
     /**
      * true si el usuario está activo y su rol es alguno de los indicados.
      */
@@ -123,6 +132,58 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function esAdmin(): bool
     {
         return $this->tieneRol('admin');
+    }
+
+    /**
+     * Avisos del sistema (derivaciones, medidas, invitaciones…) sin leer.
+     * Los mensajes privados tienen su propio contador y no se cuentan acá.
+     */
+    public function avisosSinLeer(): int
+    {
+        return $this->unreadNotifications()
+            ->where('type', '!=', MensajePrivadoNotification::class)
+            ->count();
+    }
+
+    /**
+     * Cantidad de mensajes internos que otros usuarios le enviaron y todavía no leyó.
+     */
+    public function mensajesSinLeer(): int
+    {
+        return (int) DB::table('mensajes')
+            ->join('conversacion_usuario', 'conversacion_usuario.conversacion_id', '=', 'mensajes.conversacion_id')
+            ->where('conversacion_usuario.usuario_id', $this->id)
+            ->where('mensajes.usuario_id', '!=', $this->id)
+            ->where(function ($query) {
+                $query->whereNull('conversacion_usuario.ultimo_leido_en')
+                    ->orWhereColumn('mensajes.created_at', '>', 'conversacion_usuario.ultimo_leido_en');
+            })
+            ->count();
+    }
+
+    /**
+     * Últimas notificaciones de base de datos del usuario, listas para mostrar
+     * en la campana de notificaciones.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function notificacionesRecientes(int $limite = 10): array
+    {
+        return $this->notifications()
+            ->where('type', '!=', MensajePrivadoNotification::class)
+            ->latest()
+            ->limit($limite)
+            ->get()
+            ->map(fn (DatabaseNotification $notification): array => [
+                'id' => $notification->id,
+                'titulo' => $notification->data['titulo'] ?? 'Notificación',
+                'mensaje' => $notification->data['mensaje'] ?? '',
+                'url' => $notification->data['url'] ?? null,
+                'leida' => $notification->read_at !== null,
+                'creada_en' => $notification->created_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -145,12 +206,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Get the public URL for the user's avatar without exposing its storage path.
+     * URL relativa de la foto de perfil, servida por {@see UserAvatarController}.
+     * El parámetro "v" cambia con cada foto nueva para que el navegador no muestre la anterior.
      */
     protected function avatar(): Attribute
     {
-        return Attribute::get(fn (): ?string => $this->avatar_path
-            ? Storage::disk('public')->url($this->avatar_path)
-            : null);
+        return Attribute::get(fn (): ?string => self::urlDeAvatar($this->getKey(), $this->avatar_path));
+    }
+
+    /**
+     * Arma la URL de una foto de perfil a partir del id y la ruta guardada,
+     * para consultas que no cargan el modelo completo (por ejemplo, la auditoría).
+     */
+    public static function urlDeAvatar(?int $usuarioId, ?string $avatarPath): ?string
+    {
+        if (! $usuarioId || ! $avatarPath) {
+            return null;
+        }
+
+        return route('usuarios.avatar', ['user' => $usuarioId, 'v' => substr(md5($avatarPath), 0, 10)], absolute: false);
     }
 }

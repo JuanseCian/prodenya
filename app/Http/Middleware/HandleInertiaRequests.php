@@ -2,9 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Acta;
 use Illuminate\Http\Request;
-use Illuminate\Notifications\DatabaseNotification;
-use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -18,9 +17,30 @@ class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
-    public function rootView(Request $request)
+    /**
+     * Routes that keep the bare `app` root view: the admin panel and the
+     * authentication screens, which render their own chrome.
+     *
+     * @var array<int, string>
+     */
+    protected const RUTAS_SIN_HEADER_INSTITUCIONAL = [
+        'admin.*',
+        'login',
+        'register',
+        'register.*',
+        'registration.*',
+        'password.*',
+        'verification.*',
+        'two-factor.*',
+    ];
+
+    /**
+     * Every authenticated page outside the admin panel shares the
+     * institutional header defined in `layouts.frontend`.
+     */
+    public function rootView(Request $request): string
     {
-        if ($request->routeIs('legajos.*', 'mayores18.*', 'mailbox.index', 'comunicacion.*', 'tareas.*', 'agenda.*')) {
+        if ($request->user() && ! $request->routeIs(...self::RUTAS_SIN_HEADER_INSTITUCIONAL)) {
             return 'layouts.frontend';
         }
 
@@ -73,6 +93,7 @@ class HandleInertiaRequests extends Middleware
                     'profesional',
                     'administrativo',
                 ) ?? false,
+                'accessActas' => $user?->tieneRol(...Acta::ROLES) ?? false,
                 'accessAgenda' => $user?->tieneRol(
                     'admin',
                     'coordinador',
@@ -81,36 +102,8 @@ class HandleInertiaRequests extends Middleware
                 ) ?? false,
             ],
             'status' => fn (): ?string => $request->session()->get('status'),
-            'comunicacionNoLeidos' => fn (): int => $user
-                ? (int) DB::table('mensajes')
-                    ->join('conversacion_usuario', 'conversacion_usuario.conversacion_id', '=', 'mensajes.conversacion_id')
-                    ->where('conversacion_usuario.usuario_id', $user->id)
-                    ->where('mensajes.usuario_id', '!=', $user->id)
-                    ->where(function ($query) {
-                        $query->whereNull('conversacion_usuario.ultimo_leido_en')
-                            ->orWhereColumn('mensajes.created_at', '>', 'conversacion_usuario.ultimo_leido_en');
-                    })
-                    ->count()
-                : 0,
-            'notificaciones' => fn (): array => $user
-                ? $user->notifications()
-                    ->latest()
-                    ->limit(10)
-                    ->get()
-                    ->map(fn (DatabaseNotification $notification): array => [
-                        'id' => $notification->id,
-                        'titulo' => $notification->data['titulo'] ?? 'Notificación',
-                        'mensaje' => $notification->data['mensaje'] ?? '',
-                        'url' => $notification->data['url'] ?? null,
-                        'leida' => $notification->read_at !== null,
-                        'creada_en' => $notification->created_at?->toIso8601String(),
-                    ])
-                    ->values()
-                    ->all()
-                : [],
-            'notificacionesNoLeidas' => fn (): int => $user
-                ? (int) $user->unreadNotifications()->count()
-                : 0,
+            'comunicacionNoLeidos' => fn (): int => $user?->mensajesSinLeer() ?? 0,
+            'notificacionesNoLeidas' => fn (): int => $user?->avisosSinLeer() ?? 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

@@ -15,6 +15,14 @@ DB_CONNECTION=mysql
 SESSION_DRIVER=database
 CACHE_STORE=database
 FILESYSTEM_DISK=local
+
+# Conexión de solo lectura al sistema Entramados (causas penales), que vive
+# en la misma base Hostinger. El usuario de BD debe tener permiso SELECT
+# sobre la base `entramados` además de la propia de Prodenya.
+ENTRAMADOS_DB_HOST=127.0.0.1
+ENTRAMADOS_DB_DATABASE=entramados
+ENTRAMADOS_DB_USERNAME=your_db_user
+ENTRAMADOS_DB_PASSWORD=your_db_password
 ```
 
 The application already stores avatars on the `public` disk. Run `php artisan storage:link` after deployment so those files are reachable.

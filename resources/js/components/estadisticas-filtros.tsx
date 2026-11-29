@@ -134,7 +134,7 @@ export default function EstadisticasFiltros({
     return (
         <form
             onSubmit={submitFilters}
-            className="overflow-hidden rounded-md border border-[#DCE3E6] bg-white shadow-[0_8px_24px_rgba(23,50,71,0.04)] dark:border-[#34424B] dark:bg-[#1D2A31]"
+            className="stats-glass-filter overflow-hidden rounded-md border border-[#DCE3E6] bg-white shadow-[0_8px_24px_rgba(23,50,71,0.04)] dark:border-[#34424B] dark:bg-[#1D2A31]"
         >
             <div className="border-b border-[#E8EEEA] px-4 py-4 sm:px-5 dark:border-[#34424B]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -153,7 +153,7 @@ export default function EstadisticasFiltros({
                     </div>
                     <div className="flex items-center gap-2">
                         {activeFilters > 0 && (
-                            <span className="rounded-full bg-[#E8F0F3] px-2.5 py-1 text-[11px] font-bold text-[#2C4A5E] dark:bg-[#29404D] dark:text-[#B9D5E1]">
+                            <span className="rounded-full bg-[#E8F0F3] px-2.5 py-1 text-[length:calc(11px_+_2px)] font-bold text-[#2C4A5E] dark:bg-[#29404D] dark:text-[#B9D5E1]">
                                 {activeFilters} filtro
                                 {activeFilters === 1 ? '' : 's'} activo
                                 {activeFilters === 1 ? '' : 's'}

@@ -4,7 +4,6 @@ import {
     CheckCircle2,
     Circle,
     Plus,
-    UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -19,6 +18,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { UserAvatar } from '@/components/user-avatar';
 import tareasRoutes from '@/routes/tareas';
 
 interface Tarea {
@@ -29,7 +29,7 @@ interface Tarea {
     prioridad: string;
     estado: string;
     fecha_limite: string | null;
-    asignado: { id: number; name: string } | null;
+    asignado: { id: number; name: string; avatar: string | null } | null;
     legajo: { id: number; numero_legajo: string } | null;
 }
 
@@ -170,15 +170,26 @@ export default function Tareas({
                                                         {tarea.titulo}
                                                     </h2>
                                                     <span
-                                                        className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${priorityClass[tarea.prioridad] ?? priorityClass.normal}`}
+                                                        className={`rounded-full px-2 py-1 text-[length:calc(10px_+_2px)] font-bold uppercase ${priorityClass[tarea.prioridad] ?? priorityClass.normal}`}
                                                     >
                                                         {tarea.prioridad}
                                                     </span>
                                                 </div>
                                                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#697586]">
                                                     {tarea.asignado && (
-                                                        <span className="inline-flex items-center gap-1">
-                                                            <UserRound className="size-3.5" />
+                                                        <span className="inline-flex items-center gap-1.5">
+                                                            <UserAvatar
+                                                                name={
+                                                                    tarea.asignado
+                                                                        .name
+                                                                }
+                                                                src={
+                                                                    tarea.asignado
+                                                                        .avatar
+                                                                }
+                                                                className="size-5"
+                                                                fallbackClassName="text-[9px]"
+                                                            />
                                                             {
                                                                 tarea.asignado
                                                                     .name
@@ -209,7 +220,7 @@ export default function Tareas({
                                                     )}
                                                 </div>
                                             </div>
-                                            <span className="hidden rounded-full bg-[#F4F6F5] px-2.5 py-1 text-[10px] font-semibold text-[#697586] sm:inline-flex">
+                                            <span className="hidden rounded-full bg-[#F4F6F5] px-2.5 py-1 text-[length:calc(10px_+_2px)] font-semibold text-[#697586] sm:inline-flex">
                                                 {tarea.estado.replace('_', ' ')}
                                             </span>
                                         </article>

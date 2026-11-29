@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePersonaRequest;
 use App\Http\Requests\UpdateLegajoRequest;
+use App\Models\Acta;
 use App\Models\Auh;
 use App\Models\AuhArchivo;
+use App\Models\CasoResponsable;
 use App\Models\CoberturaSalud;
 use App\Models\CudArchivo;
 use App\Models\Intervencion;
@@ -18,8 +20,10 @@ use App\Models\User;
 use App\Models\VinculoFamiliar;
 use App\Services\AuhPlanillaService;
 use App\Services\CoberturaSaludService;
+use App\Services\EntramadosLookupService;
 use App\Services\LegajoEstadisticasService;
 use App\Services\LegajoWordExportService;
+use App\Support\Barrios;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -137,12 +141,18 @@ class LegajoController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('personas/create', [
             'modoLegajo' => true,
+            'dniInicial' => mb_substr(preg_replace('/\D/', '', (string) $request->query('dni')), 0, 10),
+            'problematicaOtrosId' => Problematica::idOtros(),
             'provincias' => Provincia::orderBy('nombre')->get(['id', 'nombre']),
             'problematicas' => Problematica::orderBy('nombre')->get(['id', 'nombre']),
+            'requiereResponsable' => $request->user()->tieneRol('administrativo'),
+            'responsables' => $request->user()->tieneRol('administrativo')
+                ? $this->responsablesActivos()
+                : [],
         ]);
     }
 
@@ -151,10 +161,26 @@ class LegajoController extends Controller
         $datos = $request->validated();
 
         try {
-            $legajo = DB::transaction(function () use ($datos) {
+            $legajo = DB::transaction(function () use ($datos, $request) {
                 $persona = Persona::create($this->datosPersonales($datos));
-                $legajo = Legajo::crearConNumeroUnico($persona, $this->datosLegajo($datos));
-                $legajo->problematicas()->sync($datos['legajo_problematicas']);
+                $profesionalId = $request->user()->tieneRol('administrativo')
+                    ? (int) $datos['legajo_profesional_id']
+                    : $request->user()->id;
+                $legajo = Legajo::crearConNumeroUnico($persona, $this->datosLegajo($datos, $profesionalId));
+                $idOtros = Problematica::idOtros();
+                $legajo->problematicas()->sync(
+                    collect($datos['legajo_problematicas'])->mapWithKeys(fn ($id) => [
+                        (int) $id => ['detalle' => (int) $id === $idOtros ? ($datos['legajo_problematica_otros'] ?? null) : null],
+                    ])->all(),
+                );
+                CasoResponsable::create([
+                    'legajo_id' => $legajo->id,
+                    'usuario_id' => $profesionalId,
+                    'asignado_por' => $request->user()->id,
+                    'es_principal' => true,
+                    'activo' => true,
+                    'asignado_en' => now(),
+                ]);
 
                 return $legajo->fresh();
             });
@@ -201,6 +227,7 @@ class LegajoController extends Controller
         Request $request,
         Legajo $legajo,
         CoberturaSaludService $coberturaSaludService,
+        EntramadosLookupService $entramadosLookupService,
     ): Response {
         $legajo->load([
             'persona',
@@ -209,6 +236,7 @@ class LegajoController extends Controller
             'intervenciones.tipo',
             'intervenciones.profesional',
             'intervenciones.creadoPor',
+            'intervenciones.acta',
             'derivaciones.destinatario',
             'derivaciones.solicitante',
             'responsablesActivos.usuario.rol',
@@ -252,11 +280,10 @@ class LegajoController extends Controller
             ? $coberturaSaludService->historial($legajo->persona)
             : collect();
         $vinculos = [];
-        $personasDisponibles = [];
 
         if ($puedeVerVinculos) {
             $vinculos = VinculoFamiliar::query()
-                ->with(['grupo', 'persona.legajos', 'personaRelacionada.legajos'])
+                ->with(['grupo', 'persona.legajos', 'persona.barrio', 'personaRelacionada.legajos', 'personaRelacionada.barrio'])
                 ->whereNull('desvinculado_en')
                 ->where(function ($query) use ($legajo) {
                     $query->where('persona_id', $legajo->persona_id)
@@ -268,39 +295,50 @@ class LegajoController extends Controller
                     $otraPersona = $vinculo->persona_id === $legajo->persona_id
                         ? $vinculo->personaRelacionada
                         : $vinculo->persona;
-                    $otroLegajo = $otraPersona?->legajos->first();
+
+                    if (! $otraPersona) {
+                        return null;
+                    }
+
+                    $otroLegajo = $otraPersona->legajos->first();
 
                     return [
                         'id' => $vinculo->id,
                         'tipo' => $vinculo->tipo_vinculo,
                         'grupo' => $vinculo->grupo?->nombre,
-                        'persona' => $otroLegajo ? [
-                            'id' => $otroLegajo->id,
+                        'persona' => [
+                            'id' => $otraPersona->id,
                             'nombre' => "{$otraPersona->apellido}, {$otraPersona->nombre}",
-                            'numero_legajo' => $otroLegajo->numero_legajo,
-                        ] : null,
+                            'apellido' => $otraPersona->apellido,
+                            'nombre_propio' => $otraPersona->nombre,
+                            'dni' => $otraPersona->dni,
+                            'fecha_nacimiento' => $otraPersona->fecha_nacimiento?->toDateString(),
+                            'edad' => $otraPersona->edad,
+                            'genero' => $otraPersona->genero,
+                            'telefono' => $otraPersona->telefono,
+                            'direccion_calle' => $otraPersona->direccion_calle,
+                            'direccion_numero' => $otraPersona->direccion_numero,
+                            'barrio' => $otraPersona->barrio?->nombre,
+                            'observaciones' => $otraPersona->observaciones,
+                            // Sin legajo propio: familiar registrado externamente.
+                            'externo' => $otroLegajo === null,
+                            'legajo' => $otroLegajo ? [
+                                'id' => $otroLegajo->id,
+                                'numero_legajo' => $otroLegajo->numero_legajo,
+                            ] : null,
+                        ],
                     ];
                 })
-                ->filter(fn (array $vinculo) => $vinculo['persona'] !== null)
-                ->values()
-                ->all();
-
-            $personasDisponibles = Persona::query()
-                ->where('activo', true)
-                ->whereHas('legajos')
-                ->where('id', '!=', $legajo->persona_id)
-                ->with('legajos')
-                ->orderBy('apellido')
-                ->orderBy('nombre')
-                ->get(['id', 'nombre', 'apellido'])
-                ->map(fn (Persona $persona) => [
-                    'id' => $persona->id,
-                    'nombre' => "{$persona->apellido}, {$persona->nombre}",
-                    'numero_legajo' => $persona->legajos->first()?->numero_legajo,
-                ])
+                ->filter()
                 ->values()
                 ->all();
         }
+
+        $tienePenalJuvenil = $secciones['situacion']
+            && $legajo->problematicas->contains('nombre', Problematica::NOMBRE_PENAL_JUVENIL);
+        $causasPenales = $tienePenalJuvenil && $legajo->persona
+            ? $entramadosLookupService->causasPenalesPorDni($legajo->persona->dni)->all()
+            : [];
 
         return Inertia::render('legajos/show', [
             'legajo' => [
@@ -312,7 +350,11 @@ class LegajoController extends Controller
                 'observaciones' => $secciones['situacion'] ? $legajo->observaciones : null,
                 'fecha_apertura' => $secciones['seguimiento'] ? $legajo->fecha_apertura?->format('d/m/Y') : null,
                 'profesional' => $secciones['seguimiento'] ? $legajo->profesional?->name : null,
-                'problematicas' => $secciones['situacion'] ? $legajo->problematicas->pluck('nombre')->values() : [],
+                'profesional_avatar' => $secciones['seguimiento'] ? $legajo->profesional?->avatar : null,
+                'problematicas' => $secciones['situacion']
+                    ? $legajo->problematicas->map(fn (Problematica $problematica) => $problematica->etiquetaEnLegajo())->values()
+                    : [],
+                'tiene_penal_juvenil' => $tienePenalJuvenil,
                 'persona' => $secciones['persona'] ? [
                     'id' => $legajo->persona->id,
                     'nombre_completo' => "{$legajo->persona->apellido}, {$legajo->persona->nombre}",
@@ -384,6 +426,7 @@ class LegajoController extends Controller
             'problematicasSeleccionadas' => $puedeEditarLegajo
                 ? $legajo->problematicas->pluck('id')->values()->all()
                 : [],
+            'causasPenales' => $causasPenales,
             'puedeCambiarEstado' => $request->user()->tieneRol('admin', 'operador', 'coordinador', 'administrativo')
                 && $secciones['seguimiento'],
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
@@ -391,14 +434,24 @@ class LegajoController extends Controller
             'responsablesDisponibles' => $puedeGestionarDerivaciones ? $this->responsablesActivos() : [],
             'puedeVerVinculos' => $puedeVerVinculos,
             'vinculos' => $vinculos,
-            'personasDisponibles' => $personasDisponibles,
+            'tiposVinculo' => $puedeVerVinculos ? VinculoFamiliar::TIPOS : [],
+            'barrios' => $puedeVerVinculos ? Barrios::nombres() : [],
             'intervenciones' => $secciones['intervenciones'] ? $legajo->intervenciones->map(fn (Intervencion $intervencion) => [
                 'id' => $intervencion->id,
                 'fecha' => $intervencion->fecha_intervencion?->format('d/m/Y'),
                 'hora' => $intervencion->hora_intervencion,
                 'tipo' => $intervencion->tipo?->nombre,
+                'acta' => $intervencion->acta ? [
+                    'etiqueta' => $intervencion->acta->etiqueta(),
+                    'firmado' => $intervencion->acta->firmado,
+                    'requiere_firma' => Acta::firmantesDe($intervencion->acta->tipo) !== [],
+                    'descarga_url' => route('actas.descargar', $intervencion->acta),
+                    'vista_url' => route('actas.vista', $intervencion->acta),
+                    'hoja_url' => route('actas.hoja', $intervencion->acta),
+                ] : null,
                 'detalle' => $intervencion->detalle,
                 'profesional' => $intervencion->profesional?->name,
+                'profesional_avatar' => $intervencion->profesional?->avatar,
                 'creado_por' => $intervencion->creadoPor?->name,
                 'firma_nombre' => $intervencion->firma_nombre,
                 'firma_aclaracion' => $intervencion->firma_aclaracion,
@@ -411,6 +464,7 @@ class LegajoController extends Controller
                 'id' => $responsable->id,
                 'usuario_id' => $responsable->usuario_id,
                 'nombre' => $responsable->usuario?->name,
+                'avatar' => $responsable->usuario?->avatar,
                 'profesion' => $responsable->usuario?->profesion,
                 'rol' => $responsable->usuario?->rol?->nombre,
                 'es_principal' => $responsable->es_principal,
@@ -596,11 +650,12 @@ class LegajoController extends Controller
         ];
     }
 
-    private function datosLegajo(array $datos): array
+    private function datosLegajo(array $datos, int $profesionalId): array
     {
         return [
             'nivel_riesgo' => $datos['legajo_nivel_riesgo'],
             'origen_derivacion' => $datos['legajo_origen_derivacion'],
+            'profesional_id' => $profesionalId,
             'estado' => 'Abierto',
             'observaciones' => $datos['legajo_observaciones'] ?? null,
         ];
@@ -614,7 +669,7 @@ class LegajoController extends Controller
      *     documentacion: array<int, string>,
      *     tipo_otra: string,
      *     firmantes: array<string, array<string, string>>,
-     *     formulario: array{datos: array<string, mixed>, personas: array<int, array<string, string>>},
+     *     formulario: array{datos: array<string, mixed>, personas: array<int, array<string, string>>, barrios: array<int, string>},
      *     archivos: array<int, array<string, mixed>>
      * }
      */

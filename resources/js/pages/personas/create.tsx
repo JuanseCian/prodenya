@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import type { FormEventHandler, ReactNode } from 'react';
 
 import ResumenErrores from '@/components/resumen-errores';
+import SelectorProblematicas from '@/components/selector-problematicas';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +22,14 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -30,19 +39,30 @@ interface Opcion {
     nombre: string;
 }
 
+interface Responsable {
+    id: number;
+    name: string;
+    profesion?: string | null;
+    rol?: string | null;
+}
+
 interface CreatePersonaProps {
     provincias: Opcion[];
     problematicas: Opcion[];
     modoLegajo?: boolean;
+    problematicaOtrosId?: number | null;
+    requiereResponsable?: boolean;
+    responsables?: Responsable[];
+    dniInicial?: string;
 }
 
 const FONT_HEADING = "'Lora', serif";
 const FONT_BODY = "'Public Sans', sans-serif";
 
 const inputClass =
-    'mt-2 h-11 border-[#D5D1C6] bg-white text-[#2B2F36] shadow-none placeholder:text-[#2B2F36]/35 focus-visible:border-[#2C4A5E] focus-visible:ring-[#2C4A5E]/20';
-const labelClass = 'text-sm font-semibold text-[#2B2F36]';
-const errorClass = 'mt-1.5 text-xs font-medium text-[#A84635]';
+    'mt-2 h-11 border-input bg-background text-foreground shadow-none placeholder:text-foreground/35 focus-visible:border-primary focus-visible:ring-primary/20';
+const labelClass = 'text-sm font-semibold text-foreground';
+const errorClass = 'mt-1.5 text-xs font-medium text-destructive';
 
 function FieldError({ message }: { message?: string }) {
     return message ? <p className={errorClass}>{message}</p> : null;
@@ -65,9 +85,11 @@ const FIELD_LABELS: Record<string, string> = {
     observaciones: 'Observaciones',
     abrir_legajo: 'Abrir legajo',
     legajo_problematicas: 'Problemática',
+    legajo_problematica_otros: 'Especificación de «Otros»',
     legajo_nivel_riesgo: 'Nivel de riesgo',
     legajo_origen_derivacion: 'Origen de la derivación',
     legajo_observaciones: 'Observaciones del legajo',
+    legajo_profesional_id: 'Responsable',
 };
 
 function SectionHeading({
@@ -82,22 +104,22 @@ function SectionHeading({
     description: string;
 }) {
     return (
-        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-5 sm:px-6">
+        <CardHeader className="border-b border-border bg-surface-soft px-5 py-5 sm:px-6">
             <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#2C4A5E] text-white">
                     {icon}
                 </div>
                 <div>
-                    <p className="text-[0.65rem] font-bold tracking-[0.16em] text-[#6B8F71] uppercase">
+                    <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.16em] text-primary uppercase">
                         {eyebrow}
                     </p>
                     <CardTitle
-                        className="mt-1 text-lg font-semibold text-[#2C4A5E]"
+                        className="mt-1 text-lg font-semibold text-primary"
                         style={{ fontFamily: FONT_HEADING }}
                     >
                         {title}
                     </CardTitle>
-                    <CardDescription className="mt-1 text-sm text-[#697586]">
+                    <CardDescription className="mt-1 text-sm text-muted-foreground">
                         {description}
                     </CardDescription>
                 </div>
@@ -110,11 +132,15 @@ export default function CreatePersona({
     provincias,
     problematicas,
     modoLegajo = false,
+    problematicaOtrosId = null,
+    requiereResponsable = false,
+    responsables = [],
+    dniInicial = '',
 }: CreatePersonaProps) {
     const { data, setData, post, processing, errors } = useForm({
         nombre: '',
         apellido: '',
-        dni: '',
+        dni: dniInicial,
         fecha_nacimiento: '',
         genero: 'NO_ESPECIFICA',
         direccion_calle: '',
@@ -130,13 +156,16 @@ export default function CreatePersona({
         legajo_nivel_riesgo: '',
         legajo_origen_derivacion: '',
         legajo_problematicas: [] as number[],
+        legajo_problematica_otros: '',
         legajo_observaciones: '',
+        legajo_profesional_id: '',
     });
 
     const [localidades, setLocalidades] = useState<Opcion[]>([]);
     const [barrios, setBarrios] = useState<Opcion[]>([]);
     const [cargandoLocalidades, setCargandoLocalidades] = useState(false);
     const [cargandoBarrios, setCargandoBarrios] = useState(false);
+    const [responsableDialogOpen, setResponsableDialogOpen] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -212,19 +241,23 @@ export default function CreatePersona({
         return () => controller.abort();
     }, [data.localidad_id]);
 
-    const toggleProblematica = (id: number) => {
-        setData(
-            'legajo_problematicas',
-            data.legajo_problematicas.includes(id)
-                ? data.legajo_problematicas.filter(
-                      (problematica) => problematica !== id,
-                  )
-                : [...data.legajo_problematicas, id],
-        );
-    };
-
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
+
+        if (
+            modoLegajo &&
+            requiereResponsable &&
+            !data.legajo_profesional_id
+        ) {
+            setResponsableDialogOpen(true);
+
+            return;
+        }
+
+        guardar();
+    };
+
+    const guardar = () => {
         post(modoLegajo ? '/legajos' : '/personas', {
             preserveScroll: true,
         });
@@ -277,7 +310,12 @@ export default function CreatePersona({
             complete: data.abrir_legajo
                 ? Boolean(
                       data.legajo_nivel_riesgo &&
-                      data.legajo_problematicas.length,
+                      data.legajo_problematicas.length &&
+                      (problematicaOtrosId === null ||
+                          !data.legajo_problematicas.includes(
+                              problematicaOtrosId,
+                          ) ||
+                          data.legajo_problematica_otros.trim()),
                   )
                 : true,
         },
@@ -296,22 +334,22 @@ export default function CreatePersona({
             >
                 <div className="mx-auto w-full max-w-6xl">
                     <div className="mb-8 max-w-3xl">
-                        <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#697586] uppercase">
+                        <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
                             <span>{modoLegajo ? 'Legajos' : 'Personas'}</span>
-                            <span className="text-[#B4C1B8]">/</span>
-                            <span className="text-[#2B2F36]/45">
+                            <span className="text-muted-foreground">/</span>
+                            <span className="text-foreground/45">
                                 {modoLegajo ? 'Nuevo legajo' : 'Nueva alta'}
                             </span>
                         </div>
                         <h1
-                            className="mt-3 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl"
+                            className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
                             style={{ fontFamily: FONT_HEADING }}
                         >
                             {modoLegajo
                                 ? 'Crear un legajo'
                                 : 'Registrar una persona'}
                         </h1>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#697586]">
+                        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
                             {modoLegajo
                                 ? 'Completá los datos de la persona y del legajo. Se guardará todo en un único registro.'
                                 : 'Completá la información básica para crear el registro.'}
@@ -330,7 +368,7 @@ export default function CreatePersona({
 
                             <Card
                                 id="datos-personales"
-                                className="scroll-mt-6 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
+                                className="scroll-mt-6 overflow-hidden border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
                             >
                                 <SectionHeading
                                     icon={<UserRound size={19} />}
@@ -345,7 +383,7 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Nombre{' '}
-                                            <span className="text-[#A84635]">
+                                            <span className="text-destructive">
                                                 *
                                             </span>
                                         </Label>
@@ -370,7 +408,7 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Apellido{' '}
-                                            <span className="text-[#A84635]">
+                                            <span className="text-destructive">
                                                 *
                                             </span>
                                         </Label>
@@ -395,7 +433,7 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             DNI{' '}
-                                            <span className="text-[#A84635]">
+                                            <span className="text-destructive">
                                                 *
                                             </span>
                                         </Label>
@@ -421,7 +459,7 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Fecha de nacimiento{' '}
-                                            <span className="text-[#A84635]">
+                                            <span className="text-destructive">
                                                 *
                                             </span>
                                         </Label>
@@ -519,7 +557,7 @@ export default function CreatePersona({
 
                             <Card
                                 id="domicilio"
-                                className="scroll-mt-6 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
+                                className="scroll-mt-6 overflow-hidden border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
                             >
                                 <SectionHeading
                                     icon={<Home size={19} />}
@@ -579,7 +617,7 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Piso / departamento{' '}
-                                            <span className="font-normal text-[#2B2F36]/45">
+                                            <span className="font-normal text-foreground/45">
                                                 (opcional)
                                             </span>
                                         </Label>
@@ -606,7 +644,7 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Provincia{' '}
-                                            <span className="text-[#A84635]">
+                                            <span className="text-destructive">
                                                 *
                                             </span>
                                         </Label>
@@ -655,13 +693,13 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Localidad{' '}
-                                            <span className="text-[#A84635]">
+                                            <span className="text-destructive">
                                                 *
                                             </span>
                                         </Label>
                                         <select
                                             id="localidad_id"
-                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm disabled:cursor-not-allowed disabled:bg-[#F1F3F1]`}
+                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm disabled:cursor-not-allowed disabled:bg-muted`}
                                             value={data.localidad_id}
                                             disabled={
                                                 !data.provincia_id ||
@@ -710,13 +748,13 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Barrio{' '}
-                                            <span className="font-normal text-[#2B2F36]/45">
+                                            <span className="font-normal text-foreground/45">
                                                 (opcional)
                                             </span>
                                         </Label>
                                         <select
                                             id="barrio_id"
-                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm disabled:cursor-not-allowed disabled:bg-[#F1F3F1]`}
+                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm disabled:cursor-not-allowed disabled:bg-muted`}
                                             value={data.barrio_id}
                                             disabled={
                                                 !data.localidad_id ||
@@ -755,7 +793,7 @@ export default function CreatePersona({
 
                             <Card
                                 id="informacion-complementaria"
-                                className="scroll-mt-6 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
+                                className="scroll-mt-6 overflow-hidden border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
                             >
                                 <SectionHeading
                                     icon={<MapPin size={19} />}
@@ -769,7 +807,7 @@ export default function CreatePersona({
                                         className={labelClass}
                                     >
                                         Observaciones{' '}
-                                        <span className="font-normal text-[#2B2F36]/45">
+                                        <span className="font-normal text-foreground/45">
                                             (opcional)
                                         </span>
                                     </Label>
@@ -783,7 +821,7 @@ export default function CreatePersona({
                                                 event.target.value,
                                             )
                                         }
-                                        className="mt-2 block w-full resize-y rounded-md border border-[#D5D1C6] bg-white px-3.5 py-3 text-sm text-[#2B2F36] shadow-none transition outline-none placeholder:text-[#2B2F36]/35 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
+                                        className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground shadow-none transition outline-none placeholder:text-foreground/35 focus:border-primary focus:ring-2 focus:ring-primary/20"
                                         placeholder="Agregá información relevante para la gestión…"
                                     />
                                     <FieldError
@@ -794,7 +832,7 @@ export default function CreatePersona({
 
                             <Card
                                 id="abrir-legajo"
-                                className={`scroll-mt-6 overflow-hidden !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)] ${data.abrir_legajo ? 'border-[#2C4A5E]/35' : 'border-[#DCE3DF]'}`}
+                                className={`scroll-mt-6 overflow-hidden bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)] ${data.abrir_legajo ? 'border-primary/35' : 'border-border'}`}
                             >
                                 <SectionHeading
                                     icon={<ClipboardPlus size={19} />}
@@ -816,7 +854,7 @@ export default function CreatePersona({
                                 />
                                 <CardContent className="px-5 py-6 sm:px-6">
                                     {!modoLegajo && (
-                                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-[#DCE3DF] bg-[#FAFBFA] p-4 transition hover:border-[#2C4A5E]/40">
+                                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface-soft p-4 transition hover:border-primary/40">
                                             <input
                                                 type="checkbox"
                                                 checked={data.abrir_legajo}
@@ -826,14 +864,14 @@ export default function CreatePersona({
                                                         event.target.checked,
                                                     )
                                                 }
-                                                className="mt-0.5 size-4 rounded border-[#B9C5BD] text-[#2C4A5E] focus:ring-[#2C4A5E]/30"
+                                                className="mt-0.5 size-4 rounded border-input text-primary focus:ring-primary/30"
                                             />
                                             <span>
-                                                <span className="block text-sm font-semibold text-[#2B2F36]">
+                                                <span className="block text-sm font-semibold text-foreground">
                                                     Abrir un legajo para esta
                                                     persona
                                                 </span>
-                                                <span className="mt-1 block text-xs leading-5 text-[#2B2F36]/60">
+                                                <span className="mt-1 block text-xs leading-5 text-foreground/60">
                                                     Se solicitarán los datos del
                                                     caso y se generará
                                                     automáticamente el número de
@@ -844,63 +882,72 @@ export default function CreatePersona({
                                     )}
 
                                     {data.abrir_legajo && (
-                                        <div className="mt-6 space-y-5 border-t border-[#E4E8E5] pt-5">
+                                        <div className="mt-6 space-y-5 border-t border-border pt-5">
                                             {previaLegajo && (
-                                                <div className="flex items-center justify-between gap-3 rounded-lg bg-[#EDF3EF] px-4 py-3">
+                                                <div className="flex items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3">
                                                     <div>
-                                                        <p className="text-[0.65rem] font-bold tracking-[0.12em] text-[#41634A] uppercase">
+                                                        <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.12em] text-secondary-foreground uppercase">
                                                             Número estimado
                                                         </p>
-                                                        <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-[#2C4A5E]">
+                                                        <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-primary">
                                                             {previaLegajo}
                                                         </p>
                                                     </div>
                                                     <ShieldCheck
-                                                        className="text-[#6B8F71]"
+                                                        className="text-primary"
                                                         size={20}
                                                     />
                                                 </div>
                                             )}
                                             <fieldset className="m-0 border-0 p-0">
                                                 <legend className={labelClass}>
-                                                    Problematica{' '}
-                                                    <span className="text-[#A84635]">
+                                                    Problemáticas{' '}
+                                                    <span className="text-destructive">
                                                         *
                                                     </span>
                                                 </legend>
-                                                <div className="mt-2 grid gap-2 rounded-lg border border-[#D5D1C6] bg-white p-3 sm:grid-cols-2">
-                                                    {problematicas.map(
-                                                        (problematica) => (
-                                                            <label
-                                                                key={
-                                                                    problematica.id
-                                                                }
-                                                                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[#2B2F36] transition hover:bg-[#F4F6F5]"
-                                                            >
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={data.legajo_problematicas.includes(
-                                                                        problematica.id,
-                                                                    )}
-                                                                    onChange={() =>
-                                                                        toggleProblematica(
-                                                                            problematica.id,
-                                                                        )
-                                                                    }
-                                                                    className="size-4 rounded border-[#B9C5BD] text-[#2C4A5E] focus:ring-[#2C4A5E]/30"
-                                                                />
-                                                                {
-                                                                    problematica.nombre
-                                                                }
-                                                            </label>
-                                                        ),
-                                                    )}
+                                                <div className="mt-2">
+                                                    <SelectorProblematicas
+                                                        opciones={problematicas}
+                                                        seleccionadas={
+                                                            data.legajo_problematicas
+                                                        }
+                                                        onChange={(ids) =>
+                                                            setData(
+                                                                'legajo_problematicas',
+                                                                ids,
+                                                            )
+                                                        }
+                                                        error={
+                                                            errors.legajo_problematicas
+                                                        }
+                                                        errorId="legajo_problematicas-error"
+                                                        idOtros={
+                                                            problematicaOtrosId
+                                                        }
+                                                        detalleOtros={
+                                                            data.legajo_problematica_otros
+                                                        }
+                                                        onDetalleOtrosChange={(
+                                                            detalle,
+                                                        ) =>
+                                                            setData(
+                                                                'legajo_problematica_otros',
+                                                                detalle,
+                                                            )
+                                                        }
+                                                        errorOtros={
+                                                            errors.legajo_problematica_otros
+                                                        }
+                                                    />
                                                 </div>
-                                                <FieldError
-                                                    message={
-                                                        errors.legajo_problematicas
-                                                    }
-                                                />
+                                                <div id="legajo_problematicas-error">
+                                                    <FieldError
+                                                        message={
+                                                            errors.legajo_problematicas
+                                                        }
+                                                    />
+                                                </div>
                                             </fieldset>
                                             <div>
                                                 <div>
@@ -909,7 +956,7 @@ export default function CreatePersona({
                                                         className={labelClass}
                                                     >
                                                         Nivel de riesgo{' '}
-                                                        <span className="text-[#A84635]">
+                                                        <span className="text-destructive">
                                                             *
                                                         </span>
                                                     </Label>
@@ -957,7 +1004,7 @@ export default function CreatePersona({
                                                 >
                                                     Institución o referente que
                                                     deriva{' '}
-                                                    <span className="text-[#A84635]">
+                                                    <span className="text-destructive">
                                                         *
                                                     </span>
                                                 </Label>
@@ -987,7 +1034,7 @@ export default function CreatePersona({
                                                     className={labelClass}
                                                 >
                                                     Observaciones del legajo{' '}
-                                                    <span className="font-normal text-[#2B2F36]/45">
+                                                    <span className="font-normal text-foreground/45">
                                                         (opcional)
                                                     </span>
                                                 </Label>
@@ -1003,7 +1050,7 @@ export default function CreatePersona({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="mt-2 block w-full resize-y rounded-md border border-[#D5D1C6] bg-white px-3.5 py-3 text-sm text-[#2B2F36] transition outline-none placeholder:text-[#2B2F36]/35 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
+                                                    className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground transition outline-none placeholder:text-foreground/35 focus:border-primary focus:ring-2 focus:ring-primary/20"
                                                 />
                                                 <FieldError
                                                     message={
@@ -1016,17 +1063,17 @@ export default function CreatePersona({
                                 </CardContent>
                             </Card>
 
-                            <div className="sticky bottom-3 z-20 -mx-1 flex flex-col-reverse gap-3 rounded-lg border border-[#DCE3DF] bg-[#F4F6F5] p-3 sm:flex-row sm:items-center sm:justify-end lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+                            <div className="sticky bottom-3 z-20 -mx-1 flex flex-col-reverse gap-3 rounded-lg border border-border bg-muted p-3 sm:flex-row sm:items-center sm:justify-end lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
                                 <Link
                                     href={modoLegajo ? '/legajos' : '/'}
-                                    className="inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-semibold text-[#2B2F36]/65 transition hover:bg-white hover:text-[#2B2F36]"
+                                    className="inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-semibold text-foreground/65 transition hover:bg-card hover:text-foreground"
                                 >
                                     Cancelar
                                 </Link>
                                 <Button
                                     type="submit"
                                     disabled={processing}
-                                    className="h-11 bg-[#2C4A5E] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#1F394B]"
+                                    className="h-11 bg-[#2C4A5E] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#1F394B] dark:hover:bg-[#3a5873]"
                                 >
                                     {processing
                                         ? 'Guardando…'
@@ -1038,26 +1085,26 @@ export default function CreatePersona({
                         </form>
 
                         <aside className="order-first space-y-4 lg:sticky lg:top-6 lg:order-none">
-                            <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                            <Card className="border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
                                 <CardHeader className="px-5 pt-5 pb-3">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex items-center gap-2">
                                             <ShieldCheck
                                                 size={17}
-                                                className="text-[#6B8F71]"
+                                                className="text-primary"
                                             />
                                             <div>
-                                                <CardTitle className="text-sm font-semibold text-[#173247]">
+                                                <CardTitle className="text-sm font-semibold text-foreground">
                                                     Tu progreso
                                                 </CardTitle>
-                                                <p className="mt-1 text-xs text-[#2B2F36]/55">
+                                                <p className="mt-1 text-xs text-foreground/55">
                                                     {seccionesCompletas} de{' '}
                                                     {secciones.length} secciones
                                                     listas
                                                 </p>
                                             </div>
                                         </div>
-                                        <span className="text-xs font-semibold text-[#6B8F71]">
+                                        <span className="text-xs font-semibold text-primary">
                                             {Math.round(
                                                 (seccionesCompletas /
                                                     secciones.length) *
@@ -1067,15 +1114,15 @@ export default function CreatePersona({
                                         </span>
                                     </div>
                                 </CardHeader>
-                                <CardContent className="space-y-2 px-5 pb-5 text-sm text-[#2B2F36]/65">
+                                <CardContent className="space-y-2 px-5 pb-5 text-sm text-foreground/65">
                                     {secciones.map((seccion) => (
                                         <a
                                             key={seccion.id}
                                             href={`#${seccion.id}`}
-                                            className="group flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-[#F4F6F5]"
+                                            className="group flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-muted"
                                         >
                                             <span
-                                                className={`flex size-6 shrink-0 items-center justify-center rounded-full ${seccion.complete ? 'bg-[#E3F0E6] text-[#41634A]' : 'bg-[#EEF0ED] text-[#A1AAA3]'}`}
+                                                className={`flex size-6 shrink-0 items-center justify-center rounded-full ${seccion.complete ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground'}`}
                                             >
                                                 {seccion.complete ? (
                                                     <Check
@@ -1091,12 +1138,12 @@ export default function CreatePersona({
                                             </span>
                                             <ArrowDown
                                                 size={14}
-                                                className="text-[#2B2F36]/30 transition group-hover:translate-y-0.5 group-hover:text-[#2C4A5E]"
+                                                className="text-foreground/30 transition group-hover:translate-y-0.5 group-hover:text-primary"
                                             />
                                         </a>
                                     ))}
-                                    <Separator className="bg-[#E4E8E5]" />
-                                    <p className="text-xs leading-5 text-[#2B2F36]/50">
+                                    <Separator className="bg-border" />
+                                    <p className="text-xs leading-5 text-foreground/50">
                                         Los campos con * son obligatorios. La
                                         información queda disponible para el
                                         equipo autorizado.
@@ -1118,6 +1165,71 @@ export default function CreatePersona({
                     </div>
                 </div>
             </main>
+            <Dialog
+                open={responsableDialogOpen}
+                onOpenChange={setResponsableDialogOpen}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Vincular responsable</DialogTitle>
+                        <DialogDescription>
+                            Antes de crear el legajo, seleccioná quién quedará
+                            a cargo del seguimiento del caso.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div>
+                        <Label htmlFor="legajo_profesional_id">
+                            Equipo habilitado
+                        </Label>
+                        <select
+                            id="legajo_profesional_id"
+                            className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
+                            value={data.legajo_profesional_id}
+                            onChange={(event) =>
+                                setData(
+                                    'legajo_profesional_id',
+                                    event.target.value,
+                                )
+                            }
+                        >
+                            <option value="">Seleccionar responsable</option>
+                            {responsables.map((responsable) => (
+                                <option
+                                    key={responsable.id}
+                                    value={responsable.id}
+                                >
+                                    {responsable.name}
+                                    {responsable.rol
+                                        ? ` · ${responsable.rol}`
+                                        : ''}
+                                </option>
+                            ))}
+                        </select>
+                        <FieldError
+                            message={errors.legajo_profesional_id}
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setResponsableDialogOpen(false)}
+                        >
+                            Volver
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={
+                                processing || !data.legajo_profesional_id
+                            }
+                            onClick={guardar}
+                            className="bg-[#2C4A5E] text-white hover:bg-[#1F394B]"
+                        >
+                            Vincular y crear
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     );
 }
