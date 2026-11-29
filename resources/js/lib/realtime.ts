@@ -21,10 +21,10 @@ export const REALTIME_NOTIFICATION_EVENT = 'prodenya:realtime-notification';
 export const isMensajePrivado = (notification: RealtimeNotification): boolean =>
     notification.evento === 'mensaje_privado';
 
-let echo: Echo<'reverb'> | null = null;
+let echo: Echo<'pusher'> | null = null;
 
 /**
- * Se conecta a Reverb y se suscribe a las notificaciones del usuario logueado.
+ * Se conecta a Pusher y se suscribe a las notificaciones del usuario logueado.
  * Cada notificación se reenvía como evento del DOM para que la escuchen tanto
  * el header (Blade) como las páginas de Inertia.
  */
@@ -32,26 +32,18 @@ export function startRealtimeNotifications(): void {
     const userId = document.querySelector<HTMLMetaElement>(
         'meta[name="prodenya-user-id"]',
     )?.content;
-    const key = import.meta.env.VITE_REVERB_APP_KEY;
+    const key = import.meta.env.VITE_PUSHER_APP_KEY;
 
     if (echo || !userId || !key) {
         return;
     }
 
-    const scheme = import.meta.env.VITE_REVERB_SCHEME ?? 'https';
-    const port = Number(
-        import.meta.env.VITE_REVERB_PORT ?? (scheme === 'https' ? 443 : 80),
-    );
-
     echo = new Echo({
-        broadcaster: 'reverb',
+        broadcaster: 'pusher',
         Pusher,
         key,
-        wsHost: import.meta.env.VITE_REVERB_HOST ?? window.location.hostname,
-        wsPort: port,
-        wssPort: port,
-        forceTLS: scheme === 'https',
-        enabledTransports: ['ws', 'wss'],
+        cluster: import.meta.env.VITE_PUSHER_APP_CLUSTER ?? 'mt1',
+        forceTLS: true,
     });
 
     echo.private(`App.Models.User.${userId}`).notification(

@@ -514,7 +514,7 @@ export default function Comunicacion({
         enviarMensaje();
     };
 
-    /** Cuando llega un mensaje por WebSocket (Reverb), se recarga la conversación sin tocar nada. */
+    /** Cuando llega un mensaje por WebSocket (Pusher), se recarga la conversación sin tocar nada. */
     useEffect(() => {
         const recibirMensaje = (event: Event) => {
             const notification = (event as CustomEvent<RealtimeNotification>)

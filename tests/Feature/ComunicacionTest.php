@@ -48,9 +48,9 @@ test('users can create a direct conversation and exchange messages', function ()
 
 test('messages are still sent when the websocket server is unreachable', function () {
     config([
-        'broadcasting.default' => 'reverb',
-        'broadcasting.connections.reverb' => [
-            'driver' => 'reverb',
+        'broadcasting.default' => 'pusher',
+        'broadcasting.connections.pusher' => [
+            'driver' => 'pusher',
             'key' => 'test-key',
             'secret' => 'test-secret',
             'app_id' => 'test-app',
