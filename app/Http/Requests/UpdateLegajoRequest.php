@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Barrio;
 use App\Models\Legajo;
+use App\Models\Localidad;
 use App\Models\Problematica;
+use App\Models\Provincia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +31,47 @@ class UpdateLegajoRequest extends FormRequest
             'problematicas' => ['required', 'array', 'min:1'],
             'problematicas.*' => [Rule::exists(Problematica::class, 'id')],
             'observaciones' => ['nullable', 'string', 'max:2000'],
+            ...$this->reglasUbicacion(),
+        ];
+    }
+
+    /**
+     * El domicilio de la persona es opcional en la petición, pero si se envía
+     * la localidad debe pertenecer a la provincia y el barrio a la localidad.
+     * Sólo quien ve la sección "persona" puede modificarla.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function reglasUbicacion(): array
+    {
+        if (! $this->user()?->puedeVerSeccionLegajo('persona')) {
+            return [
+                'provincia_id' => ['prohibited'],
+                'localidad_id' => ['prohibited'],
+                'barrio_id' => ['prohibited'],
+                'direccion_calle' => ['prohibited'],
+                'direccion_numero' => ['prohibited'],
+                'direccion_piso_depto' => ['prohibited'],
+            ];
+        }
+
+        return [
+            'provincia_id' => ['sometimes', 'required', 'integer', Rule::exists(Provincia::class, 'id')],
+            'localidad_id' => [
+                'required_with:provincia_id',
+                'integer',
+                Rule::exists(Localidad::class, 'id')->where('provincia_id', $this->integer('provincia_id')),
+            ],
+            'barrio_id' => [
+                'nullable',
+                'integer',
+                Rule::exists(Barrio::class, 'id')
+                    ->where('localidad_id', $this->integer('localidad_id'))
+                    ->whereNull('deleted_at'),
+            ],
+            'direccion_calle' => ['nullable', 'string', 'max:150'],
+            'direccion_numero' => ['nullable', 'string', 'max:20'],
+            'direccion_piso_depto' => ['nullable', 'string', 'max:20'],
         ];
     }
 
@@ -43,6 +87,20 @@ class UpdateLegajoRequest extends FormRequest
             'problematicas.min' => 'Seleccioná al menos una problemática.',
             'problematicas.*.exists' => 'Una de las problemáticas seleccionadas no es válida.',
             'observaciones.max' => 'Las observaciones no pueden superar los 2000 caracteres.',
+            'provincia_id.required' => 'Seleccioná una provincia.',
+            'provincia_id.exists' => 'La provincia seleccionada no es válida.',
+            'localidad_id.required_with' => 'Seleccioná una ciudad o localidad.',
+            'localidad_id.exists' => 'La localidad no pertenece a la provincia seleccionada.',
+            'barrio_id.exists' => 'El barrio no pertenece a la localidad seleccionada.',
+            'direccion_calle.max' => 'La calle no puede superar los 150 caracteres.',
+            'direccion_numero.max' => 'El número no puede superar los 20 caracteres.',
+            'direccion_piso_depto.max' => 'Piso / Depto no puede superar los 20 caracteres.',
+            'direccion_calle.prohibited' => 'No tenés permiso para modificar el domicilio de la persona.',
+            'direccion_numero.prohibited' => 'No tenés permiso para modificar el domicilio de la persona.',
+            'direccion_piso_depto.prohibited' => 'No tenés permiso para modificar el domicilio de la persona.',
+            'provincia_id.prohibited' => 'No tenés permiso para modificar la ubicación de la persona.',
+            'localidad_id.prohibited' => 'No tenés permiso para modificar la ubicación de la persona.',
+            'barrio_id.prohibited' => 'No tenés permiso para modificar la ubicación de la persona.',
         ];
     }
 }

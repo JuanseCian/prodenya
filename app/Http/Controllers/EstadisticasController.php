@@ -62,8 +62,11 @@ class EstadisticasController extends Controller
         $filas = [
             ['Indicador', 'Valor'],
             ['Personas dadas de alta', $datos['kpis']['personasAltas']],
-            ['Legajos abiertos', $datos['kpis']['legajosAltas']],
-            ['Legajos cerrados', $datos['kpis']['legajosBajas']],
+            ['Legajos en seguimiento (actual)', $datos['kpis']['enSeguimiento']],
+            ['Aperturas de legajos en el período', $datos['kpis']['aperturas']],
+            ['Cierres de legajos en el período', $datos['kpis']['cierres']],
+            ['Casos de riesgo crítico en seguimiento', $datos['kpis']['casosRiesgoCritico']],
+            ['Casos en seguimiento sin asignación', $datos['kpis']['casosSinAsignar']],
             ['Intervenciones', $datos['kpis']['intervenciones']],
             ['Tareas', $datos['kpis']['tareas']],
             ['Tareas completadas', $datos['kpis']['tareasCompletadas']],
@@ -229,8 +232,13 @@ class EstadisticasController extends Controller
             ? $this->agendaQuery($desde, $hasta, $filtros, $request)
             : AgendaEvento::query()->whereRaw('1 = 0');
 
+        // En la página de problemáticas la selección no debe alterar el ranking.
+        $legajosParaRanking = $request->routeIs('estadisticas.problematicas')
+            ? $this->legajosQuery($desde, $hasta, ['problematica' => null] + $filtros)
+            : $legajos;
+
         $conteosPorProblematica = DB::table('legajo_problematica')
-            ->whereIn('legajo_id', (clone $legajos)->select('legajos.id'))
+            ->whereIn('legajo_id', (clone $legajosParaRanking)->select('legajos.id'))
             ->selectRaw('problematica_id, COUNT(DISTINCT legajo_id) as total')
             ->groupBy('problematica_id')
             ->pluck('total', 'problematica_id');
@@ -248,11 +256,16 @@ class EstadisticasController extends Controller
             ->values();
 
         $personasAltas = (clone $personas)->count();
-        $legajosAltas = (clone $legajos)->count();
-        $legajosBajas = (clone $this->legajosBaseQuery($filtros))
+        $aperturas = (clone $legajos)->count();
+        $cierres = (clone $this->legajosBaseQuery($filtros))
             ->whereDate('fecha_cierre', '>=', $desde->toDateString())
             ->whereDate('fecha_cierre', '<=', $hasta->toDateString())
             ->count();
+        $enSeguimiento = $this->legajosBaseQuery($filtros)->where('estado', 'Abierto');
+        $estadosActuales = $this->legajosBaseQuery($filtros)
+            ->selectRaw('estado, COUNT(*) as total')
+            ->groupBy('estado')
+            ->pluck('total', 'estado');
         $modificacionDates = $this->modificacionDates(
             $desde,
             $hasta,
@@ -263,13 +276,11 @@ class EstadisticasController extends Controller
         return [
             'kpis' => [
                 'personasAltas' => $personasAltas,
-                'legajosAltas' => $legajosAltas,
-                'legajosBajas' => $legajosBajas,
-                'totalLegajos' => $legajosAltas,
-                'legajosAbiertos' => (clone $legajos)->where('estado', 'Abierto')->count(),
-                'legajosCerrados' => $legajosBajas,
-                'casosRiesgoCritico' => (clone $legajos)->where('nivel_riesgo', 'Critico')->count(),
-                'casosSinAsignar' => (clone $legajos)->whereNull('profesional_id')->count(),
+                'aperturas' => $aperturas,
+                'cierres' => $cierres,
+                'enSeguimiento' => (clone $enSeguimiento)->count(),
+                'casosRiesgoCritico' => (clone $enSeguimiento)->where('nivel_riesgo', 'Critico')->count(),
+                'casosSinAsignar' => (clone $enSeguimiento)->whereNull('profesional_id')->count(),
                 'problematicasConCasos' => $problematicas->where('total', '>', 0)->count(),
                 'intervenciones' => (clone $intervenciones)->count(),
                 'tareas' => (clone $tareas)->count(),
@@ -278,9 +289,9 @@ class EstadisticasController extends Controller
                 'modificaciones' => $modificacionDates->count(),
             ],
             'legajosPorEstado' => [
-                'abiertos' => (clone $legajos)->where('estado', 'Abierto')->count(),
-                'cerrados' => (clone $legajos)->where('estado', 'Cerrado')->count(),
-                'archivados' => (clone $legajos)->where('estado', 'Archivado')->count(),
+                'abiertos' => (int) ($estadosActuales->get('Abierto') ?? 0),
+                'cerrados' => (int) ($estadosActuales->get('Cerrado') ?? 0),
+                'archivados' => (int) ($estadosActuales->get('Archivado') ?? 0),
             ],
             'personasPorPeriodo' => $this->agruparFechas((clone $personas)->pluck('creado_en'), $intervalos),
             'legajosPorPeriodo' => $this->agruparFechas((clone $legajos)->pluck('fecha_apertura'), $intervalos),

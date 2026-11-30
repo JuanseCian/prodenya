@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
+    AlertTriangle,
     BarChart3,
     CalendarDays,
     Check,
@@ -37,18 +38,25 @@ import {
     FONT_HEADING,
     NivelBadge,
 } from '@/components/detalle';
+import InputError from '@/components/input-error';
 import IntervencionDesplegable from '@/components/intervencion-desplegable';
 import MedidasAbrigoModule from '@/components/medidas-abrigo-module';
 import type { MedidaAbrigoResumen } from '@/components/medidas-abrigo-module';
+import { MessageSendingIndicator } from '@/components/message-sending-indicator';
 import RedFamiliarModule from '@/components/red-familiar-module';
 import type { VinculoFamiliar } from '@/components/red-familiar-module';
 import ResumenErrores from '@/components/resumen-errores';
+import UbicacionPersona, {
+    valoresUbicacion,
+} from '@/components/ubicacion-persona';
+import type { UbicacionDetalle } from '@/components/ubicacion-persona';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
@@ -72,6 +80,9 @@ interface LegajoDetalle {
     origen_derivacion: string | null;
     observaciones: string | null;
     fecha_apertura: string | null;
+    fecha_cierre: string | null;
+    motivo_cierre: string | null;
+    cerrado_por: string | null;
     profesional: string | null;
     profesional_avatar?: string | null;
     problematicas: string[];
@@ -81,6 +92,7 @@ interface LegajoDetalle {
         nombre_completo: string;
         dni: string;
         edad: number | null;
+        ubicacion: UbicacionDetalle;
     } | null;
 }
 
@@ -167,6 +179,7 @@ interface Secciones {
 interface Props {
     legajo: LegajoDetalle;
     secciones: Secciones;
+    provincias?: Array<{ id: number; nombre: string }>;
     cud?: CudResumen | null;
     coberturaSalud?: CoberturaResumen | null;
     coberturaSaludHistorial?: CoberturaResumen[];
@@ -177,6 +190,7 @@ interface Props {
     intervenciones?: Intervencion[];
     puedeGestionarIntervenciones?: boolean;
     puedeGestionarDerivaciones?: boolean;
+    puedeIniciarDerivaciones?: boolean;
     puedeEditarLegajo?: boolean;
     puedeCambiarEstado?: boolean;
     puedeExportarWord?: boolean;
@@ -184,6 +198,7 @@ interface Props {
     puedeGestionarCoberturaSalud?: boolean;
     puedeGestionarMedidasAbrigo?: boolean;
     usuarioActualId: number;
+    usuarioActualNombre: string;
     responsablesDisponibles?: ResponsableDisponible[];
     responsables?: Responsable[];
     derivaciones?: Derivacion[];
@@ -219,6 +234,7 @@ const actionSecondaryClass =
 export default function LegajoShow({
     legajo,
     secciones,
+    provincias = [],
     cud = null,
     coberturaSalud = null,
     coberturaSaludHistorial = [],
@@ -228,6 +244,7 @@ export default function LegajoShow({
     intervenciones = [],
     puedeGestionarIntervenciones = false,
     puedeGestionarDerivaciones = false,
+    puedeIniciarDerivaciones = false,
     puedeEditarLegajo = false,
     puedeCambiarEstado = false,
     puedeExportarWord = false,
@@ -235,6 +252,7 @@ export default function LegajoShow({
     puedeGestionarCoberturaSalud = false,
     puedeGestionarMedidasAbrigo = false,
     usuarioActualId,
+    usuarioActualNombre,
     responsablesDisponibles = [],
     responsables = [],
     derivaciones = [],
@@ -251,6 +269,7 @@ export default function LegajoShow({
     const alcanzoMaximoResponsables =
         responsables.length >= MAX_RESPONSABLES_ACTIVOS;
     const [derivacionesOpen, setDerivacionesOpen] = useState(false);
+    const [cierreOpen, setCierreOpen] = useState(false);
     const [vistaActa, setVistaActa] = useState<string | null>(null);
     const [filtroTipoIntervencion, setFiltroTipoIntervencion] =
         useState('todas');
@@ -291,7 +310,9 @@ export default function LegajoShow({
         origen_derivacion: legajo.origen_derivacion ?? '',
         observaciones: legajo.observaciones ?? '',
         problematicas: problematicasSeleccionadas,
+        ...valoresUbicacion(legajo.persona?.ubicacion),
     });
+    const cierreForm = useForm({ motivo_cierre: '' });
     const [editandoLegajo, setEditandoLegajo] = useState(false);
     const resumenErrors = {
         ...errors,
@@ -311,17 +332,36 @@ export default function LegajoShow({
     const cambiarEstado = () => {
         const accion = cerrado ? 'reabrir' : 'cerrar';
 
+        if (!cerrado) {
+            cierreForm.clearErrors();
+            cierreForm.reset();
+            setCierreOpen(true);
+
+            return;
+        }
+
         if (
             window.confirm(
                 `¿Querés ${accion} el legajo ${legajo.numero_legajo}?`,
             )
         ) {
             router.patch(
-                `/legajos/${legajo.id}/${accion}`,
+                legajosRoutes.reabrir.url(legajo.id),
                 {},
                 { preserveScroll: true },
             );
         }
+    };
+
+    const cerrarLegajo = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        cierreForm.patch(legajosRoutes.cerrar.url(legajo.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setCierreOpen(false);
+                cierreForm.reset();
+            },
+        });
     };
 
     const crearDerivacion = (event: FormEvent<HTMLFormElement>) => {
@@ -360,6 +400,10 @@ export default function LegajoShow({
         );
         legajoEditForm.setData('observaciones', legajo.observaciones ?? '');
         legajoEditForm.setData('problematicas', problematicasSeleccionadas);
+        legajoEditForm.setData((actual) => ({
+            ...actual,
+            ...valoresUbicacion(legajo.persona?.ubicacion),
+        }));
         legajoEditForm.clearErrors();
         setEditandoLegajo(true);
     };
@@ -370,6 +414,17 @@ export default function LegajoShow({
     };
 
     const guardarLegajo = () => {
+        // Sin acceso a la persona no se envía su ubicación.
+        legajoEditForm.transform((data) =>
+            legajo.persona
+                ? data
+                : {
+                      nivel_riesgo: data.nivel_riesgo,
+                      origen_derivacion: data.origen_derivacion,
+                      observaciones: data.observaciones,
+                      problematicas: data.problematicas,
+                  },
+        );
         legajoEditForm.put(legajosRoutes.update.url(legajo.id), {
             preserveScroll: true,
             onSuccess: () => setEditandoLegajo(false),
@@ -528,6 +583,103 @@ export default function LegajoShow({
                 hojaUrl={vistaActa}
                 onClose={() => setVistaActa(null)}
             />
+
+            <Dialog open={cierreOpen} onOpenChange={setCierreOpen}>
+                <DialogContent className="overflow-hidden border-[#E8D7DA] bg-[#FFFDFC] p-0 sm:max-w-lg">
+                    <div className="bg-[#FCF1F3] px-6 py-5">
+                        <DialogHeader>
+                            <div className="flex items-start gap-3">
+                                <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white text-[#A84635] shadow-sm ring-1 ring-[#E8D7DA]">
+                                    <AlertTriangle size={21} />
+                                </div>
+                                <div>
+                                    <DialogTitle
+                                        className="text-left text-lg text-[#7E3845]"
+                                        style={{ fontFamily: FONT_HEADING }}
+                                    >
+                                        ¿Cerrar este legajo?
+                                    </DialogTitle>
+                                    <DialogDescription className="mt-1 text-left leading-5 text-[#7E3845]/75">
+                                        El legajo quedará fuera del seguimiento
+                                        activo. Antes de continuar, dejá
+                                        asentado el motivo de cierre.
+                                    </DialogDescription>
+                                </div>
+                            </div>
+                        </DialogHeader>
+                    </div>
+                    <form
+                        onSubmit={cerrarLegajo}
+                        className="grid gap-5 px-6 py-5"
+                    >
+                        <div className="rounded-xl border border-[#DCE3DF] bg-[#F8FAF9] px-4 py-3 text-sm text-[#2C4A5E]">
+                            <span className="font-semibold">
+                                Se registrará como responsable:
+                            </span>{' '}
+                            {usuarioActualNombre}
+                        </div>
+                        <label
+                            className="grid gap-2 text-sm font-semibold text-[#2C4A5E]"
+                            htmlFor="motivo-cierre"
+                        >
+                            Motivo de cierre
+                            <textarea
+                                id="motivo-cierre"
+                                value={cierreForm.data.motivo_cierre}
+                                onChange={(event) =>
+                                    cierreForm.setData(
+                                        'motivo_cierre',
+                                        event.target.value,
+                                    )
+                                }
+                                rows={5}
+                                maxLength={2000}
+                                autoFocus
+                                placeholder="Ej. Finalizó el acompañamiento por cumplimiento de objetivos..."
+                                className="w-full resize-y rounded-xl border border-[#D5D1C6] bg-white px-3 py-2.5 text-sm font-normal text-[#2B2F36] transition outline-none focus:border-[#A84635] focus:ring-2 focus:ring-[#A84635]/20"
+                                aria-invalid={Boolean(
+                                    cierreForm.errors.motivo_cierre,
+                                )}
+                                aria-describedby="motivo-cierre-ayuda motivo-cierre-error"
+                            />
+                            <span
+                                id="motivo-cierre-ayuda"
+                                className="text-xs font-normal text-[#697586]"
+                            >
+                                Este texto quedará asociado al cierre del
+                                legajo.
+                            </span>
+                            <InputError
+                                id="motivo-cierre-error"
+                                message={cierreForm.errors.motivo_cierre}
+                                className="text-xs"
+                            />
+                        </label>
+                        <DialogFooter>
+                            <button
+                                type="button"
+                                onClick={() => setCierreOpen(false)}
+                                className={actionSecondaryClass}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={
+                                    cierreForm.processing ||
+                                    !cierreForm.data.motivo_cierre.trim()
+                                }
+                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#A84635] px-4 text-xs font-bold text-white transition hover:bg-[#8E392D] focus-visible:ring-2 focus-visible:ring-[#E8A49B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <Lock size={15} />
+                                {cierreForm.processing
+                                    ? 'Cerrando...'
+                                    : 'Confirmar cierre'}
+                            </button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
 
             <main
                 className="admin-page-shell legajo-detail-page min-h-screen px-3 py-4 sm:px-5 sm:py-6 lg:px-6"
@@ -709,12 +861,17 @@ export default function LegajoShow({
                                                 className={`${actionSecondaryClass} hidden lg:inline-flex`}
                                             >
                                                 <Send size={15} />
-                                                Derivar
-                                                {responsables.length > 0 && (
-                                                    <span className="rounded-full bg-[#EAF3ED] px-1.5 text-xs text-[#397461]">
-                                                        {responsables.length}
-                                                    </span>
-                                                )}
+                                                {puedeIniciarDerivaciones
+                                                    ? 'Derivar'
+                                                    : 'Ver derivaciones'}
+                                                {puedeIniciarDerivaciones &&
+                                                    responsables.length > 0 && (
+                                                        <span className="rounded-full bg-[#EAF3ED] px-1.5 text-xs text-[#397461]">
+                                                            {
+                                                                responsables.length
+                                                            }
+                                                        </span>
+                                                    )}
                                             </button>
                                         )}
                                         {hayAccionesSecundarias && (
@@ -746,7 +903,9 @@ export default function LegajoShow({
                                                             className="cursor-pointer"
                                                         >
                                                             <Send />
-                                                            Derivar legajo
+                                                            {puedeIniciarDerivaciones
+                                                                ? 'Derivar legajo'
+                                                                : 'Ver derivaciones'}
                                                         </DropdownMenuItem>
                                                     )}
                                                     {puedeExportarWord && (
@@ -1017,6 +1176,37 @@ export default function LegajoShow({
                                                                             ? `${legajo.persona.edad} años`
                                                                             : null}
                                                                     </Dato>
+                                                                    <UbicacionPersona
+                                                                        ubicacion={
+                                                                            legajo
+                                                                                .persona
+                                                                                .ubicacion
+                                                                        }
+                                                                        editando={
+                                                                            editandoLegajo
+                                                                        }
+                                                                        valores={
+                                                                            legajoEditForm.data
+                                                                        }
+                                                                        onChange={(
+                                                                            valores,
+                                                                        ) =>
+                                                                            legajoEditForm.setData(
+                                                                                (
+                                                                                    actual,
+                                                                                ) => ({
+                                                                                    ...actual,
+                                                                                    ...valores,
+                                                                                }),
+                                                                            )
+                                                                        }
+                                                                        errores={
+                                                                            legajoEditForm.errors
+                                                                        }
+                                                                        provincias={
+                                                                            provincias
+                                                                        }
+                                                                    />
                                                                 </dl>
                                                             ) : (
                                                                 <p className="mt-3 text-sm text-[#2B2F36]/60">
@@ -1047,6 +1237,13 @@ export default function LegajoShow({
                                                                         legajo.fecha_apertura
                                                                     }
                                                                 </Dato>
+                                                                {cerrado && (
+                                                                    <Dato etiqueta="Fecha de cierre">
+                                                                        {
+                                                                            legajo.fecha_cierre
+                                                                        }
+                                                                    </Dato>
+                                                                )}
                                                                 <Dato etiqueta="Profesional asignado">
                                                                     <span className="inline-flex items-center gap-2">
                                                                         {legajo.profesional && (
@@ -1106,6 +1303,24 @@ export default function LegajoShow({
                                                                     </Dato>
                                                                 </div>
                                                             </dl>
+                                                            {cerrado && (
+                                                                <div className="mt-5 grid gap-3 rounded-xl border border-[#E8D7DA] bg-[#FFF8F8] p-4 sm:grid-cols-2">
+                                                                    <div className="sm:col-span-2">
+                                                                        <p className="text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.1em] text-[#A84635] uppercase">
+                                                                            Motivo
+                                                                            registrado
+                                                                        </p>
+                                                                        <p className="mt-1 text-sm leading-6 whitespace-pre-line text-[#2B2F36]">
+                                                                            {legajo.motivo_cierre ??
+                                                                                'Sin motivo informado'}
+                                                                        </p>
+                                                                    </div>
+                                                                    <Dato etiqueta="Cerró el legajo">
+                                                                        {legajo.cerrado_por ??
+                                                                            'Usuario no disponible'}
+                                                                    </Dato>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     )}
                                                 </CardContent>
@@ -1322,8 +1537,8 @@ export default function LegajoShow({
                                                     <p className="mt-1 text-sm text-[#2B2F36]/60">
                                                         Información de solo
                                                         lectura del sistema
-                                                        Entramados, cruzada
-                                                        por DNI.
+                                                        Entramados, cruzada por
+                                                        DNI.
                                                     </p>
                                                 </CardHeader>
                                                 <CardContent className="px-5 py-5">
@@ -1396,8 +1611,8 @@ export default function LegajoShow({
                                                             No se encontraron
                                                             causas penales
                                                             registradas en
-                                                            Entramados para
-                                                            esta persona.
+                                                            Entramados para esta
+                                                            persona.
                                                         </p>
                                                     )}
                                                 </CardContent>
@@ -1745,7 +1960,7 @@ export default function LegajoShow({
                                             </p>
                                         )}
 
-                                        {puedeGestionarDerivaciones && (
+                                        {puedeIniciarDerivaciones && (
                                             <form
                                                 onSubmit={crearDerivacion}
                                                 className="grid gap-3 border-t border-[#E4E8E5] pt-5"
@@ -1921,9 +2136,17 @@ export default function LegajoShow({
                                                 >
                                                     <Send size={15} />{' '}
                                                     {derivacionForm.processing
-                                                        ? 'Enviando...'
+                                                        ? 'Enviando derivación'
                                                         : 'Enviar derivación'}
                                                 </button>
+                                                <MessageSendingIndicator
+                                                    visible={
+                                                        derivacionForm.processing
+                                                    }
+                                                    label="Enviando derivación"
+                                                    compact
+                                                    className="w-fit"
+                                                />
                                             </form>
                                         )}
                                     </div>

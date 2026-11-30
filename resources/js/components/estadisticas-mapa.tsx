@@ -2,10 +2,13 @@ import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 
+
+import { CATEGORICAL_COLORS } from '@/components/estadisticas-chart';
 import type {
     EstadisticasData,
     Problematica,
 } from '@/components/estadisticas-types';
+import { useAppearance } from '@/hooks/use-appearance';
 
 type Props = {
     data: EstadisticasData['mapaBarrios'];
@@ -13,14 +16,24 @@ type Props = {
 };
 
 const SAN_NICOLAS_CENTER: L.LatLngExpression = [-33.334, -60.225];
-const COLORS = [
-    '#2C4A5E',
-    '#397461',
-    '#C66A10',
-    '#2C7A9B',
-    '#A8493C',
-    '#7B5EA7',
-];
+
+/**
+ * Leaflet escribe los colores como atributos SVG, que no resuelven `var()`,
+ * así que se leen los tokens del tema en tiempo de ejecución.
+ */
+function resolveColor(value: string): string {
+    const match = value.match(/^var\((--[^)]+)\)$/);
+
+    if (!match || typeof window === 'undefined') {
+        return value;
+    }
+
+    return (
+        getComputedStyle(document.documentElement)
+            .getPropertyValue(match[1])
+            .trim() || value
+    );
+}
 
 function escapeHtml(value: string): string {
     return value.replace(
@@ -40,9 +53,14 @@ export default function EstadisticasMapa({ data, problematicas }: Props) {
     const mapContainer = useRef<HTMLDivElement>(null);
     const map = useRef<L.Map | null>(null);
     const layers = useRef<L.LayerGroup | null>(null);
+    const { resolvedAppearance } = useAppearance();
     const availableIds = problematicas
         .filter((problematica) => problematica.total > 0)
         .map((problematica) => problematica.id);
+    const colorFor = (id: number): string =>
+        CATEGORICAL_COLORS[
+            Math.max(availableIds.indexOf(id), 0) % CATEGORICAL_COLORS.length
+        ];
     const [selectedIds, setSelectedIds] = useState<number[] | null>(null);
     const visibleIds = selectedIds ?? availableIds;
 
@@ -90,7 +108,7 @@ export default function EstadisticasMapa({ data, problematicas }: Props) {
             }
 
             zoneProblems.forEach((problematica) => {
-                const color = COLORS[problematica.id % COLORS.length];
+                const color = resolveColor(colorFor(problematica.id));
                 const circle = L.circleMarker([zona.latitud, zona.longitud], {
                     color,
                     fillColor: color,
@@ -111,29 +129,30 @@ export default function EstadisticasMapa({ data, problematicas }: Props) {
         if (bounds.length > 0) {
             map.current.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
         }
-    }, [data, visibleIds]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data, visibleIds, resolvedAppearance]);
 
     if (!data.disponible) {
         return (
-            <div className="flex min-h-72 items-center justify-center rounded-xl border border-dashed border-[#DCE3DF] bg-[#F8FAF9] p-6 text-center text-sm text-[#697586] dark:border-[#3B4552] dark:bg-[#2C333E] dark:text-[#B7C9D4]">
+            <div className="flex min-h-60 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
                 {data.mensaje}
             </div>
         );
     }
 
     return (
-        <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-3">
+            <div className="flex max-h-[4.75rem] flex-wrap items-center gap-1.5 overflow-y-auto">
                 {problematicas
                     .filter((problematica) => problematica.total > 0)
                     .map((problematica) => {
                         const active = visibleIds.includes(problematica.id);
-                        const color = COLORS[problematica.id % COLORS.length];
+                        const color = colorFor(problematica.id);
 
                         return (
                             <label
                                 key={problematica.id}
-                                className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? 'border-[#B8D7C2] bg-[#EDF6EF] text-[#2C4A5E] dark:border-[#527460] dark:bg-[#29403A] dark:text-[#CDE8D6]' : 'border-[#DFE4EA] bg-white text-[#8A96A3] dark:border-[#3B4552] dark:bg-[#2C333E]'}`}
+                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${active ? 'border-border bg-card text-foreground' : 'border-transparent bg-transparent text-muted-foreground line-through decoration-muted-foreground/50'}`}
                             >
                                 <input
                                     type="checkbox"
@@ -158,31 +177,35 @@ export default function EstadisticasMapa({ data, problematicas }: Props) {
                                     className="sr-only"
                                 />
                                 <span
-                                    className="size-2.5 rounded-full"
-                                    style={{ backgroundColor: color }}
+                                    className="size-2 rounded-full"
+                                    style={{
+                                        backgroundColor: active
+                                            ? color
+                                            : 'var(--muted-foreground)',
+                                    }}
                                 />
                                 {problematica.nombre}
                             </label>
                         );
                     })}
             </div>
-            <div className="relative overflow-hidden rounded-xl border border-[#DCE3DF] dark:border-[#3B4552]">
+            <div className="relative isolate overflow-hidden rounded-xl border border-border">
                 <div
                     ref={mapContainer}
                     role="img"
                     aria-label="Mapa con la distribución geográfica agregada de casos por zona. El detalle en texto está disponible debajo."
-                    className="h-[440px] w-full"
+                    className="h-[300px] w-full sm:h-[360px]"
                 />
-                <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-white/90 px-3 py-2 text-[length:calc(0.68rem_+_2px)] text-[#697586] shadow-sm dark:bg-[#20262F]/90 dark:text-[#B7C9D4]">
+                <div className="pointer-events-none absolute bottom-2 left-2 z-[400] max-w-[80%] rounded-md bg-card/90 px-2.5 py-1.5 text-[0.7rem] text-muted-foreground shadow-sm">
                     {data.mensaje}
                 </div>
             </div>
-            <details className="rounded-xl border border-[#DCE3DF] p-3 text-sm dark:border-[#3B4552]">
-                <summary className="cursor-pointer font-semibold text-[#2C4A5E] dark:text-[#D8E2E8]">
+            <details className="text-sm">
+                <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">
                     Ver datos del mapa en formato texto
                 </summary>
                 {data.zonas.length === 0 ? (
-                    <p className="mt-2 text-[#697586] dark:text-[#B7C9D4]">
+                    <p className="mt-2 text-muted-foreground">
                         No hay zonas con datos para mostrar.
                     </p>
                 ) : (
@@ -207,7 +230,7 @@ export default function EstadisticasMapa({ data, problematicas }: Props) {
                             {data.zonas.map((zona, index) => (
                                 <tr
                                     key={zona.id}
-                                    className="border-t border-[#DCE3DF] dark:border-[#3B4552]"
+                                    className="border-t border-border"
                                 >
                                     <th
                                         scope="row"

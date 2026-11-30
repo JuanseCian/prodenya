@@ -8,42 +8,101 @@ type ChartSeries = {
     color: string;
 };
 
-const seriesColors = ['#2C4A5E', '#39795B', '#A16A00', '#5B7080'];
+/**
+ * Paleta única del módulo de estadísticas. Usa los tokens del tema para que
+ * el modo oscuro tome automáticamente las variantes de `.dark`.
+ */
+export const CHART_COLORS = {
+    primario: 'var(--chart-1)',
+    positivo: 'var(--chart-2)',
+    secundario: 'var(--chart-3)',
+    atencion: 'var(--chart-4)',
+    critico: 'var(--chart-5)',
+    neutro: 'var(--muted-foreground)',
+} as const;
+
+/** Orden categórico: maximiza la distancia entre colores consecutivos. */
+export const CATEGORICAL_COLORS = [
+    CHART_COLORS.primario,
+    CHART_COLORS.positivo,
+    CHART_COLORS.atencion,
+    CHART_COLORS.critico,
+    CHART_COLORS.secundario,
+    CHART_COLORS.neutro,
+];
+
+/** Colores con significado fijo para estados que se repiten en el módulo. */
+export const ESTADO_COLORS: Record<string, string> = {
+    abierto: CHART_COLORS.primario,
+    abiertos: CHART_COLORS.primario,
+    apertura: CHART_COLORS.primario,
+    cerrado: CHART_COLORS.positivo,
+    cerrados: CHART_COLORS.positivo,
+    cierre: CHART_COLORS.positivo,
+    completada: CHART_COLORS.positivo,
+    realizado: CHART_COLORS.positivo,
+    pendiente: CHART_COLORS.atencion,
+    programado: CHART_COLORS.atencion,
+    en_progreso: CHART_COLORS.primario,
+    cancelada: CHART_COLORS.neutro,
+    cancelado: CHART_COLORS.neutro,
+    archivado: CHART_COLORS.neutro,
+    archivados: CHART_COLORS.neutro,
+};
+
+export function colorPorEstado(nombre: string, index: number): string {
+    return (
+        ESTADO_COLORS[nombre.toLowerCase()] ??
+        CATEGORICAL_COLORS[index % CATEGORICAL_COLORS.length]
+    );
+}
+
+export function etiquetaEstado(nombre: string): string {
+    const texto = nombre.replaceAll('_', ' ');
+
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+function EmptyState({ message = 'No hay datos para este período.' }) {
+    return (
+        <div className="grid min-h-40 place-items-center rounded-xl border border-dashed border-border px-5 text-center text-sm text-muted-foreground">
+            {message}
+        </div>
+    );
+}
 
 export function TrendChart({
     intervals,
     values,
     label = 'Evolución',
     series,
+    height = 240,
 }: {
     intervals: Intervalo[];
     values: number[];
     label?: string;
     series?: ChartSeries[];
+    height?: number;
 }) {
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
     if (intervals.length === 0) {
-        return (
-            <div className="grid min-h-60 place-items-center rounded-md border border-dashed border-[#DCE3E6] bg-[#F8FAFA] px-5 text-center text-sm text-[#697586] dark:border-[#34424B] dark:bg-[#223039] dark:text-[#AFC2CC]">
-                No hay datos para este período.
-            </div>
-        );
+        return <EmptyState />;
     }
 
     const chartSeries =
         series && series.length > 0
             ? series
-            : [{ label, values, color: seriesColors[0] }];
+            : [{ label, values, color: CHART_COLORS.primario }];
     const width = 760;
-    const height = 270;
-    const padding = { top: 22, right: 24, bottom: 32, left: 42 };
+    const padding = { top: 16, right: 16, bottom: 30, left: 36 };
     const chartHeight = height - padding.top - padding.bottom;
     const chartWidth = width - padding.left - padding.right;
     const maximum = Math.max(...chartSeries.flatMap((item) => item.values), 1);
     const step =
         intervals.length > 1 ? chartWidth / (intervals.length - 1) : chartWidth;
-    const labelStep = Math.max(1, Math.ceil(intervals.length / 7));
+    const labelStep = Math.max(1, Math.ceil(intervals.length / 6));
+    const showDots = intervals.length <= 31;
     const valuesSummary = chartSeries
         .flatMap((item) =>
             intervals.map(
@@ -53,38 +112,41 @@ export function TrendChart({
         )
         .join('. ');
 
-    const point = (value: number, index: number): string => {
-        const x =
-            intervals.length > 1 ? padding.left + index * step : width / 2;
-        const y = height - padding.bottom - (value / maximum) * chartHeight;
-
-        return `${x},${y}`;
-    };
+    const xFor = (index: number): number =>
+        intervals.length > 1 ? padding.left + index * step : width / 2;
+    const yFor = (value: number): number =>
+        height - padding.bottom - (value / maximum) * chartHeight;
 
     return (
-        <div
-            className="overflow-x-auto"
-            onMouseLeave={() => setActiveIndex(null)}
-        >
-            <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#697586] dark:text-[#AFC2CC]">
-                {chartSeries.map((item) => (
-                    <span
-                        key={item.label}
-                        className="inline-flex items-center gap-2"
-                    >
+        <div onMouseLeave={() => setActiveIndex(null)}>
+            <div className="mb-3 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {chartSeries.length > 1 &&
+                    chartSeries.map((item) => (
                         <span
-                            className="size-2 rounded-full"
-                            style={{ backgroundColor: item.color }}
-                        />
-                        {item.label}
-                    </span>
-                ))}
+                            key={item.label}
+                            className="inline-flex items-center gap-1.5"
+                        >
+                            <span
+                                className="h-0.5 w-3 rounded-full"
+                                style={{ backgroundColor: item.color }}
+                            />
+                            {item.label}
+                        </span>
+                    ))}
                 {activeIndex !== null && (
-                    <span className="ml-auto font-semibold text-[#2C4A5E] dark:text-[#D8E2E8]">
+                    <span className="ml-auto font-medium text-foreground tabular-nums">
                         {intervals[activeIndex].label}
                         {chartSeries.map((item) => (
-                            <span className="ml-3" key={item.label}>
-                                {item.label}: {item.values[activeIndex] ?? 0}
+                            <span
+                                className="ml-3 text-muted-foreground"
+                                key={item.label}
+                            >
+                                {chartSeries.length > 1
+                                    ? `${item.label}: `
+                                    : ''}
+                                <strong className="text-foreground">
+                                    {item.values[activeIndex] ?? 0}
+                                </strong>
                             </span>
                         ))}
                     </span>
@@ -92,13 +154,12 @@ export function TrendChart({
             </div>
             <svg
                 viewBox={`0 0 ${width} ${height}`}
-                className="h-auto w-full min-w-[620px]"
+                className="h-auto w-full"
                 role="img"
                 aria-label={`${label}. ${valuesSummary}`}
             >
-                {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
+                {[0, 0.5, 1].map((fraction) => {
                     const y = height - padding.bottom - fraction * chartHeight;
-                    const value = Math.round(maximum * fraction);
 
                     return (
                         <g key={fraction}>
@@ -108,96 +169,74 @@ export function TrendChart({
                                 y1={y}
                                 y2={y}
                                 stroke="var(--stats-chart-grid)"
-                                strokeDasharray="3 6"
+                                strokeDasharray={
+                                    fraction === 0 ? undefined : '3 6'
+                                }
                             />
                             <text
-                                x={padding.left - 10}
+                                x={padding.left - 8}
                                 y={y + 4}
                                 textAnchor="end"
                                 fill="var(--stats-chart-label)"
-                                fontSize="10"
+                                fontSize="11"
                             >
-                                {value}
+                                {Math.round(maximum * fraction)}
                             </text>
                         </g>
                     );
                 })}
 
-                {chartSeries.map((item) => {
-                    const points = item.values
-                        .map((value, index) => point(value, index))
-                        .join(' ');
-
-                    return (
-                        <g key={item.label}>
-                            <polyline
-                                points={points}
-                                fill="none"
-                                stroke={item.color}
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2.5"
-                            />
-                            {item.values.map((value, index) => {
-                                const [cx, cy] = point(value, index).split(',');
-
-                                return (
-                                    <circle
-                                        key={`${item.label}-${intervals[index].key}`}
-                                        cx={cx}
-                                        cy={cy}
-                                        r="3.5"
-                                        fill="var(--stats-surface)"
-                                        stroke={item.color}
-                                        strokeWidth="2"
-                                    >
-                                        <title>
-                                            {item.label}:{' '}
-                                            {intervals[index].label} {value}
-                                        </title>
-                                    </circle>
-                                );
-                            })}
-                        </g>
-                    );
-                })}
+                {chartSeries.map((item) => (
+                    <g key={item.label}>
+                        <polyline
+                            points={item.values
+                                .map(
+                                    (value, index) =>
+                                        `${xFor(index)},${yFor(value)}`,
+                                )
+                                .join(' ')}
+                            fill="none"
+                            stroke={item.color}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2.25"
+                        />
+                        {showDots &&
+                            item.values.map((value, index) => (
+                                <circle
+                                    key={`${item.label}-${intervals[index]?.key ?? index}`}
+                                    cx={xFor(index)}
+                                    cy={yFor(value)}
+                                    r="2.5"
+                                    fill="var(--stats-surface)"
+                                    stroke={item.color}
+                                    strokeWidth="1.75"
+                                />
+                            ))}
+                    </g>
+                ))}
 
                 {activeIndex !== null && (
                     <g aria-hidden="true">
                         <line
-                            x1={
-                                intervals.length > 1
-                                    ? padding.left + activeIndex * step
-                                    : width / 2
-                            }
-                            x2={
-                                intervals.length > 1
-                                    ? padding.left + activeIndex * step
-                                    : width / 2
-                            }
+                            x1={xFor(activeIndex)}
+                            x2={xFor(activeIndex)}
                             y1={padding.top}
                             y2={height - padding.bottom}
                             stroke="var(--stats-chart-label)"
                             strokeDasharray="3 5"
                         />
-                        {chartSeries.map((item) => {
-                            const [cx, cy] = point(
-                                item.values[activeIndex] ?? 0,
-                                activeIndex,
-                            ).split(',');
-
-                            return (
-                                <circle
-                                    key={item.label}
-                                    cx={cx}
-                                    cy={cy}
-                                    r="5"
-                                    fill="var(--stats-surface)"
-                                    stroke={item.color}
-                                    strokeWidth="2.5"
-                                />
-                            );
-                        })}
+                        {chartSeries.map((item) => (
+                            <circle
+                                key={item.label}
+                                cx={xFor(activeIndex)}
+                                cy={yFor(item.values[activeIndex] ?? 0)}
+                                r="4.5"
+                                fill="var(--stats-surface)"
+                                stroke={item.color}
+                                strokeWidth="2.25"
+                            />
+                        ))}
                     </g>
                 )}
 
@@ -240,19 +279,21 @@ export function TrendChart({
                         return null;
                     }
 
-                    const x =
-                        intervals.length > 1
-                            ? padding.left + index * step
-                            : width / 2;
+                    if (
+                        index !== intervals.length - 1 &&
+                        intervals.length - 1 - index < labelStep / 2
+                    ) {
+                        return null;
+                    }
 
                     return (
                         <text
                             key={interval.key}
-                            x={x}
-                            y={height - 6}
+                            x={xFor(index)}
+                            y={height - 8}
                             textAnchor="middle"
                             fill="var(--stats-chart-label)"
-                            fontSize="10"
+                            fontSize="11"
                         >
                             {interval.label}
                         </text>
@@ -263,128 +304,165 @@ export function TrendChart({
     );
 }
 
-export function BarsChart({ items }: { items: NombreTotal[] }) {
-    const visibleItems = items.slice(0, 10);
-    const maximum = Math.max(...visibleItems.map((item) => item.total), 1);
+export function BarsChart({
+    items,
+    color = CHART_COLORS.positivo,
+    colorFor,
+    limit = 8,
+    formatLabel,
+}: {
+    items: NombreTotal[];
+    color?: string;
+    colorFor?: (item: NombreTotal, index: number) => string;
+    limit?: number;
+    formatLabel?: (nombre: string) => string;
+}) {
+    const [expanded, setExpanded] = useState(false);
+    const withData = items.filter((item) => item.total > 0);
+    const visibleItems = expanded ? withData : withData.slice(0, limit);
+    const hiddenCount = withData.length - visibleItems.length;
+    const maximum = Math.max(...withData.map((item) => item.total), 1);
 
-    if (
-        visibleItems.length === 0 ||
-        visibleItems.every((item) => item.total === 0)
-    ) {
-        return (
-            <p className="py-8 text-center text-sm text-[#697586] dark:text-[#AFC2CC]">
-                No hay datos para este período.
-            </p>
-        );
+    if (withData.length === 0) {
+        return <EmptyState />;
     }
 
     return (
-        <div
-            className="space-y-3"
-            role="list"
-            aria-label="Distribución por categoría"
-        >
-            {visibleItems.map((item) => (
-                <div key={item.nombre} role="listitem">
-                    <div className="mb-1.5 flex justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate font-medium text-[#2C4A5E] dark:text-[#D8E2E8]">
-                            {item.nombre}
-                        </span>
-                        <strong className="shrink-0 text-[#39795B]">
-                            {item.total.toLocaleString('es-AR')}
-                        </strong>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-[#E7EFEC] dark:bg-[#30443A]">
-                        <div
-                            className="h-full rounded-full bg-[#39795B]"
-                            style={{
-                                width: `${(item.total / maximum) * 100}%`,
-                            }}
-                        />
-                    </div>
-                </div>
-            ))}
+        <div>
+            <ul className="space-y-3" aria-label="Distribución por categoría">
+                {visibleItems.map((item, index) => {
+                    const barColor = colorFor ? colorFor(item, index) : color;
+
+                    return (
+                        <li key={item.nombre}>
+                            <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                                <span className="min-w-0 truncate text-foreground/85">
+                                    {formatLabel
+                                        ? formatLabel(item.nombre)
+                                        : item.nombre}
+                                </span>
+                                <strong className="shrink-0 font-semibold text-foreground tabular-nums">
+                                    {item.total.toLocaleString('es-AR')}
+                                </strong>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                                <div
+                                    className="h-full rounded-full"
+                                    style={{
+                                        width: `${(item.total / maximum) * 100}%`,
+                                        backgroundColor: barColor,
+                                    }}
+                                />
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+            {(hiddenCount > 0 || expanded) && withData.length > limit && (
+                <button
+                    type="button"
+                    onClick={() => setExpanded((value) => !value)}
+                    className="mt-4 text-xs font-semibold text-primary hover:underline"
+                >
+                    {expanded ? 'Ver menos' : `Ver ${hiddenCount} más`}
+                </button>
+            )}
         </div>
     );
 }
 
-export function DonutChart({ items }: { items: NombreTotal[] }) {
+export function DonutChart({
+    items,
+    colorFor = colorPorEstado,
+    formatLabel = etiquetaEstado,
+    centerLabel = 'Total',
+}: {
+    items: NombreTotal[];
+    colorFor?: (nombre: string, index: number) => string;
+    formatLabel?: (nombre: string) => string;
+    centerLabel?: string;
+}) {
     const total = items.reduce((sum, item) => sum + item.total, 0);
-    const colors = ['#2C4A5E', '#39795B', '#A16A00', '#5B7080', '#A8493C'];
 
     if (items.length === 0 || total === 0) {
-        return (
-            <p className="py-8 text-center text-sm text-[#697586] dark:text-[#AFC2CC]">
-                No hay datos para este período.
-            </p>
-        );
+        return <EmptyState />;
     }
+
+    const segments = items.map((item, index) => ({
+        ...item,
+        color: colorFor(item.nombre, index),
+        length: (item.total / total) * 100,
+        offset: items
+            .slice(0, index)
+            .reduce((sum, previous) => sum + (previous.total / total) * 100, 0),
+    }));
 
     return (
         <div className="flex flex-wrap items-center gap-6">
-            <svg
-                viewBox="0 0 42 42"
-                className="size-32 -rotate-90"
-                role="img"
-                aria-label={`Distribución: ${items.map((item) => `${item.nombre} ${item.total}`).join(', ')}`}
-            >
-                <circle
-                    cx="21"
-                    cy="21"
-                    r="15.9"
-                    fill="none"
-                    stroke="var(--stats-chart-grid)"
-                    strokeWidth="6"
-                />
-                {items.map((item, index) => {
-                    const length = (item.total / total) * 100;
-                    const offset = items
-                        .slice(0, index)
-                        .reduce(
-                            (sum, previous) =>
-                                sum + (previous.total / total) * 100,
-                            0,
-                        );
-
-                    return (
+            <div className="relative size-32 shrink-0">
+                <svg
+                    viewBox="0 0 42 42"
+                    className="size-full -rotate-90"
+                    role="img"
+                    aria-label={`Distribución: ${items.map((item) => `${formatLabel(item.nombre)} ${item.total}`).join(', ')}`}
+                >
+                    <circle
+                        cx="21"
+                        cy="21"
+                        r="15.9"
+                        fill="none"
+                        stroke="var(--stats-chart-grid)"
+                        strokeWidth="5"
+                    />
+                    {segments.map((segment) => (
                         <circle
-                            key={item.nombre}
+                            key={segment.nombre}
                             cx="21"
                             cy="21"
                             r="15.9"
                             fill="none"
-                            stroke={colors[index % colors.length]}
-                            strokeWidth="6"
-                            strokeDasharray={`${length} ${100 - length}`}
-                            strokeDashoffset={-offset}
+                            stroke={segment.color}
+                            strokeWidth="5"
+                            strokeDasharray={`${segment.length} ${100 - segment.length}`}
+                            strokeDashoffset={-segment.offset}
                         />
-                    );
-                })}
-            </svg>
-            <div className="min-w-[160px] flex-1 space-y-2 text-sm">
-                {items.map((item, index) => (
-                    <div
-                        key={item.nombre}
+                    ))}
+                </svg>
+                <div className="absolute inset-0 grid place-content-center text-center">
+                    <strong className="text-xl leading-none font-semibold text-foreground tabular-nums">
+                        {total.toLocaleString('es-AR')}
+                    </strong>
+                    <span className="mt-1 text-[0.7rem] text-muted-foreground">
+                        {centerLabel}
+                    </span>
+                </div>
+            </div>
+            <ul className="min-w-[160px] flex-1 space-y-2 text-sm">
+                {segments.map((segment) => (
+                    <li
+                        key={segment.nombre}
                         className="flex items-center justify-between gap-4"
                     >
                         <span className="flex min-w-0 items-center gap-2">
                             <span
                                 className="size-2.5 shrink-0 rounded-full"
-                                style={{
-                                    backgroundColor:
-                                        colors[index % colors.length],
-                                }}
+                                style={{ backgroundColor: segment.color }}
                             />
-                            <span className="truncate text-[#2C4A5E] dark:text-[#D8E2E8]">
-                                {item.nombre}
+                            <span className="truncate text-foreground/85">
+                                {formatLabel(segment.nombre)}
                             </span>
                         </span>
-                        <strong className="shrink-0 text-[#173247] dark:text-[#EDF6FB]">
-                            {item.total.toLocaleString('es-AR')}
-                        </strong>
-                    </div>
+                        <span className="shrink-0 tabular-nums">
+                            <strong className="font-semibold text-foreground">
+                                {segment.total.toLocaleString('es-AR')}
+                            </strong>
+                            <span className="ml-1.5 text-xs text-muted-foreground">
+                                {Math.round(segment.length)}%
+                            </span>
+                        </span>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </div>
     );
 }

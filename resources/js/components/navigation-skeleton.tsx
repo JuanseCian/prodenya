@@ -390,13 +390,14 @@ export function NavigationSkeleton({ targetUrl }: { targetUrl?: string }) {
     );
 }
 
-export function SaveLoadingOverlay() {
+export function SaveLoadingOverlay({ visible }: { visible: boolean }) {
     return (
         <div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-background/72 p-6 backdrop-blur-[2px]"
+            className={`fixed inset-0 z-[80] flex items-center justify-center bg-background/72 p-6 backdrop-blur-[2px] transition-opacity duration-150 ${visible ? 'opacity-100' : 'pointer-events-none invisible opacity-0'}`}
             role="status"
             aria-live="polite"
             aria-label="Guardando cambios"
+            aria-hidden={!visible}
         >
             <LoadingProgress />
             <div className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-border bg-card p-8 text-center shadow-2xl shadow-black/10">

@@ -14,6 +14,7 @@ import {
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
+import { MessageSendingIndicator } from '@/components/message-sending-indicator';
 import {
     Conversation,
     ConversationContent,
@@ -417,6 +418,13 @@ export default function Comunicacion({
         (mensajeForm.data.cuerpo.trim() !== '' ||
             recursoSeleccionado !== null ||
             mensajeForm.data.archivos.length > 0);
+    const tieneDocumentacion =
+        recursoSeleccionado !== null || mensajeForm.data.archivos.length > 0;
+    const etiquetaEnvio = tieneDocumentacion
+        ? mensajeForm.data.cuerpo.trim() !== ''
+            ? 'Enviando mensaje y documentación'
+            : 'Enviando documentación'
+        : 'Enviando mensaje';
 
     const abrirChatCon = (usuarioId: number) => {
         setAbriendoChatCon(usuarioId);
@@ -1065,6 +1073,12 @@ export default function Comunicacion({
                                         onSubmit={enviar}
                                         className="border-t border-[#E4E8E5] bg-white px-3 py-3 sm:px-5"
                                     >
+                                        <MessageSendingIndicator
+                                            visible={mensajeForm.processing}
+                                            label={etiquetaEnvio}
+                                            compact
+                                            className="mb-2"
+                                        />
                                         {(recursoSeleccionado ||
                                             mensajeForm.data.archivos.length >
                                                 0) && (
@@ -1205,9 +1219,25 @@ export default function Comunicacion({
                                                 type="submit"
                                                 disabled={!puedeEnviar}
                                                 className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#2C4A5E] text-white transition hover:bg-[#1F394B] disabled:cursor-not-allowed disabled:opacity-40"
-                                                aria-label="Enviar mensaje"
+                                                aria-label={
+                                                    mensajeForm.processing
+                                                        ? etiquetaEnvio
+                                                        : 'Enviar mensaje'
+                                                }
+                                                title={
+                                                    mensajeForm.processing
+                                                        ? etiquetaEnvio
+                                                        : undefined
+                                                }
                                             >
-                                                <Send size={17} />
+                                                <Send
+                                                    size={17}
+                                                    className={
+                                                        mensajeForm.processing
+                                                            ? 'motion-safe:animate-pulse'
+                                                            : undefined
+                                                    }
+                                                />
                                             </button>
                                         </div>
                                         <p className="mt-1.5 pl-12 text-[11px] text-[#8a9aa1]">

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CerrarLegajoRequest;
 use App\Http\Requests\StorePersonaRequest;
 use App\Http\Requests\UpdateLegajoRequest;
 use App\Models\Acta;
@@ -230,9 +231,11 @@ class LegajoController extends Controller
         EntramadosLookupService $entramadosLookupService,
     ): Response {
         $legajo->load([
-            'persona',
+            'persona.localidad.provincia',
+            'persona.barrio',
             'problematicas',
             'profesional',
+            'cerradoPor',
             'intervenciones.tipo',
             'intervenciones.profesional',
             'intervenciones.creadoPor',
@@ -263,6 +266,10 @@ class LegajoController extends Controller
             'coordinador',
             'profesional',
             'administrativo',
+        );
+        $puedeIniciarDerivaciones = $secciones['derivaciones'] && (
+            $usuario->tieneRol('admin', 'coordinador')
+            || ($usuario->tieneRol('profesional') && (int) $legajo->profesional_id === (int) $usuario->id)
         );
         $puedeEditarLegajo = $usuario->tieneRol('admin', 'administrativo')
             && $secciones['seguimiento']
@@ -349,6 +356,9 @@ class LegajoController extends Controller
                 'origen_derivacion' => $secciones['seguimiento'] ? $legajo->origen_derivacion : null,
                 'observaciones' => $secciones['situacion'] ? $legajo->observaciones : null,
                 'fecha_apertura' => $secciones['seguimiento'] ? $legajo->fecha_apertura?->format('d/m/Y') : null,
+                'fecha_cierre' => $secciones['seguimiento'] ? $legajo->fecha_cierre?->format('d/m/Y') : null,
+                'motivo_cierre' => $secciones['seguimiento'] ? $legajo->motivo_cierre : null,
+                'cerrado_por' => $secciones['seguimiento'] ? $legajo->cerradoPor?->name : null,
                 'profesional' => $secciones['seguimiento'] ? $legajo->profesional?->name : null,
                 'profesional_avatar' => $secciones['seguimiento'] ? $legajo->profesional?->avatar : null,
                 'problematicas' => $secciones['situacion']
@@ -360,9 +370,23 @@ class LegajoController extends Controller
                     'nombre_completo' => "{$legajo->persona->apellido}, {$legajo->persona->nombre}",
                     'dni' => $legajo->persona->dni,
                     'edad' => $legajo->persona->fecha_nacimiento?->age,
+                    'ubicacion' => [
+                        'provincia_id' => $legajo->persona->localidad?->provincia_id,
+                        'provincia' => $legajo->persona->localidad?->provincia?->nombre,
+                        'localidad_id' => $legajo->persona->localidad_id,
+                        'localidad' => $legajo->persona->localidad?->nombre,
+                        'barrio_id' => $legajo->persona->barrio_id,
+                        'barrio' => $legajo->persona->barrio?->nombre,
+                        'direccion_calle' => $legajo->persona->direccion_calle,
+                        'direccion_numero' => $legajo->persona->direccion_numero,
+                        'direccion_piso_depto' => $legajo->persona->direccion_piso_depto,
+                    ],
                 ] : null,
             ],
             'secciones' => $secciones,
+            'provincias' => $puedeEditarLegajo && $secciones['persona']
+                ? Provincia::orderBy('nombre')->get(['id', 'nombre'])
+                : [],
             'puedeGestionarCud' => $usuario->esAdmin() || $usuario->tieneRol('coordinador'),
             'cud' => $cudActual ? [
                 'id' => $cudActual->id,
@@ -417,8 +441,10 @@ class LegajoController extends Controller
             'auh' => $secciones['auh'] ? $this->resumenAuh($legajo, $auhActual) : null,
             'status' => session('status'),
             'usuarioActualId' => $request->user()->id,
+            'usuarioActualNombre' => $request->user()->name,
             'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol('admin', 'operador'),
             'puedeGestionarDerivaciones' => $puedeGestionarDerivaciones,
+            'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
             'puedeEditarLegajo' => $puedeEditarLegajo,
             'problematicasDisponibles' => $puedeEditarLegajo
                 ? Problematica::orderBy('nombre')->get(['id', 'nombre'])
@@ -431,7 +457,7 @@ class LegajoController extends Controller
                 && $secciones['seguimiento'],
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
                 && collect($secciones)->every(fn (bool $visible): bool => $visible),
-            'responsablesDisponibles' => $puedeGestionarDerivaciones ? $this->responsablesActivos() : [],
+            'responsablesDisponibles' => $puedeIniciarDerivaciones ? $this->responsablesActivos() : [],
             'puedeVerVinculos' => $puedeVerVinculos,
             'vinculos' => $vinculos,
             'tiposVinculo' => $puedeVerVinculos ? VinculoFamiliar::TIPOS : [],
@@ -540,6 +566,16 @@ class LegajoController extends Controller
                 ]);
 
                 $legajo->problematicas()->sync($datos['problematicas']);
+
+                if (array_key_exists('localidad_id', $datos) && $legajo->persona) {
+                    $legajo->persona->update([
+                        'localidad_id' => $datos['localidad_id'],
+                        'barrio_id' => $datos['barrio_id'] ?? null,
+                        'direccion_calle' => $datos['direccion_calle'] ?? null,
+                        'direccion_numero' => $datos['direccion_numero'] ?? null,
+                        'direccion_piso_depto' => $datos['direccion_piso_depto'] ?? null,
+                    ]);
+                }
             });
         } catch (Throwable $e) {
             report($e);
@@ -555,24 +591,35 @@ class LegajoController extends Controller
             ->with('status', 'El legajo se actualizó correctamente.');
     }
 
-    public function cerrar(Request $request, Legajo $legajo)
+    public function cerrar(CerrarLegajoRequest $request, Legajo $legajo)
     {
         $this->authorizeLegajoSection($request->user(), $legajo, 'seguimiento');
 
-        return $this->cambiarEstado($legajo, 'Cerrado', "Legajo {$legajo->numero_legajo} cerrado.");
+        return $this->cambiarEstado(
+            $legajo,
+            'Cerrado',
+            "Legajo {$legajo->numero_legajo} cerrado.",
+            [
+                'motivo_cierre' => $request->validated('motivo_cierre'),
+                'cerrado_por' => $request->user()->id,
+            ],
+        );
     }
 
     public function reabrir(Request $request, Legajo $legajo)
     {
         $this->authorizeLegajoSection($request->user(), $legajo, 'seguimiento');
 
-        return $this->cambiarEstado($legajo, 'Abierto', "Legajo {$legajo->numero_legajo} reabierto.");
+        return $this->cambiarEstado($legajo, 'Abierto', "Legajo {$legajo->numero_legajo} reabierto.", [
+            'motivo_cierre' => null,
+            'cerrado_por' => null,
+        ]);
     }
 
-    private function cambiarEstado(Legajo $legajo, string $estado, string $mensaje)
+    private function cambiarEstado(Legajo $legajo, string $estado, string $mensaje, array $datos = [])
     {
         try {
-            $legajo->update([
+            $legajo->update($datos + [
                 'estado' => $estado,
                 'fecha_cierre' => $estado === 'Cerrado' ? today() : null,
             ]);

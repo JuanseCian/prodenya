@@ -41,6 +41,7 @@ export interface EstadisticasData {
         | 'intervenciones'
         | 'tareas'
         | 'agenda'
+        | 'ranking'
     >;
     filtros: {
         preset: Preset;
@@ -68,12 +69,15 @@ export interface EstadisticasData {
     intervalos: Intervalo[];
     kpis: {
         personasAltas: number;
-        legajosAltas: number;
-        legajosBajas: number;
-        totalLegajos: number;
-        legajosAbiertos: number;
-        legajosCerrados: number;
+        /** Legajos con fecha de apertura dentro del período (flujo). */
+        aperturas: number;
+        /** Legajos con fecha de cierre dentro del período (flujo). */
+        cierres: number;
+        /** Legajos en estado Abierto hoy, sin importar el período (stock). */
+        enSeguimiento: number;
+        /** Legajos en seguimiento con riesgo crítico (stock). */
         casosRiesgoCritico: number;
+        /** Legajos en seguimiento sin profesional asignado (stock). */
         casosSinAsignar: number;
         problematicasConCasos: number;
         intervenciones: number;

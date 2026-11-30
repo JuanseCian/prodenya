@@ -24,6 +24,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { MessageSendingIndicator } from '@/components/message-sending-indicator';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -224,6 +225,7 @@ export default function Mailbox({
     const [composeReplyId, setComposeReplyId] = useState<number | null>(null);
     const [composeFiles, setComposeFiles] = useState<File[]>([]);
     const [sending, setSending] = useState(false);
+    const [guardandoDerivacion, setGuardandoDerivacion] = useState(false);
     const [syncing, setSyncing] = useState(false);
     const [filtrosAbiertos, setFiltrosAbiertos] = useState(
         Boolean(
@@ -388,6 +390,7 @@ export default function Mailbox({
             return;
         }
 
+        setGuardandoDerivacion(estado === 'Derivado');
         router.patch(
             mailbox.classify.url(mensajeSeleccionado.id),
             {
@@ -408,6 +411,7 @@ export default function Mailbox({
                     setMensajeSeleccionado(null);
                     setMensajeDetalle(null);
                 },
+                onFinish: () => setGuardandoDerivacion(false),
             },
         );
     };
@@ -422,6 +426,13 @@ export default function Mailbox({
             },
         );
     };
+
+    const etiquetaEnvioCorreo =
+        composeBody.trim() !== '' && composeFiles.length > 0
+            ? 'Enviando mensaje y documentación'
+            : composeFiles.length > 0
+              ? 'Enviando documentación'
+              : 'Enviando mensaje';
 
     const abrirNuevoCorreo = () => {
         setComposeTo('');
@@ -1479,6 +1490,11 @@ export default function Mailbox({
                         </div>
                     )}
                     <DialogFooter>
+                        <MessageSendingIndicator
+                            visible={guardandoDerivacion}
+                            label="Enviando derivación"
+                            compact
+                        />
                         <Button
                             type="button"
                             variant="outline"
@@ -1489,9 +1505,12 @@ export default function Mailbox({
                         <Button
                             type="button"
                             onClick={guardarClasificacion}
+                            disabled={guardandoDerivacion}
                             className="rounded-xl"
                         >
-                            Guardar clasificación
+                            {guardandoDerivacion
+                                ? 'Enviando derivación'
+                                : 'Guardar clasificación'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -1588,6 +1607,11 @@ export default function Mailbox({
                                 className="bg-background text-sm font-normal"
                             />
                         </label>
+                        <MessageSendingIndicator
+                            visible={sending}
+                            label={etiquetaEnvioCorreo}
+                            compact
+                        />
                         <DialogFooter>
                             <Button
                                 type="button"
@@ -1602,7 +1626,9 @@ export default function Mailbox({
                                 className="rounded-xl"
                             >
                                 <Mail className="size-4" />
-                                {sending ? 'Enviando…' : 'Enviar correo'}
+                                {sending
+                                    ? etiquetaEnvioCorreo
+                                    : 'Enviar correo'}
                             </Button>
                         </DialogFooter>
                     </form>

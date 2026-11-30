@@ -1,92 +1,111 @@
 import { Head } from '@inertiajs/react';
-import { CheckSquare } from 'lucide-react';
+import { CheckCircle2, CircleDashed, ClipboardList } from 'lucide-react';
 
 import {
     BarsChart,
-    DonutChart,
+    CHART_COLORS,
+    colorPorEstado,
+    etiquetaEstado,
     TrendChart,
 } from '@/components/estadisticas-chart';
 import EstadisticasFiltros from '@/components/estadisticas-filtros';
-import { EstadisticaKpi } from '@/components/estadisticas-kpi';
+import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
 
 export default function EstadisticasTareas(props: EstadisticasData) {
+    const { delta, label: deltaLabel } = crearComparador(props);
+    const pendientes =
+        props.tareasPorEstado.find((item) => item.nombre === 'pendiente')
+            ?.total ?? 0;
+    const cumplimiento =
+        props.kpis.tareas > 0
+            ? Math.round(
+                  (props.kpis.tareasCompletadas / props.kpis.tareas) * 100,
+              )
+            : 0;
+
     return (
         <>
             <Head title="Estadísticas de tareas" />
             <EstadisticasShell
                 active="tareas"
                 title="Tareas"
+                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
             >
-                <div className="stats-page-surface min-h-[calc(100vh-77px)] px-4 py-7 sm:px-7 sm:py-9 lg:px-10">
-                    <div className="mx-auto max-w-7xl">
-                        <EstadisticasFiltros
-                            filtros={props.filtros}
-                            rango={props.rango}
-                            problematicas={props.problematicas}
-                            catalogos={props.catalogos}
+                <StatsPage>
+                    <EstadisticasFiltros
+                        filtros={props.filtros}
+                        rango={props.rango}
+                        problematicas={props.problematicas}
+                        catalogos={props.catalogos}
+                        campos={[
+                            'tarea_estado',
+                            'responsable',
+                            'profesional',
+                            'problematica',
+                        ]}
+                    />
+
+                    <section className="grid gap-3 sm:grid-cols-3">
+                        <EstadisticaKpi
+                            label="Tareas creadas"
+                            value={props.kpis.tareas}
+                            detail="En el período"
+                            icon={ClipboardList}
+                            tone="blue"
+                            delta={delta('tareas')}
+                            deltaLabel={deltaLabel}
                         />
-                        <div className="grid gap-4 pt-7 sm:grid-cols-2 xl:grid-cols-3">
-                            <EstadisticaKpi
-                                label="Tareas creadas"
-                                value={props.kpis.tareas}
-                                detail="Por created_at"
-                                icon={CheckSquare}
-                                tone="blue"
+                        <EstadisticaKpi
+                            label="Completadas"
+                            value={props.kpis.tareasCompletadas}
+                            detail={`${cumplimiento}% de cumplimiento`}
+                            icon={CheckCircle2}
+                            tone="green"
+                            delta={delta('tareasCompletadas')}
+                            deltaLabel={deltaLabel}
+                        />
+                        <EstadisticaKpi
+                            label="Pendientes"
+                            value={pendientes}
+                            detail="Requieren seguimiento"
+                            icon={CircleDashed}
+                            tone="orange"
+                        />
+                    </section>
+
+                    <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+                        <StatsPanel
+                            title="Evolución"
+                            description="Tareas creadas por fecha"
+                        >
+                            <TrendChart
+                                intervals={props.intervalos}
+                                values={props.tareasPorPeriodo}
+                                label="Evolución de tareas"
+                                series={[
+                                    {
+                                        label: 'Tareas',
+                                        values: props.tareasPorPeriodo,
+                                        color: CHART_COLORS.primario,
+                                    },
+                                ]}
                             />
-                            <EstadisticaKpi
-                                label="Completadas"
-                                value={props.kpis.tareasCompletadas}
-                                detail="Estado completada"
-                                icon={CheckSquare}
-                                tone="green"
+                        </StatsPanel>
+                        <StatsPanel title="Por estado">
+                            <BarsChart
+                                items={props.tareasPorEstado}
+                                colorFor={(item, index) =>
+                                    colorPorEstado(item.nombre, index)
+                                }
+                                formatLabel={etiquetaEstado}
                             />
-                            <EstadisticaKpi
-                                label="Pendientes"
-                                value={props.tareasPorEstado
-                                    .filter(
-                                        (item) => item.nombre === 'pendiente',
-                                    )
-                                    .reduce((sum, item) => sum + item.total, 0)}
-                                detail="Requieren seguimiento"
-                                icon={CheckSquare}
-                                tone="orange"
-                            />
-                        </div>
-                        <div className="grid gap-5 pt-6 xl:grid-cols-2">
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Evolución
-                                </h2>
-                                <div className="mt-5">
-                                    <TrendChart
-                                        intervals={props.intervalos}
-                                        values={props.tareasPorPeriodo}
-                                        label="Evolución de tareas"
-                                    />
-                                </div>
-                            </article>
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Por estado
-                                </h2>
-                                <div className="mt-5">
-                                    <DonutChart items={props.tareasPorEstado} />
-                                </div>
-                            </article>
-                        </div>
-                        <article className="mt-5 rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                            <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                Carga por estado
-                            </h2>
-                            <div className="mt-5">
-                                <BarsChart items={props.tareasPorEstado} />
-                            </div>
-                        </article>
-                    </div>
-                </div>
+                        </StatsPanel>
+                    </section>
+                </StatsPage>
             </EstadisticasShell>
         </>
     );
