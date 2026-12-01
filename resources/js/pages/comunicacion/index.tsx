@@ -1,6 +1,9 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Check,
+    CheckCheck,
+    Clock3,
     FileText,
     MessageCircle,
     Paperclip,
@@ -14,7 +17,6 @@ import {
 import type { FormEvent, KeyboardEvent } from 'react';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
-import { MessageSendingIndicator } from '@/components/message-sending-indicator';
 import {
     Conversation,
     ConversationContent,
@@ -37,7 +39,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserAvatar } from '@/components/user-avatar';
 import type { RealtimeNotification } from '@/lib/realtime';
-import { REALTIME_NOTIFICATION_EVENT, isMensajePrivado } from '@/lib/realtime';
+import {
+    REALTIME_NOTIFICATION_EVENT,
+    isMensajeEntregado,
+    isMensajePrivado,
+} from '@/lib/realtime';
 
 interface Conversacion {
     id: number;
@@ -74,6 +80,8 @@ interface Mensaje {
     creado_en: string | null;
     recursos: Recurso[];
     archivos: ArchivoMensaje[];
+    entregado_en: string | null;
+    estado_entrega?: 'enviando' | 'enviado' | 'entregado';
 }
 
 interface Usuario {
@@ -246,6 +254,7 @@ function AdjuntosDelMensaje({
     const estiloEnlace = propio
         ? 'border-white/20 bg-white/10 text-white hover:bg-white/15'
         : 'border-[#CFE1D4] bg-[#EAF3ED] text-[#267148] hover:bg-[#DDEBE1]';
+    const pendiente = mensaje.estado_entrega === 'enviando';
 
     return (
         <>
@@ -278,28 +287,32 @@ function AdjuntosDelMensaje({
                 <div
                     className={`${mensaje.cuerpo || mensaje.recursos.length > 0 ? 'mt-2' : ''} space-y-1.5`}
                 >
-                    {mensaje.archivos.map((archivo) =>
-                        archivo.mime.startsWith('image/') ? (
+                    {mensaje.archivos.map((archivo) => {
+                        if (!pendiente && archivo.mime.startsWith('image/')) {
+                            return (
+                                <a
+                                    key={archivo.id}
+                                    href={archivo.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="block overflow-hidden rounded-xl"
+                                >
+                                    <img
+                                        src={archivo.url}
+                                        alt={archivo.nombre}
+                                        loading="lazy"
+                                        className="max-h-64 w-full object-cover"
+                                    />
+                                </a>
+                            );
+                        }
+
+                        return (
                             <a
                                 key={archivo.id}
-                                href={archivo.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="block overflow-hidden rounded-xl"
-                            >
-                                <img
-                                    src={archivo.url}
-                                    alt={archivo.nombre}
-                                    loading="lazy"
-                                    className="max-h-64 w-full object-cover"
-                                />
-                            </a>
-                        ) : (
-                            <a
-                                key={archivo.id}
-                                href={archivo.url}
-                                target="_blank"
-                                rel="noreferrer"
+                                href={pendiente ? undefined : archivo.url}
+                                target={pendiente ? undefined : '_blank'}
+                                rel={pendiente ? undefined : 'noreferrer'}
                                 className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${estiloEnlace}`}
                             >
                                 <FileText size={14} className="shrink-0" />
@@ -310,11 +323,45 @@ function AdjuntosDelMensaje({
                                     {formatoTamanio(archivo.tamanio)}
                                 </span>
                             </a>
-                        ),
-                    )}
+                        );
+                    })}
                 </div>
             )}
         </>
+    );
+}
+
+function EstadoEntrega({
+    mensaje,
+    propio,
+}: {
+    mensaje: Mensaje;
+    propio: boolean;
+}) {
+    const estado =
+        mensaje.estado_entrega ??
+        (mensaje.entregado_en ? 'entregado' : 'enviado');
+    const Icon =
+        estado === 'enviando'
+            ? Clock3
+            : estado === 'entregado'
+              ? CheckCheck
+              : Check;
+    const etiqueta =
+        estado === 'enviando'
+            ? 'Enviando'
+            : estado === 'entregado'
+              ? 'Entregado'
+              : 'Enviado';
+
+    return (
+        <span
+            className={`inline-flex items-center ${estado === 'entregado' ? (propio ? 'text-[#8EC9FF]' : 'text-[#2684C2]') : propio ? 'text-white/65' : 'text-[#8A9AA1]'}`}
+            title={etiqueta}
+            aria-label={etiqueta}
+        >
+            <Icon size={13} strokeWidth={2.4} />
+        </span>
     );
 }
 
@@ -337,6 +384,9 @@ export default function Comunicacion({
     const [mostrarAdjuntos, setMostrarAdjuntos] = useState(false);
     const [recursoModalAbierto, setRecursoModalAbierto] = useState(false);
     const [actualizando, setActualizando] = useState(false);
+    const [mensajePendiente, setMensajePendiente] = useState<Mensaje | null>(
+        null,
+    );
     const archivoInputRef = useRef<HTMLInputElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const currentUser = usePage().props.auth.user;
@@ -410,7 +460,13 @@ export default function Comunicacion({
             : usuarios;
     }, [buscarPersona, usuarios]);
 
-    const dias = useMemo(() => agruparMensajes(mensajes), [mensajes]);
+    const dias = useMemo(
+        () =>
+            agruparMensajes(
+                mensajePendiente ? [...mensajes, mensajePendiente] : mensajes,
+            ),
+        [mensajes, mensajePendiente],
+    );
     const recursosVisibles =
         buscarRecurso.trim().length >= 2 ? sugerencias : [];
     const puedeEnviar =
@@ -488,10 +544,30 @@ export default function Comunicacion({
             return;
         }
 
+        setMensajePendiente({
+            id: -Date.now(),
+            cuerpo: mensajeForm.data.cuerpo.trim() || null,
+            usuario_id: currentUserId,
+            usuario: currentUser.name,
+            usuario_avatar: currentUser.avatar ?? null,
+            creado_en: new Date().toISOString(),
+            recursos: recursoSeleccionado ? [recursoSeleccionado] : [],
+            archivos: mensajeForm.data.archivos.map((archivo, index) => ({
+                id: -(index + 1),
+                nombre: archivo.name,
+                mime: archivo.type || 'application/octet-stream',
+                tamanio: archivo.size,
+                url: '',
+            })),
+            entregado_en: null,
+            estado_entrega: 'enviando',
+        });
+
         mensajeForm.post(`/comunicacion/${conversacionSeleccionada}/mensajes`, {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
+                setMensajePendiente(null);
                 mensajeForm.reset();
                 quitarRecurso();
 
@@ -501,6 +577,7 @@ export default function Comunicacion({
 
                 textareaRef.current?.focus();
             },
+            onError: () => setMensajePendiente(null),
         });
     };
 
@@ -528,7 +605,10 @@ export default function Comunicacion({
             const notification = (event as CustomEvent<RealtimeNotification>)
                 .detail;
 
-            if (!isMensajePrivado(notification)) {
+            if (
+                !isMensajePrivado(notification) &&
+                !isMensajeEntregado(notification)
+            ) {
                 return;
             }
 
@@ -1037,21 +1117,32 @@ export default function Comunicacion({
                                                                                                         propio
                                                                                                     }
                                                                                                 />
-                                                                                                <time
-                                                                                                    dateTime={
-                                                                                                        mensaje.creado_en ??
-                                                                                                        undefined
-                                                                                                    }
-                                                                                                    className={`mt-0.5 block text-right text-[10.5px] tabular-nums ${propio ? 'text-white/65' : 'text-[#8a9aa1]'}`}
+                                                                                                <span
+                                                                                                    className={`mt-0.5 flex items-center justify-end gap-1 text-[10.5px] tabular-nums ${propio ? 'text-white/65' : 'text-[#8a9aa1]'}`}
                                                                                                 >
-                                                                                                    {mensaje.creado_en
-                                                                                                        ? formatoHora.format(
-                                                                                                              new Date(
-                                                                                                                  mensaje.creado_en,
-                                                                                                              ),
-                                                                                                          )
-                                                                                                        : ''}
-                                                                                                </time>
+                                                                                                    <time
+                                                                                                        dateTime={
+                                                                                                            mensaje.creado_en ??
+                                                                                                            undefined
+                                                                                                        }
+                                                                                                    >
+                                                                                                        {mensaje.creado_en
+                                                                                                            ? formatoHora.format(
+                                                                                                                  new Date(
+                                                                                                                      mensaje.creado_en,
+                                                                                                                  ),
+                                                                                                              )
+                                                                                                            : ''}
+                                                                                                    </time>
+                                                                                                    <EstadoEntrega
+                                                                                                        mensaje={
+                                                                                                            mensaje
+                                                                                                        }
+                                                                                                        propio={
+                                                                                                            propio
+                                                                                                        }
+                                                                                                    />
+                                                                                                </span>
                                                                                             </div>
                                                                                         </MessageContent>
                                                                                     </Message>
@@ -1073,12 +1164,6 @@ export default function Comunicacion({
                                         onSubmit={enviar}
                                         className="border-t border-[#E4E8E5] bg-white px-3 py-3 sm:px-5"
                                     >
-                                        <MessageSendingIndicator
-                                            visible={mensajeForm.processing}
-                                            label={etiquetaEnvio}
-                                            compact
-                                            className="mb-2"
-                                        />
                                         {(recursoSeleccionado ||
                                             mensajeForm.data.archivos.length >
                                                 0) && (

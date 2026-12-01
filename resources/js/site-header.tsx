@@ -5,6 +5,7 @@ import PasskeyOnboardingModal from '@/components/passkey-onboarding-modal';
 import { Toaster } from '@/components/ui/sonner';
 import {
     REALTIME_NOTIFICATION_EVENT,
+    isMensajeEntregado,
     isMensajePrivado,
     startRealtimeNotifications,
 } from '@/lib/realtime';
@@ -12,6 +13,11 @@ import type { RealtimeNotification } from '@/lib/realtime';
 
 document.addEventListener(REALTIME_NOTIFICATION_EVENT, (event) => {
     const notification = (event as CustomEvent<RealtimeNotification>).detail;
+
+    if (isMensajeEntregado(notification)) {
+        return;
+    }
+
     const url = notification.url ?? null;
     const isViewingTarget =
         url !== null &&

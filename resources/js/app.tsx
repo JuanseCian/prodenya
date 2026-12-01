@@ -103,6 +103,11 @@ function AppShell({ children }: { children: React.ReactNode }) {
     const [loadingRequest, setLoadingRequest] = useState<LoadingRequest | null>(
         null,
     );
+    const mostrarIndicadorGlobal =
+        loadingRequest?.kind === 'message' &&
+        !/\/comunicacion\/\d+\/mensajes$/.test(
+            new URL(loadingRequest.targetUrl, window.location.origin).pathname,
+        );
 
     useEffect(() => {
         document.getElementById('initial-app-loader')?.remove();
@@ -152,8 +157,9 @@ function AppShell({ children }: { children: React.ReactNode }) {
                 <NavigationSkeleton targetUrl={loadingRequest.targetUrl} />
             )}
             <MessageSendingIndicator
-                visible={loadingRequest?.kind === 'message'}
+                visible={mostrarIndicadorGlobal}
                 label={loadingRequest?.label ?? 'Enviando mensaje'}
+                iconOnly
                 className="fixed right-4 bottom-4 z-[80] shadow-lg shadow-[#39795B]/10"
             />
             <SaveLoadingOverlay visible={loadingRequest?.kind === 'mutation'} />
