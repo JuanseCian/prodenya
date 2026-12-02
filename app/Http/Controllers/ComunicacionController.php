@@ -12,6 +12,7 @@ use App\Models\MailMessage;
 use App\Models\Mensaje;
 use App\Models\MensajeArchivo;
 use App\Models\User;
+use App\Notifications\MensajeEntregadoNotification;
 use App\Notifications\MensajePrivadoNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -139,13 +140,15 @@ class ComunicacionController extends Controller
         }
 
         $rutas = [];
+        $mensajeId = null;
 
         try {
-            DB::transaction(function () use ($request, $conversacion, $cuerpo, $tipoRecurso, $recursoId, $archivos, &$rutas): void {
+            DB::transaction(function () use ($request, $conversacion, $cuerpo, $tipoRecurso, $recursoId, $archivos, &$rutas, &$mensajeId): void {
                 $mensaje = $conversacion->mensajes()->create([
                     'usuario_id' => $request->user()->id,
                     'cuerpo' => $cuerpo !== '' ? $cuerpo : null,
                 ]);
+                $mensajeId = $mensaje->id;
 
                 if ($tipoRecurso) {
                     $mensaje->recursos()->create([
@@ -189,6 +192,7 @@ class ComunicacionController extends Controller
                         conversacionId: $conversacion->id,
                         remitente: $request->user()->name,
                         mensaje: $textoNotificacion,
+                        mensajeId: (int) $mensajeId,
                     ))));
             });
         } catch (Throwable $exception) {
@@ -199,6 +203,31 @@ class ComunicacionController extends Controller
         }
 
         return back()->with('status', 'Mensaje enviado.');
+    }
+
+    public function marcarEntregado(Request $request, Conversacion $conversacion, Mensaje $mensaje): JsonResponse
+    {
+        $this->autorizarParticipante($conversacion, $request->user());
+
+        abort_unless(
+            $mensaje->conversacion_id === $conversacion->id &&
+                $mensaje->usuario_id !== $request->user()->id,
+            404,
+        );
+
+        if ($mensaje->entregado_en === null) {
+            $mensaje->forceFill(['entregado_en' => now()])->saveQuietly();
+            $mensaje->loadMissing('usuario');
+            $mensaje->usuario?->notify(new MensajeEntregadoNotification(
+                mensajeId: $mensaje->id,
+                conversacionId: $conversacion->id,
+            ));
+        }
+
+        return response()->json([
+            'mensaje_id' => $mensaje->id,
+            'entregado_en' => $mensaje->fresh()->entregado_en?->toIso8601String(),
+        ]);
     }
 
     public function abrirArchivo(Request $request, Conversacion $conversacion, MensajeArchivo $mensajeArchivo): BinaryFileResponse
@@ -409,6 +438,7 @@ class ComunicacionController extends Controller
                     'usuario' => $mensaje->usuario?->name,
                     'usuario_avatar' => $mensaje->usuario?->avatar,
                     'creado_en' => $mensaje->created_at?->toIso8601String(),
+                    'entregado_en' => $mensaje->entregado_en?->toIso8601String(),
                     'recursos' => $mensaje->recursos->map(fn ($recurso) => $this->infoRecurso($recurso->tipo_recurso, $recurso->recurso_id, $usuario))->values(),
                     'archivos' => $mensaje->archivos->map(fn (MensajeArchivo $archivo) => [
                         'id' => $archivo->id,

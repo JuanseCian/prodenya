@@ -3,6 +3,7 @@
 use App\Models\Acta;
 use App\Models\Conversacion;
 use App\Models\User;
+use App\Notifications\MensajeEntregadoNotification;
 use App\Notifications\MensajePrivadoNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,37 @@ test('users can create a direct conversation and exchange messages', function ()
         && $notification->mensaje === 'Te comparto el seguimiento del caso.'
         && in_array('broadcast', $channels, true)
     );
+});
+
+test('a recipient can mark a message as delivered and notify the sender', function () {
+    Notification::fake();
+
+    $emisor = User::factory()->create(['rol_id' => 2]);
+    $destinatario = User::factory()->create(['rol_id' => 3]);
+
+    $this->actingAs($emisor)->post(route('comunicacion.conversaciones.store'), [
+        'usuario_id' => $destinatario->id,
+    ]);
+    $conversacion = Conversacion::firstOrFail();
+
+    $this->actingAs($emisor)->post(route('comunicacion.mensajes.store', $conversacion), [
+        'cuerpo' => 'Mensaje pendiente de entrega.',
+    ]);
+    $mensaje = $conversacion->mensajes()->firstOrFail();
+
+    $this->actingAs($destinatario)
+        ->patchJson(route('comunicacion.mensajes.entregado', [$conversacion, $mensaje]))
+        ->assertOk()
+        ->assertJsonPath('mensaje_id', $mensaje->id);
+
+    expect($mensaje->fresh()->entregado_en)->not->toBeNull();
+    Notification::assertSentTo($emisor, MensajeEntregadoNotification::class, fn ($notification, array $channels): bool => $notification->mensajeId === $mensaje->id
+        && $notification->conversacionId === $conversacion->id
+        && in_array('broadcast', $channels, true));
+
+    $this->actingAs($emisor)
+        ->patchJson(route('comunicacion.mensajes.entregado', [$conversacion, $mensaje]))
+        ->assertNotFound();
 });
 
 test('messages are still sent when the websocket server is unreachable', function () {

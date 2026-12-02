@@ -10,6 +10,7 @@ class MensajePrivadoNotification extends Notification
         public readonly int $conversacionId,
         public readonly string $remitente,
         public readonly string $mensaje,
+        public readonly int $mensajeId = 0,
     ) {}
 
     /**
@@ -35,6 +36,7 @@ class MensajePrivadoNotification extends Notification
             'mensaje' => $this->mensaje,
             'url' => route('comunicacion.show', $this->conversacionId),
             'conversacion_id' => $this->conversacionId,
+            'mensaje_id' => $this->mensajeId,
         ];
     }
 }

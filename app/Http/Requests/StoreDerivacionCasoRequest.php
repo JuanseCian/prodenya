@@ -13,14 +13,16 @@ class StoreDerivacionCasoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->tieneRol(
-            'admin',
-            'operador',
-            'oficios',
-            'coordinador',
-            'profesional',
-            'administrativo',
-        ) ?? false;
+        $usuario = $this->user();
+        $legajo = $this->route('legajo');
+
+        if (! $usuario || ! $legajo instanceof Legajo) {
+            return false;
+        }
+
+        return $usuario->tieneRol('admin', 'coordinador')
+            || ($usuario->tieneRol('profesional')
+                && (int) $legajo->profesional_id === (int) $usuario->id);
     }
 
     public function rules(): array

@@ -1,101 +1,102 @@
 import { Head } from '@inertiajs/react';
-import { HeartPulse } from 'lucide-react';
+import { HeartPulse, Layers, UsersRound } from 'lucide-react';
 
 import {
     BarsChart,
-    DonutChart,
+    CHART_COLORS,
     TrendChart,
 } from '@/components/estadisticas-chart';
-import EstadisticasFiltros from '@/components/estadisticas-filtros';
-import { EstadisticaKpi } from '@/components/estadisticas-kpi';
+import EstadisticasFiltros, {
+    CAMPOS_CASOS,
+} from '@/components/estadisticas-filtros';
+import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
 
 export default function EstadisticasIntervenciones(props: EstadisticasData) {
+    const { delta, label: deltaLabel } = crearComparador(props);
+    const tiposUsados = props.intervencionesPorTipo.filter(
+        (item) => item.total > 0,
+    ).length;
+    const profesionalesActivos = props.intervencionesPorProfesional.filter(
+        (item) => item.total > 0,
+    ).length;
+
     return (
         <>
             <Head title="Estadísticas de intervenciones" />
             <EstadisticasShell
                 active="intervenciones"
                 title="Intervenciones"
+                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
             >
-                <div className="stats-page-surface min-h-[calc(100vh-77px)] px-4 py-7 sm:px-7 sm:py-9 lg:px-10">
-                    <div className="mx-auto max-w-7xl">
-                        <EstadisticasFiltros
-                            filtros={props.filtros}
-                            rango={props.rango}
-                            problematicas={props.problematicas}
-                            catalogos={props.catalogos}
+                <StatsPage>
+                    <EstadisticasFiltros
+                        filtros={props.filtros}
+                        rango={props.rango}
+                        problematicas={props.problematicas}
+                        catalogos={props.catalogos}
+                        campos={[...CAMPOS_CASOS, 'tipo_intervencion']}
+                    />
+
+                    <section className="grid gap-3 sm:grid-cols-3">
+                        <EstadisticaKpi
+                            label="Intervenciones"
+                            value={props.kpis.intervenciones}
+                            detail="Registradas en el período"
+                            icon={HeartPulse}
+                            tone="green"
+                            delta={delta('intervenciones')}
+                            deltaLabel={deltaLabel}
                         />
-                        <div className="grid gap-4 pt-7 sm:grid-cols-2 xl:grid-cols-4">
-                            <EstadisticaKpi
-                                label="Intervenciones"
-                                value={props.kpis.intervenciones}
-                                detail="Con fecha registrada"
-                                icon={HeartPulse}
-                                tone="violet"
+                        <EstadisticaKpi
+                            label="Tipos utilizados"
+                            value={tiposUsados}
+                            detail="Con al menos una intervención"
+                            icon={Layers}
+                            tone="blue"
+                        />
+                        <EstadisticaKpi
+                            label="Profesionales activos"
+                            value={profesionalesActivos}
+                            detail="Con intervenciones en el período"
+                            icon={UsersRound}
+                            tone="neutral"
+                        />
+                    </section>
+
+                    <StatsPanel
+                        title="Evolución"
+                        description="Intervenciones por fecha"
+                    >
+                        <TrendChart
+                            intervals={props.intervalos}
+                            values={props.intervencionesPorPeriodo}
+                            label="Evolución de intervenciones"
+                            series={[
+                                {
+                                    label: 'Intervenciones',
+                                    values: props.intervencionesPorPeriodo,
+                                    color: CHART_COLORS.positivo,
+                                },
+                            ]}
+                        />
+                    </StatsPanel>
+
+                    <section className="grid gap-5 lg:grid-cols-2">
+                        <StatsPanel title="Por tipo">
+                            <BarsChart items={props.intervencionesPorTipo} />
+                        </StatsPanel>
+                        <StatsPanel title="Por profesional">
+                            <BarsChart
+                                items={props.intervencionesPorProfesional}
+                                color={CHART_COLORS.primario}
                             />
-                            <EstadisticaKpi
-                                label="Tipos utilizados"
-                                value={props.intervencionesPorTipo.length}
-                                detail="Catálogo en el período"
-                                icon={HeartPulse}
-                                tone="blue"
-                            />
-                            <EstadisticaKpi
-                                label="Profesionales"
-                                value={
-                                    props.intervencionesPorProfesional.length
-                                }
-                                detail="Con intervenciones en el período"
-                                icon={HeartPulse}
-                                tone="green"
-                            />
-                            <EstadisticaKpi
-                                label="Legajos con casos"
-                                value={props.kpis.totalLegajos}
-                                detail="Aperturas en el período"
-                                icon={HeartPulse}
-                                tone="orange"
-                            />
-                        </div>
-                        <div className="grid gap-5 pt-6 xl:grid-cols-[1.2fr_0.8fr]">
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Evolución de intervenciones
-                                </h2>
-                                <div className="mt-5">
-                                    <TrendChart
-                                        intervals={props.intervalos}
-                                        values={props.intervencionesPorPeriodo}
-                                        label="Evolución de intervenciones"
-                                    />
-                                </div>
-                            </article>
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Por tipo
-                                </h2>
-                                <div className="mt-5">
-                                    <DonutChart
-                                        items={props.intervencionesPorTipo}
-                                    />
-                                </div>
-                            </article>
-                        </div>
-                        <article className="mt-5 rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                            <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                Ranking de tipos
-                            </h2>
-                            <div className="mt-5">
-                                <BarsChart
-                                    items={props.intervencionesPorTipo}
-                                />
-                            </div>
-                        </article>
-                    </div>
-                </div>
+                        </StatsPanel>
+                    </section>
+                </StatsPage>
             </EstadisticasShell>
         </>
     );

@@ -13,6 +13,9 @@ Route::middleware(['auth', 'verified', 'rol:admin,operador,consulta,oficios,coor
         Route::get('/{conversacion}', 'show')->whereNumber('conversacion')->name('show');
         Route::post('/conversaciones', 'crearConversacion')->name('conversaciones.store');
         Route::post('/{conversacion}/mensajes', 'enviarMensaje')->whereNumber('conversacion')->name('mensajes.store');
+        Route::patch('/{conversacion}/mensajes/{mensaje}/entregado', 'marcarEntregado')
+            ->whereNumber(['conversacion', 'mensaje'])
+            ->name('mensajes.entregado');
         Route::get('/{conversacion}/mensajes/archivos/{mensajeArchivo}', 'abrirArchivo')
             ->whereNumber(['conversacion', 'mensajeArchivo'])
             ->name('archivos.abrir');

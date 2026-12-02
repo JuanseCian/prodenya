@@ -1,73 +1,95 @@
 import { router } from '@inertiajs/react';
-import {
-    ChevronDown,
-    Filter,
-    RotateCcw,
-    SlidersHorizontal,
-} from 'lucide-react';
+import { RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 
-import type { ChangeEventHandler, FormEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { EstadisticasData, Preset } from '@/components/estadisticas-types';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+
+export type FiltroCampo =
+    | 'estado'
+    | 'problematica'
+    | 'profesional'
+    | 'responsable'
+    | 'edad'
+    | 'genero'
+    | 'tipo_intervencion'
+    | 'tarea_estado'
+    | 'agenda_estado';
+
+/** Filtros que aplican a cada página del módulo. */
+export const CAMPOS_CASOS: FiltroCampo[] = [
+    'estado',
+    'problematica',
+    'profesional',
+    'edad',
+    'genero',
+];
+
+type Filtros = EstadisticasData['filtros'];
+type Valores = Record<FiltroCampo, string>;
 
 const inputClass =
-    'mt-1.5 h-10 w-full rounded-md border border-[#D5DCE4] bg-white px-3 text-sm font-medium text-[#243140] outline-none transition focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#7EAD8B]/30 dark:border-[#3B4552] dark:bg-[#2C333E] dark:text-[#EDF1F5]';
+    'h-9 w-full rounded-lg border border-input bg-card/80 px-2.5 text-sm text-foreground outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/30';
 
-function SelectField({
-    label,
-    name,
-    defaultValue,
-    value,
-    onChange,
-    children,
-}: {
-    label: string;
-    name: string;
-    defaultValue: string | number | null;
-    value?: string;
-    onChange?: ChangeEventHandler<HTMLSelectElement>;
-    children: ReactNode;
-}) {
+const presetLabels: Record<Preset, string> = {
+    hoy: 'Hoy',
+    mes_actual: 'Mes actual',
+    anio_actual: 'Año actual',
+    personalizado: 'Personalizado',
+};
+
+const estadosTarea = [
+    ['pendiente', 'Pendiente'],
+    ['en_progreso', 'En progreso'],
+    ['completada', 'Completada'],
+    ['cancelada', 'Cancelada'],
+];
+
+const estadosAgenda = [
+    ['programado', 'Programado'],
+    ['realizado', 'Realizado'],
+    ['cancelado', 'Cancelado'],
+];
+
+const estadosLegajo = [
+    ['Abierto', 'Abierto'],
+    ['Cerrado', 'Cerrado'],
+    ['Archivado', 'Archivado'],
+];
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <label className="text-xs font-bold tracking-wide text-[#697586] uppercase dark:text-[#ADB7C3]">
+        <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
             {label}
-            <select
-                name={name}
-                {...(value !== undefined
-                    ? { value, onChange }
-                    : { defaultValue: defaultValue ?? '' })}
-                className={inputClass}
-            >
-                {children}
-            </select>
+            {children}
         </label>
     );
 }
 
-function DateField({
-    label,
-    name,
-    value,
-    onChange,
-}: {
-    label: string;
-    name: string;
-    value: string;
-    onChange: () => void;
-}) {
-    return (
-        <label className="text-xs font-bold tracking-wide text-[#697586] uppercase dark:text-[#ADB7C3]">
-            {label}
-            <input
-                type="date"
-                name={name}
-                defaultValue={value}
-                onChange={onChange}
-                className={inputClass}
-            />
-        </label>
-    );
+function valoresIniciales(filtros: Filtros): Valores {
+    const texto = (value: string | number | null): string =>
+        value === null ? '' : String(value);
+
+    return {
+        estado: texto(filtros.estado),
+        problematica: texto(filtros.problematica),
+        profesional: texto(filtros.profesional),
+        responsable: texto(filtros.responsable),
+        edad: texto(filtros.edad),
+        genero: texto(filtros.genero),
+        tipo_intervencion: texto(filtros.tipo_intervencion),
+        tarea_estado: texto(filtros.tarea_estado),
+        agenda_estado: texto(filtros.agenda_estado),
+    };
 }
 
 export default function EstadisticasFiltros({
@@ -75,330 +97,309 @@ export default function EstadisticasFiltros({
     rango,
     problematicas,
     catalogos,
+    campos = [],
 }: Pick<
     EstadisticasData,
     'filtros' | 'rango' | 'problematicas' | 'catalogos'
->) {
+> & { campos?: FiltroCampo[] }) {
     const [preset, setPreset] = useState<Preset>(filtros.preset);
-    const [advancedOpen, setAdvancedOpen] = useState(
-        Boolean(
-            filtros.estado ||
-            filtros.problematica ||
-            filtros.profesional ||
-            filtros.responsable ||
-            filtros.edad ||
-            filtros.genero ||
-            filtros.tipo_intervencion ||
-            filtros.tarea_estado ||
-            filtros.agenda_estado,
-        ),
+    const [desde, setDesde] = useState(filtros.desde ?? rango.desde);
+    const [hasta, setHasta] = useState(filtros.hasta ?? rango.hasta);
+    const [comparar, setComparar] = useState(filtros.comparar);
+    const [valores, setValores] = useState<Valores>(() =>
+        valoresIniciales(filtros),
     );
+    const [sheetOpen, setSheetOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
-    const submitFilters = (event: FormEvent<HTMLFormElement>): void => {
-        event.preventDefault();
+    const opciones: Record<FiltroCampo, { label: string; items: string[][] }> =
+        {
+            estado: { label: 'Estado de legajo', items: estadosLegajo },
+            problematica: {
+                label: 'Problemática',
+                items: problematicas.map((item) => [
+                    String(item.id),
+                    item.nombre,
+                ]),
+            },
+            profesional: {
+                label: 'Profesional',
+                items: catalogos.profesionales.map((item) => [
+                    String(item.id),
+                    item.name,
+                ]),
+            },
+            responsable: {
+                label: 'Responsable',
+                items: catalogos.responsables.map((item) => [
+                    String(item.id),
+                    item.name,
+                ]),
+            },
+            edad: {
+                label: 'Edad',
+                items: catalogos.edades.map((item) => [item.value, item.label]),
+            },
+            genero: {
+                label: 'Género',
+                items: catalogos.generos.map((item) => [
+                    item.value,
+                    item.label,
+                ]),
+            },
+            tipo_intervencion: {
+                label: 'Tipo de intervención',
+                items: catalogos.tiposIntervencion.map((item) => [
+                    String(item.id),
+                    item.nombre,
+                ]),
+            },
+            tarea_estado: { label: 'Estado de tarea', items: estadosTarea },
+            agenda_estado: { label: 'Estado de agenda', items: estadosAgenda },
+        };
 
-        const query: Record<string, string> = {};
-        const formData = new FormData(event.currentTarget);
+    const aplicados = valoresIniciales(filtros);
+    const activos = campos.filter((campo) => aplicados[campo] !== '');
 
-        formData.forEach((value, key) => {
-            if (typeof value === 'string' && value !== '') {
-                query[key] = value;
+    const visitar = (overrides: Partial<Valores> = {}): void => {
+        const query: Record<string, string> = { preset, comparar };
+
+        if (preset === 'personalizado') {
+            query.desde = desde;
+            query.hasta = hasta;
+        }
+
+        const siguientes = { ...valores, ...overrides };
+
+        campos.forEach((campo) => {
+            if (siguientes[campo] !== '') {
+                query[campo] = siguientes[campo];
             }
         });
 
+        if (comparar === 'ninguno') {
+            delete query.comparar;
+        }
+
         router.get(window.location.pathname, query, {
             preserveScroll: true,
+            preserveState: true,
             replace: true,
             onStart: () => setSubmitting(true),
             onFinish: () => setSubmitting(false),
+            onSuccess: () => setSheetOpen(false),
         });
     };
 
-    const activeFilters = [
-        filtros.comparar !== 'ninguno',
-        filtros.estado,
-        filtros.problematica,
-        filtros.profesional,
-        filtros.responsable,
-        filtros.edad,
-        filtros.genero,
-        filtros.tipo_intervencion,
-        filtros.tarea_estado,
-        filtros.agenda_estado,
-    ].filter(Boolean).length;
+    const quitar = (campo: FiltroCampo): void => {
+        setValores((actual) => ({ ...actual, [campo]: '' }));
+        visitar({ [campo]: '' });
+    };
 
-    const dateValue = (value: string | null, fallback: string) =>
-        value ?? fallback;
+    const etiquetaValor = (campo: FiltroCampo): string =>
+        opciones[campo].items.find(
+            ([value]) => value === aplicados[campo],
+        )?.[1] ?? aplicados[campo];
 
     return (
-        <form
-            onSubmit={submitFilters}
-            className="stats-glass-filter overflow-hidden rounded-md border border-[#DCE3E6] bg-white shadow-[0_8px_24px_rgba(23,50,71,0.04)] dark:border-[#34424B] dark:bg-[#1D2A31]"
-        >
-            <div className="border-b border-[#E8EEEA] px-4 py-4 sm:px-5 dark:border-[#34424B]">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                        <span className="grid size-8 place-items-center rounded-md bg-[#E8F0F3] text-[#2C4A5E] dark:bg-[#29404D] dark:text-[#B9D5E1]">
-                            <Filter size={16} />
-                        </span>
-                        <div>
-                            <h2 className="text-sm font-bold text-[#243140] dark:text-[#EDF1F5]">
-                                Filtros de análisis
-                            </h2>
-                            <p className="mt-0.5 text-xs text-[#697586] dark:text-[#ADB7C3]">
-                                Elegí el período y refiná los resultados.
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        {activeFilters > 0 && (
-                            <span className="rounded-full bg-[#E8F0F3] px-2.5 py-1 text-[length:calc(11px_+_2px)] font-bold text-[#2C4A5E] dark:bg-[#29404D] dark:text-[#B9D5E1]">
-                                {activeFilters} filtro
-                                {activeFilters === 1 ? '' : 's'} activo
-                                {activeFilters === 1 ? '' : 's'}
-                            </span>
-                        )}
-                        <a
-                            href={window.location.pathname}
-                            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#697586] transition hover:bg-[#F5F6F8] hover:text-[#2C4A5E] dark:hover:bg-[#2C333E] dark:hover:text-[#B9D5E1]"
-                        >
-                            <RotateCcw size={14} /> Limpiar
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-            <div className="px-4 py-4 sm:px-5">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1.1fr_auto] lg:items-end">
-                    <SelectField
-                        label="Período de análisis"
-                        name="preset"
-                        defaultValue={null}
+        <div className="stats-glass px-3 py-3 sm:px-4">
+            <form
+                className="flex flex-wrap items-end gap-2.5"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    visitar();
+                }}
+            >
+                <Field label="Período">
+                    <select
                         value={preset}
                         onChange={(event) =>
                             setPreset(event.target.value as Preset)
                         }
+                        className={`${inputClass} sm:w-40`}
                     >
-                        <option value="hoy">Día actual</option>
-                        <option value="mes_actual">Mes actual</option>
-                        <option value="anio_actual">Año actual</option>
-                        <option value="personalizado">
-                            Rango personalizado
-                        </option>
-                    </SelectField>
-                    <DateField
-                        label="Desde"
-                        name="desde"
-                        value={dateValue(filtros.desde, rango.desde)}
-                        onChange={() => setPreset('personalizado')}
-                    />
-                    <DateField
-                        label="Hasta"
-                        name="hasta"
-                        value={dateValue(filtros.hasta, rango.hasta)}
-                        onChange={() => setPreset('personalizado')}
-                    />
-                    <SelectField
-                        label="Comparar con"
-                        name="comparar"
-                        defaultValue={filtros.comparar}
+                        {Object.entries(presetLabels).map(([value, label]) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+                {preset === 'personalizado' && (
+                    <>
+                        <Field label="Desde">
+                            <input
+                                type="date"
+                                value={desde}
+                                max={hasta}
+                                onChange={(event) =>
+                                    setDesde(event.target.value)
+                                }
+                                className={`${inputClass} sm:w-40`}
+                            />
+                        </Field>
+                        <Field label="Hasta">
+                            <input
+                                type="date"
+                                value={hasta}
+                                min={desde}
+                                onChange={(event) =>
+                                    setHasta(event.target.value)
+                                }
+                                className={`${inputClass} sm:w-40`}
+                            />
+                        </Field>
+                    </>
+                )}
+                <Field label="Comparar con">
+                    <select
+                        value={comparar}
+                        onChange={(event) =>
+                            setComparar(
+                                event.target.value as Filtros['comparar'],
+                            )
+                        }
+                        className={`${inputClass} sm:w-44`}
                     >
                         <option value="ninguno">Sin comparación</option>
                         <option value="anterior">Período anterior</option>
                         <option value="anio_anterior">Año anterior</option>
-                    </SelectField>
+                    </select>
+                </Field>
+                <div className="ml-auto flex items-center gap-2">
+                    {campos.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => setSheetOpen(true)}
+                            className="inline-flex h-9 items-center gap-2 rounded-lg border border-input bg-card/80 px-3 text-sm font-medium text-foreground transition hover:bg-secondary"
+                        >
+                            <SlidersHorizontal size={15} aria-hidden="true" />
+                            Filtros
+                            {activos.length > 0 && (
+                                <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[0.7rem] font-semibold text-primary-foreground">
+                                    {activos.length}
+                                </span>
+                            )}
+                        </button>
+                    )}
                     <button
                         type="submit"
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#2C4A5E] px-5 text-sm font-semibold text-white transition hover:bg-[#173247] focus:ring-2 focus:ring-[#7EAD8B]/40 focus:outline-none disabled:cursor-wait disabled:opacity-70"
                         disabled={submitting}
+                        className="inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-strong disabled:cursor-wait disabled:opacity-70 dark:bg-primary dark:text-primary-foreground"
                     >
-                        <Filter size={16} />{' '}
                         {submitting ? 'Actualizando…' : 'Aplicar'}
                     </button>
                 </div>
+            </form>
 
-                <div className="mt-4 border-t border-[#EDF0F3] pt-3 dark:border-[#3B4552]">
+            {activos.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-3">
+                    {activos.map((campo) => (
+                        <span
+                            key={campo}
+                            className="inline-flex items-center gap-1 rounded-full bg-secondary py-0.5 pr-1 pl-2.5 text-xs text-secondary-foreground"
+                        >
+                            <span className="text-muted-foreground">
+                                {opciones[campo].label}:
+                            </span>
+                            <strong className="font-medium">
+                                {etiquetaValor(campo)}
+                            </strong>
+                            <button
+                                type="button"
+                                onClick={() => quitar(campo)}
+                                className="grid size-5 place-items-center rounded-full hover:bg-card"
+                                aria-label={`Quitar filtro ${opciones[campo].label}`}
+                            >
+                                <X size={12} />
+                            </button>
+                        </span>
+                    ))}
                     <button
                         type="button"
-                        onClick={() => setAdvancedOpen((open) => !open)}
-                        className="inline-flex items-center gap-2 rounded-md py-1 text-sm font-semibold text-[#2C4A5E] transition hover:text-[#173247] focus:ring-2 focus:ring-[#7EAD8B]/40 focus:outline-none dark:text-[#B9D5E1]"
-                        aria-expanded={advancedOpen}
+                        onClick={() => {
+                            const vacios = Object.fromEntries(
+                                campos.map((campo) => [campo, '']),
+                            ) as Partial<Valores>;
+                            setValores((actual) => ({ ...actual, ...vacios }));
+                            visitar(vacios);
+                        }}
+                        className="inline-flex items-center gap-1 px-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
                     >
-                        <SlidersHorizontal size={16} />
-                        Más filtros
-                        <ChevronDown
-                            size={16}
-                            className={`transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
-                        />
+                        <RotateCcw size={12} aria-hidden="true" /> Limpiar
                     </button>
+                </div>
+            )}
 
-                    {advancedOpen && (
-                        <div className="mt-4 grid gap-5 border-t border-[#EDF0F3] pt-4 dark:border-[#3B4552]">
-                            <fieldset>
-                                <legend className="mb-3 text-xs font-bold tracking-[0.12em] text-[#697586] uppercase dark:text-[#ADB7C3]">
-                                    Casos y personas
-                                </legend>
-                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                                    <SelectField
-                                        label="Estado de legajo"
-                                        name="estado"
-                                        defaultValue={filtros.estado}
+            {campos.length > 0 && (
+                <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+                    <SheetContent className="flex flex-col gap-0 sm:max-w-sm">
+                        <SheetHeader className="border-b border-border">
+                            <SheetTitle>Filtros</SheetTitle>
+                            <SheetDescription>
+                                Refiná los datos de esta sección.
+                            </SheetDescription>
+                        </SheetHeader>
+                        <div className="grid flex-1 content-start gap-4 overflow-y-auto p-4">
+                            {campos.map((campo) => (
+                                <Field
+                                    key={campo}
+                                    label={opciones[campo].label}
+                                >
+                                    <select
+                                        value={valores[campo]}
+                                        onChange={(event) =>
+                                            setValores((actual) => ({
+                                                ...actual,
+                                                [campo]: event.target.value,
+                                            }))
+                                        }
+                                        className={inputClass}
                                     >
                                         <option value="">Todos</option>
-                                        <option value="Abierto">Abierto</option>
-                                        <option value="Cerrado">Cerrado</option>
-                                        <option value="Archivado">
-                                            Archivado
-                                        </option>
-                                    </SelectField>
-                                    <SelectField
-                                        label="Problemática"
-                                        name="problematica"
-                                        defaultValue={filtros.problematica}
-                                    >
-                                        <option value="">Todas</option>
-                                        {problematicas.map((item) => (
-                                            <option
-                                                key={item.id}
-                                                value={item.id}
-                                            >
-                                                {item.nombre}
-                                            </option>
-                                        ))}
-                                    </SelectField>
-                                    <SelectField
-                                        label="Profesional"
-                                        name="profesional"
-                                        defaultValue={filtros.profesional}
-                                    >
-                                        <option value="">Todos</option>
-                                        {catalogos.profesionales.map((item) => (
-                                            <option
-                                                key={item.id}
-                                                value={item.id}
-                                            >
-                                                {item.name}
-                                                {item.profesion
-                                                    ? ` · ${item.profesion}`
-                                                    : ''}
-                                            </option>
-                                        ))}
-                                    </SelectField>
-                                    <SelectField
-                                        label="Edad"
-                                        name="edad"
-                                        defaultValue={filtros.edad}
-                                    >
-                                        <option value="">Todas</option>
-                                        {catalogos.edades.map((item) => (
-                                            <option
-                                                key={item.value}
-                                                value={item.value}
-                                            >
-                                                {item.label}
-                                            </option>
-                                        ))}
-                                    </SelectField>
-                                    <SelectField
-                                        label="Género"
-                                        name="genero"
-                                        defaultValue={filtros.genero}
-                                    >
-                                        <option value="">Todos</option>
-                                        {catalogos.generos.map((item) => (
-                                            <option
-                                                key={item.value}
-                                                value={item.value}
-                                            >
-                                                {item.label}
-                                            </option>
-                                        ))}
-                                    </SelectField>
-                                    <SelectField
-                                        label="Responsable"
-                                        name="responsable"
-                                        defaultValue={filtros.responsable}
-                                    >
-                                        <option value="">Todos</option>
-                                        {catalogos.responsables.map((item) => (
-                                            <option
-                                                key={item.id}
-                                                value={item.id}
-                                            >
-                                                {item.name}
-                                                {item.profesion
-                                                    ? ` · ${item.profesion}`
-                                                    : ''}
-                                            </option>
-                                        ))}
-                                    </SelectField>
-                                </div>
-                            </fieldset>
-
-                            <fieldset className="border-t border-[#EDF0F3] pt-4 dark:border-[#3B4552]">
-                                <legend className="mb-3 text-xs font-bold tracking-[0.12em] text-[#697586] uppercase dark:text-[#ADB7C3]">
-                                    Operación
-                                </legend>
-                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                    <SelectField
-                                        label="Tipo de intervención"
-                                        name="tipo_intervencion"
-                                        defaultValue={filtros.tipo_intervencion}
-                                    >
-                                        <option value="">Todos</option>
-                                        {catalogos.tiposIntervencion.map(
-                                            (item) => (
+                                        {opciones[campo].items.map(
+                                            ([value, label]) => (
                                                 <option
-                                                    key={item.id}
-                                                    value={item.id}
+                                                    key={value}
+                                                    value={value}
                                                 >
-                                                    {item.nombre}
+                                                    {label}
                                                 </option>
                                             ),
                                         )}
-                                    </SelectField>
-                                    <SelectField
-                                        label="Estado de tarea"
-                                        name="tarea_estado"
-                                        defaultValue={filtros.tarea_estado}
-                                    >
-                                        <option value="">Todos</option>
-                                        <option value="pendiente">
-                                            Pendiente
-                                        </option>
-                                        <option value="en_progreso">
-                                            En progreso
-                                        </option>
-                                        <option value="completada">
-                                            Completada
-                                        </option>
-                                        <option value="cancelada">
-                                            Cancelada
-                                        </option>
-                                    </SelectField>
-                                    <SelectField
-                                        label="Estado de agenda"
-                                        name="agenda_estado"
-                                        defaultValue={filtros.agenda_estado}
-                                    >
-                                        <option value="">Todos</option>
-                                        <option value="programado">
-                                            Programado
-                                        </option>
-                                        <option value="realizado">
-                                            Realizado
-                                        </option>
-                                        <option value="cancelado">
-                                            Cancelado
-                                        </option>
-                                    </SelectField>
-                                </div>
-                            </fieldset>
+                                    </select>
+                                </Field>
+                            ))}
                         </div>
-                    )}
-                </div>
-            </div>
-        </form>
+                        <SheetFooter className="flex-row gap-2 border-t border-border">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setValores((actual) => ({
+                                        ...actual,
+                                        ...Object.fromEntries(
+                                            campos.map((campo) => [campo, '']),
+                                        ),
+                                    }))
+                                }
+                                className="h-9 flex-1 rounded-lg border border-input text-sm font-medium text-foreground hover:bg-secondary"
+                            >
+                                Restablecer
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => visitar()}
+                                className="h-9 flex-1 rounded-lg bg-brand text-sm font-semibold text-white hover:bg-brand-strong disabled:opacity-70 dark:bg-primary dark:text-primary-foreground"
+                            >
+                                {submitting
+                                    ? 'Actualizando…'
+                                    : 'Aplicar filtros'}
+                            </button>
+                        </SheetFooter>
+                    </SheetContent>
+                </Sheet>
+            )}
+        </div>
     );
 }

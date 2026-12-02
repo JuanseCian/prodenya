@@ -88,6 +88,79 @@ test('a professional can accept a legajo derivation and become responsible', fun
     Notification::assertSentTo($coordinador, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_aceptada');
 });
 
+test('the principal professional can initiate a legajo derivation', function () {
+    Notification::fake();
+
+    $coordinador = User::factory()->create(['rol_id' => 4]);
+    $actual = User::factory()->create(['rol_id' => 5]);
+    $destinatario = User::factory()->create(['rol_id' => 5]);
+    $legajo = crearLegajoParaDerivacion($coordinador);
+    $legajo->update(['profesional_id' => $actual->id]);
+
+    $this->actingAs($actual)
+        ->post(route('legajos.derivaciones.store', $legajo), [
+            'destinatario_id' => $destinatario->id,
+            'modo' => 'reemplazo',
+            'motivo' => 'Seguimiento especializado',
+        ])
+        ->assertRedirect();
+
+    expect(DerivacionCaso::count())->toBe(1);
+});
+
+test('an administrator can initiate a derivation without an assigned professional', function () {
+    Notification::fake();
+
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $destinatario = User::factory()->create(['rol_id' => 5]);
+    $legajo = crearLegajoParaDerivacion($admin);
+
+    $this->actingAs($admin)
+        ->post(route('legajos.derivaciones.store', $legajo), [
+            'destinatario_id' => $destinatario->id,
+            'modo' => 'reemplazo',
+            'motivo' => 'Seguimiento especializado',
+        ])
+        ->assertRedirect();
+
+    expect(DerivacionCaso::count())->toBe(1);
+});
+
+test('an unrelated professional cannot initiate a legajo derivation', function () {
+    $coordinador = User::factory()->create(['rol_id' => 4]);
+    $actual = User::factory()->create(['rol_id' => 5]);
+    $otroProfesional = User::factory()->create(['rol_id' => 5]);
+    $legajo = crearLegajoParaDerivacion($coordinador);
+    $legajo->update(['profesional_id' => $actual->id]);
+
+    $this->actingAs($otroProfesional)
+        ->post(route('legajos.derivaciones.store', $legajo), [
+            'destinatario_id' => $actual->id,
+            'modo' => 'reemplazo',
+            'motivo' => 'Seguimiento especializado',
+        ])
+        ->assertForbidden();
+
+    expect(DerivacionCaso::count())->toBe(0);
+});
+
+test('a professional without an assigned legajo cannot initiate a derivation', function () {
+    $coordinador = User::factory()->create(['rol_id' => 4]);
+    $profesional = User::factory()->create(['rol_id' => 5]);
+    $destinatario = User::factory()->create(['rol_id' => 5]);
+    $legajo = crearLegajoParaDerivacion($coordinador);
+
+    $this->actingAs($profesional)
+        ->post(route('legajos.derivaciones.store', $legajo), [
+            'destinatario_id' => $destinatario->id,
+            'modo' => 'reemplazo',
+            'motivo' => 'Seguimiento especializado',
+        ])
+        ->assertForbidden();
+
+    expect(DerivacionCaso::count())->toBe(0);
+});
+
 test('a legajo update cannot assign a responsible directly', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
     $profesional = User::factory()->create(['rol_id' => 5]);
@@ -312,7 +385,14 @@ test('legajo detail exposes individual statistics and derivations', function () 
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('legajos/show')
-            ->has('derivaciones', 1));
+            ->has('derivaciones', 1)
+            ->where('puedeIniciarDerivaciones', true));
+
+    $this->actingAs($profesional)
+        ->get(route('legajos.show', $legajo))
+        ->assertInertia(fn ($page) => $page
+            ->component('legajos/show')
+            ->where('puedeIniciarDerivaciones', false));
 
     $this->actingAs($coordinador)
         ->get(route('legajos.estadisticas', $legajo))
