@@ -7,9 +7,17 @@ use App\Models\DerivacionCaso;
 use App\Models\Legajo;
 use App\Models\User;
 use App\Notifications\DerivacionCasoNotification;
+use App\Notifications\DerivacionVencimientoNotification;
 
 class DerivacionNotificationService
 {
+    /**
+     * Días antes del vencimiento (y el día mismo, con 0) en los que se avisa.
+     *
+     * @var array<int, int>
+     */
+    public const UMBRALES_DIAS = [3, 1, 0];
+
     public function notificar(
         DerivacionCaso $derivacion,
         Legajo $legajo,
@@ -80,5 +88,55 @@ class DerivacionNotificationService
                 legajoId: $derivacion->legajo_id,
                 derivacionId: $derivacion->id,
             )));
+    }
+
+    public function avisarVencimientosProximos(): int
+    {
+        $avisadas = 0;
+
+        foreach (self::UMBRALES_DIAS as $diasRestantes) {
+            $derivaciones = DerivacionCaso::query()
+                ->where('estado', DerivacionCaso::ESTADO_PENDIENTE)
+                ->whereNotNull('fecha_limite')
+                ->whereDate('fecha_limite', today()->addDays($diasRestantes))
+                ->with(['legajo', 'solicitante', 'destinatario'])
+                ->get();
+
+            foreach ($derivaciones as $derivacion) {
+                if ($this->avisarDerivacion($derivacion, $diasRestantes)) {
+                    $avisadas++;
+                }
+            }
+        }
+
+        return $avisadas;
+    }
+
+    private function avisarDerivacion(DerivacionCaso $derivacion, int $diasRestantes): bool
+    {
+        $legajo = $derivacion->legajo;
+
+        $destinatarios = collect([$derivacion->destinatario, $derivacion->solicitante])
+            ->filter()
+            ->unique('id');
+
+        if ($destinatarios->isEmpty()) {
+            return false;
+        }
+
+        $mensaje = $diasRestantes > 0
+            ? "La derivación del legajo {$legajo->numero_legajo} vence en {$diasRestantes} ".($diasRestantes === 1 ? 'día' : 'días').'.'
+            : "La derivación del legajo {$legajo->numero_legajo} vence hoy.";
+
+        $destinatarios->each(fn (User $usuario) => $usuario->notify(new DerivacionVencimientoNotification(
+            titulo: $diasRestantes > 0 ? 'Derivación por vencer' : 'Derivación vence hoy',
+            mensaje: $mensaje,
+            url: route('legajos.show', $legajo),
+            legajoId: $legajo->id,
+            derivacionId: $derivacion->id,
+            diasRestantes: $diasRestantes,
+        )));
+
+        return true;
     }
 }
