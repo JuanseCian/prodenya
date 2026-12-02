@@ -1,5 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
+    CalendarDays,
+    CalendarRange,
     ChevronRight,
     ClipboardCheck,
     Download,
@@ -71,7 +73,7 @@ const modulos: Array<{
         key: 'agenda',
         label: 'Agenda',
         href: estadisticas.agenda.url(),
-        icon: LayoutDashboard,
+        icon: CalendarDays,
     },
     {
         key: 'ranking',
@@ -84,14 +86,18 @@ const modulos: Array<{
 export default function EstadisticasShell({
     active,
     title,
+    periodo,
     modulosDisponibles,
     children,
 }: {
     active: EstadisticasModulo;
     title: string;
+    periodo?: string;
     modulosDisponibles?: EstadisticasModulo[];
     children: ReactNode;
 }) {
+    const { url } = usePage();
+    const queryString = url.includes('?') ? url.slice(url.indexOf('?')) : '';
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const { resolvedAppearance, updateAppearance } = useAppearance();
@@ -234,16 +240,25 @@ export default function EstadisticasShell({
                             >
                                 <Menu size={19} />
                             </button>
-                            <div className="min-w-0">
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                                 <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                                     {title}
                                 </h1>
+                                {periodo && (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                                        <CalendarRange
+                                            size={13}
+                                            aria-hidden="true"
+                                        />
+                                        {periodo}
+                                    </span>
+                                )}
                             </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                             <a
-                                href={`/estadisticas/exportar${window.location.search}`}
-                                className="hidden size-10 place-items-center rounded-md border border-[#DCE3E6] bg-white text-[#2C4A5E] transition hover:border-[#7EAD8B] hover:bg-[#F2F8F3] sm:grid dark:border-[#29404D] dark:bg-[#1D303B] dark:text-[#B9D5E1]"
+                                href={`/estadisticas/exportar${queryString}`}
+                                className="hidden size-10 place-items-center rounded-md border border-border bg-card text-foreground transition hover:border-primary/50 hover:bg-secondary sm:grid"
                                 aria-label="Exportar estadísticas en CSV"
                                 title="Exportar CSV"
                             >
@@ -252,7 +267,7 @@ export default function EstadisticasShell({
                             <button
                                 type="button"
                                 onClick={() => window.print()}
-                                className="hidden h-10 items-center justify-center rounded-md border border-[#DCE3E6] bg-white px-3 text-xs font-bold text-[#2C4A5E] transition hover:border-[#7EAD8B] hover:bg-[#F2F8F3] sm:flex dark:border-[#29404D] dark:bg-[#1D303B] dark:text-[#B9D5E1]"
+                                className="hidden h-10 items-center justify-center rounded-md border border-border bg-card px-3 text-xs font-bold text-foreground transition hover:border-primary/50 hover:bg-secondary sm:flex"
                                 aria-label="Imprimir estadísticas"
                                 title="Vista imprimible / PDF"
                             >
@@ -263,7 +278,7 @@ export default function EstadisticasShell({
                                 onClick={() =>
                                     updateAppearance(isDark ? 'light' : 'dark')
                                 }
-                                className="grid size-10 place-items-center rounded-md border border-[#DCE3E6] bg-white text-[#2C4A5E] transition hover:border-[#7EAD8B] dark:border-[#29404D] dark:bg-[#1D303B] dark:text-[#B9D5E1]"
+                                className="grid size-10 place-items-center rounded-md border border-border bg-card text-foreground transition hover:border-primary/50 hover:bg-secondary"
                                 aria-label={
                                     isDark
                                         ? 'Activar modo claro'

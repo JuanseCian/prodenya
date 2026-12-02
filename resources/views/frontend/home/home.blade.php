@@ -235,7 +235,9 @@
     <style>
         .home-page { animation: home-page-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both; background: #f4f7fb; color: #173247; min-height: calc(100vh - 164px); }
         .home-container { margin: 0 auto; max-width: 1180px; padding-left: 24px; padding-right: 24px; }
-        .home-toast-region { display: grid; gap: 10px; position: fixed; right: 22px; top: 22px; width: min(calc(100vw - 32px), 390px); z-index: 80; }
+        /* Misma ubicación que los avisos (Sonner) del resto de la aplicación: abajo a la derecha. */
+        .home-toast-region { bottom: 24px; display: flex; flex-direction: column; gap: 10px; position: fixed; right: 24px; width: min(calc(100vw - 32px), 390px); z-index: 80; }
+        @media (max-width: 600px) { .home-toast-region { bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px; right: 16px; width: auto; } }
         .home-status-alert { align-items: center; background: #e8f7ef; border: 1px solid #bde3cb; border-radius: 14px; box-shadow: 0 16px 34px rgba(35, 113, 72, 0.14); color: #267148; display: flex; font-size: calc(0.85rem + 2px); font-weight: 700; gap: 9px; margin: 0; padding: 13px 14px; }
         .home-toast { animation: home-toast-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         .home-toast.is-leaving { animation: home-toast-leave 180ms ease both; }
@@ -340,8 +342,8 @@
         .home-control-empty { color: #5b707a; font-size: calc(0.78rem + 2px); padding: 18px 0 8px; }
         @keyframes home-page-enter { from { opacity: 0; } to { opacity: 1; } }
         @keyframes home-section-enter { from { opacity: 0; transform: translateY(13px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes home-toast-enter { from { opacity: 0; transform: translate3d(18px, -8px, 0) scale(0.96); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-        @keyframes home-toast-leave { from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } to { opacity: 0; transform: translate3d(18px, -6px, 0) scale(0.97); } }
+        @keyframes home-toast-enter { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        @keyframes home-toast-leave { from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); } }
         @keyframes home-skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
         @keyframes home-panel-spin { to { transform: rotate(360deg); } }
 

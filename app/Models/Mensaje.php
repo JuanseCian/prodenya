@@ -19,6 +19,13 @@ class Mensaje extends Model
         'cuerpo',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'entregado_en' => 'datetime',
+        ];
+    }
+
     public function conversacion(): BelongsTo
     {
         return $this->belongsTo(Conversacion::class, 'conversacion_id');

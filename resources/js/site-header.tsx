@@ -1,7 +1,42 @@
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
+import { toast } from 'sonner';
 import PasskeyOnboardingModal from '@/components/passkey-onboarding-modal';
 import { Toaster } from '@/components/ui/sonner';
+import {
+    REALTIME_NOTIFICATION_EVENT,
+    isMensajeEntregado,
+    isMensajePrivado,
+    startRealtimeNotifications,
+} from '@/lib/realtime';
+import type { RealtimeNotification } from '@/lib/realtime';
+
+document.addEventListener(REALTIME_NOTIFICATION_EVENT, (event) => {
+    const notification = (event as CustomEvent<RealtimeNotification>).detail;
+
+    if (isMensajeEntregado(notification)) {
+        return;
+    }
+
+    const url = notification.url ?? null;
+    const isViewingTarget =
+        url !== null &&
+        new URL(url, window.location.origin).pathname ===
+            window.location.pathname;
+
+    if (isMensajePrivado(notification) && isViewingTarget) {
+        return;
+    }
+
+    toast(notification.titulo ?? 'Nueva notificación', {
+        description: notification.mensaje,
+        action: url
+            ? { label: 'Ver', onClick: () => window.location.assign(url) }
+            : undefined,
+    });
+});
+
+startRealtimeNotifications();
 
 type ReactMount = HTMLElement & {
     __prodenyaRoot?: Root;

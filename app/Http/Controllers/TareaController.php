@@ -46,7 +46,7 @@ class TareaController extends Controller
                 'prioridad' => $tarea->prioridad,
                 'estado' => $tarea->estado,
                 'fecha_limite' => $tarea->fecha_limite?->toDateString(),
-                'asignado' => $tarea->asignado ? ['id' => $tarea->asignado->id, 'name' => $tarea->asignado->name] : null,
+                'asignado' => $tarea->asignado ? ['id' => $tarea->asignado->id, 'name' => $tarea->asignado->name, 'avatar' => $tarea->asignado->avatar] : null,
                 'legajo' => $tarea->legajo ? ['id' => $tarea->legajo->id, 'numero_legajo' => $tarea->legajo->numero_legajo] : null,
             ])
             ->values();

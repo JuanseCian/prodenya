@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @auth
+        <meta name="prodenya-user-id" content="{{ auth()->id() }}">
+    @endauth
 
     <script>
         (function() {
@@ -1223,6 +1226,21 @@
                 paintBadges('[data-unread-total]', counts.messages + counts.avisos);
             };
             document.addEventListener('prodenya:avisos-changed', (event) => refreshUnread(undefined, event.detail));
+            document.addEventListener('prodenya:mensajes-changed', (event) => refreshUnread(event.detail, undefined));
+
+            /* Mensajes recibidos en tiempo real: la página de Comunicación actualiza su propio contador. */
+            const unreadMessagesUrl = @json(Route::has('comunicacion.no-leidos') ? route('comunicacion.no-leidos') : null);
+            document.addEventListener('prodenya:realtime-notification', async (event) => {
+                if (event.detail?.evento !== 'mensaje_privado' || !unreadMessagesUrl) return;
+                if (window.location.pathname.startsWith('/comunicacion')) return;
+                try {
+                    const response = await fetch(unreadMessagesUrl, {
+                        credentials: 'same-origin',
+                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (response.ok) refreshUnread(Number((await response.json()).no_leidos ?? 0), undefined);
+                } catch (e) {}
+            });
 
             document.addEventListener('prodenya:navigated', (event) => {
                 const detail = event.detail ?? {};
@@ -1315,6 +1333,19 @@
                 try { await request(panel.dataset.leerTodasUrl, 'PATCH'); } catch (e) {}
                 loaded = false;
                 load();
+            });
+            /* Avisos recibidos en tiempo real: refresca la lista si está abierta o, si no, solo el contador. */
+            document.addEventListener('prodenya:realtime-notification', async (event) => {
+                if (event.detail?.evento === 'mensaje_privado') return;
+                loaded = false;
+                if (!panel.hidden) {
+                    load();
+                    return;
+                }
+                try {
+                    const response = await request(panel.dataset.endpoint);
+                    if (response.ok) announce(Number((await response.json()).notificacionesNoLeidas ?? 0));
+                } catch (e) {}
             });
             document.addEventListener('prodenya:navigated', () => {
                 loaded = false;

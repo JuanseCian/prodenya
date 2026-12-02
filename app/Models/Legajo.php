@@ -50,6 +50,8 @@ class Legajo extends Model
         'profesional_id',
         'fecha_apertura',
         'fecha_cierre',
+        'motivo_cierre',
+        'cerrado_por',
         'estado',
         'observaciones',
         'creado_por',
@@ -111,6 +113,11 @@ class Legajo extends Model
     public function profesional(): BelongsTo
     {
         return $this->belongsTo(User::class, 'profesional_id');
+    }
+
+    public function cerradoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cerrado_por');
     }
 
     public function documentos(): HasMany

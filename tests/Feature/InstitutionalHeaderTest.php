@@ -102,3 +102,21 @@ test('statistics pages keep their own layout without the institutional header an
         ->assertOk()
         ->assertSee('class="site-shell"', false);
 });
+
+test('the institutional footer shows the agency and only shows the phone once it is configured', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('Servicio Local de Promoción y Protección de Derechos')
+        ->assertSee('https://www.sannicolas.gob.ar', false)
+        ->assertDontSee('bi-telephone', false);
+
+    config(['institucion.telefono' => '(0336) 442-0000']);
+
+    $this->actingAs($admin)
+        ->get(route('profile.edit'))
+        ->assertSee('(0336) 442-0000')
+        ->assertSee('href="tel:03364420000"', false);
+});

@@ -1,128 +1,172 @@
 import { Head } from '@inertiajs/react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarCheck, CalendarClock, CalendarDays } from 'lucide-react';
 
 import {
     BarsChart,
+    CATEGORICAL_COLORS,
+    CHART_COLORS,
+    colorPorEstado,
     DonutChart,
+    etiquetaEstado,
     TrendChart,
 } from '@/components/estadisticas-chart';
 import EstadisticasFiltros from '@/components/estadisticas-filtros';
-import { EstadisticaKpi } from '@/components/estadisticas-kpi';
+import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
 
 export default function EstadisticasAgenda(props: EstadisticasData) {
+    const { delta, label: deltaLabel } = crearComparador(props);
+    const totalPorEstado = (estado: string): number =>
+        props.agendaPorEstado.find((item) => item.nombre === estado)?.total ??
+        0;
+
     return (
         <>
             <Head title="Estadísticas de agenda" />
             <EstadisticasShell
                 active="agenda"
                 title="Agenda"
+                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
             >
-                <div className="stats-page-surface min-h-[calc(100vh-77px)] px-4 py-7 sm:px-7 sm:py-9 lg:px-10">
-                    <div className="mx-auto max-w-7xl">
-                        <EstadisticasFiltros
-                            filtros={props.filtros}
-                            rango={props.rango}
-                            problematicas={props.problematicas}
-                            catalogos={props.catalogos}
+                <StatsPage>
+                    <EstadisticasFiltros
+                        filtros={props.filtros}
+                        rango={props.rango}
+                        problematicas={props.problematicas}
+                        catalogos={props.catalogos}
+                        campos={['agenda_estado', 'responsable']}
+                    />
+
+                    <section className="grid gap-3 sm:grid-cols-3">
+                        <EstadisticaKpi
+                            label="Eventos"
+                            value={props.kpis.agenda}
+                            detail="Visibles para tu rol"
+                            icon={CalendarDays}
+                            tone="blue"
+                            delta={delta('agenda')}
+                            deltaLabel={deltaLabel}
                         />
-                        <div className="grid gap-4 pt-7 sm:grid-cols-2 xl:grid-cols-3">
-                            <EstadisticaKpi
-                                label="Eventos"
-                                value={props.kpis.agenda}
-                                detail="Eventos visibles para tu rol"
-                                icon={CalendarDays}
-                                tone="blue"
+                        <EstadisticaKpi
+                            label="Realizados"
+                            value={totalPorEstado('realizado')}
+                            detail="En el período"
+                            icon={CalendarCheck}
+                            tone="green"
+                        />
+                        <EstadisticaKpi
+                            label="Programados"
+                            value={totalPorEstado('programado')}
+                            detail="Pendientes de realización"
+                            icon={CalendarClock}
+                            tone="orange"
+                        />
+                    </section>
+
+                    <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+                        <StatsPanel
+                            title="Evolución"
+                            description="Eventos por fecha de inicio"
+                        >
+                            <TrendChart
+                                intervals={props.intervalos}
+                                values={props.agendaPorPeriodo}
+                                label="Evolución de agenda"
+                                series={[
+                                    {
+                                        label: 'Eventos',
+                                        values: props.agendaPorPeriodo,
+                                        color: CHART_COLORS.primario,
+                                    },
+                                ]}
                             />
-                            <EstadisticaKpi
-                                label="Tipos"
-                                value={props.agendaPorTipo.length}
-                                detail="Clasificaciones utilizadas"
-                                icon={CalendarDays}
-                                tone="violet"
-                            />
-                            <EstadisticaKpi
-                                label="Programados"
-                                value={
-                                    props.agendaPorEstado.find(
-                                        (item) => item.nombre === 'programado',
-                                    )?.total ?? 0
+                        </StatsPanel>
+                        <StatsPanel title="Por estado">
+                            <BarsChart
+                                items={props.agendaPorEstado}
+                                colorFor={(item, index) =>
+                                    colorPorEstado(item.nombre, index)
                                 }
-                                detail="Pendientes de realización"
-                                icon={CalendarDays}
-                                tone="green"
+                                formatLabel={etiquetaEstado}
                             />
-                        </div>
-                        <div className="grid gap-5 pt-6 xl:grid-cols-2">
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Evolución
-                                </h2>
-                                <div className="mt-5">
-                                    <TrendChart
-                                        intervals={props.intervalos}
-                                        values={props.agendaPorPeriodo}
-                                        label="Evolución de agenda"
-                                    />
-                                </div>
-                            </article>
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Por tipo
-                                </h2>
-                                <div className="mt-5">
-                                    <DonutChart items={props.agendaPorTipo} />
-                                </div>
-                            </article>
-                        </div>
-                        <div className="grid gap-5 pt-5 xl:grid-cols-2">
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Distribución por estado
-                                </h2>
-                                <div className="mt-5">
-                                    <BarsChart items={props.agendaPorEstado} />
-                                </div>
-                            </article>
-                            <article className="rounded-lg border border-[#DFE4EA] bg-white p-5 dark:border-[#3B4552] dark:bg-[#232A34]">
-                                <h2 className="text-lg font-semibold text-[#173247] dark:text-[#EDF6FB]">
-                                    Línea de tiempo
-                                </h2>
-                                <div className="mt-4 space-y-3">
-                                    {props.agendaTimeline.length === 0 ? (
-                                        <p className="text-sm text-[#697586]">
-                                            No hay eventos en el período.
-                                        </p>
-                                    ) : (
-                                        props.agendaTimeline.map((item) => (
-                                            <div
-                                                key={item.id}
-                                                className="border-l-2 border-[#7EAD8B] pl-3 text-sm"
-                                            >
-                                                <strong className="text-[#2C4A5E] dark:text-[#D8E2E8]">
+                        </StatsPanel>
+                    </section>
+
+                    <section className="grid gap-5 lg:grid-cols-[1fr_1.6fr]">
+                        <StatsPanel title="Por tipo">
+                            <DonutChart
+                                items={props.agendaPorTipo}
+                                colorFor={(_, index) =>
+                                    CATEGORICAL_COLORS[
+                                        index % CATEGORICAL_COLORS.length
+                                    ]
+                                }
+                                centerLabel="eventos"
+                            />
+                        </StatsPanel>
+                        <StatsPanel title="Próximos y recientes">
+                            {props.agendaTimeline.length === 0 ? (
+                                <p className="py-10 text-center text-sm text-muted-foreground">
+                                    No hay eventos en el período.
+                                </p>
+                            ) : (
+                                <ol className="max-h-80 space-y-3 overflow-y-auto pr-1">
+                                    {props.agendaTimeline.map((item) => (
+                                        <li
+                                            key={item.id}
+                                            className="flex items-start gap-3"
+                                        >
+                                            <span
+                                                className="mt-1.5 size-1.5 shrink-0 rounded-full"
+                                                style={{
+                                                    backgroundColor:
+                                                        colorPorEstado(
+                                                            String(
+                                                                item.estado ??
+                                                                    '',
+                                                            ),
+                                                            0,
+                                                        ),
+                                                }}
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm text-foreground">
                                                     {item.titulo}
-                                                </strong>
-                                                <p className="text-xs text-[#697586]">
-                                                    {item.tipo} · {item.estado}{' '}
-                                                    ·{' '}
-                                                    {item.fecha
-                                                        ? new Date(
-                                                              item.fecha,
-                                                          ).toLocaleString(
-                                                              'es-AR',
-                                                          )
-                                                        : ''}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {etiquetaEstado(
+                                                        String(item.tipo ?? ''),
+                                                    )}
+                                                    {' · '}
+                                                    {etiquetaEstado(
+                                                        String(
+                                                            item.estado ?? '',
+                                                        ),
+                                                    )}
+                                                    {item.fecha &&
+                                                        ` · ${new Date(
+                                                            item.fecha,
+                                                        ).toLocaleDateString(
+                                                            'es-AR',
+                                                            {
+                                                                day: 'numeric',
+                                                                month: 'short',
+                                                                hour: '2-digit',
+                                                                minute: '2-digit',
+                                                            },
+                                                        )}`}
                                                 </p>
                                             </div>
-                                        ))
-                                    )}
-                                </div>
-                            </article>
-                        </div>
-                    </div>
-                </div>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                        </StatsPanel>
+                    </section>
+                </StatsPage>
             </EstadisticasShell>
         </>
     );

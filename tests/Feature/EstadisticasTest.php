@@ -2,6 +2,7 @@
 
 use App\Models\Legajo;
 use App\Models\Persona;
+use App\Models\Problematica;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -47,13 +48,33 @@ test('closing and reopening a legajo updates its closure date', function () {
     $usuario = User::factory()->create(['rol_id' => 1]);
     [, $legajo] = crearPersonaConLegajo($usuario);
 
-    $this->actingAs($usuario)->patch(route('legajos.cerrar', $legajo));
+    $this->actingAs($usuario)->patch(route('legajos.cerrar', $legajo), [
+        'motivo_cierre' => 'Finalizó el acompañamiento por cumplimiento de objetivos.',
+    ]);
 
     expect($legajo->fresh()->fecha_cierre?->toDateString())->toBe(today()->toDateString());
+    expect($legajo->fresh()->motivo_cierre)->toBe('Finalizó el acompañamiento por cumplimiento de objetivos.')
+        ->and($legajo->fresh()->cerrado_por)->toBe($usuario->id);
 
     $this->actingAs($usuario)->patch(route('legajos.reabrir', $legajo));
 
-    expect($legajo->fresh()->fecha_cierre)->toBeNull();
+    expect($legajo->fresh()->fecha_cierre)->toBeNull()
+        ->and($legajo->fresh()->motivo_cierre)->toBeNull()
+        ->and($legajo->fresh()->cerrado_por)->toBeNull();
+});
+
+test('closing a legajo requires a reason', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [, $legajo] = crearPersonaConLegajo($usuario);
+
+    $this->actingAs($usuario)
+        ->patch(route('legajos.cerrar', $legajo), [])
+        ->assertSessionHasErrors([
+            'motivo_cierre' => 'Indicá el motivo por el que se cierra el legajo.',
+        ]);
+
+    expect($legajo->fresh()->estado)->toBe('Abierto')
+        ->and($legajo->fresh()->fecha_cierre)->toBeNull();
 });
 
 test('statistics are role protected and expose the redesigned data contract', function () {
@@ -66,8 +87,9 @@ test('statistics are role protected and expose the redesigned data contract', fu
         ->assertInertia(fn ($page) => $page
             ->component('estadisticas/index')
             ->has('kpis.personasAltas')
-            ->has('kpis.legajosAltas')
-            ->has('kpis.legajosBajas')
+            ->has('kpis.aperturas')
+            ->has('kpis.cierres')
+            ->has('kpis.enSeguimiento')
             ->has('kpis.casosRiesgoCritico')
             ->has('kpis.casosSinAsignar')
             ->where('kpis.tareas', 0)
@@ -81,7 +103,7 @@ test('statistics are role protected and expose the redesigned data contract', fu
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('estadisticas/legajos')
-            ->where('kpis.totalLegajos', 1)
+            ->where('kpis.aperturas', 1)
             ->where('legajosPorEstado.abiertos', 1));
 
     $this->actingAs($consulta)
@@ -91,6 +113,61 @@ test('statistics are role protected and expose the redesigned data contract', fu
     $sinRol = User::factory()->create(['rol_id' => null]);
 
     $this->actingAs($sinRol)->get(route('estadisticas'))->assertForbidden();
+});
+
+test('legajo statistics separate period flow from current caseload', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [$persona, $legajoAntiguo] = crearPersonaConLegajo($usuario);
+    $legajoAntiguo->update([
+        'fecha_apertura' => today()->subYears(2),
+        'nivel_riesgo' => 'Critico',
+    ]);
+    Legajo::create([
+        'persona_id' => $persona->id,
+        'numero_legajo' => 'PRA-ANA-333',
+        'fecha_apertura' => today()->subYear(),
+        'fecha_cierre' => today(),
+        'nivel_riesgo' => 'Bajo',
+        'origen_derivacion' => 'Prueba',
+        'estado' => 'Cerrado',
+        'creado_por' => $usuario->id,
+    ]);
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.legajos', ['preset' => 'mes_actual']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('kpis.aperturas', 0)
+            ->where('kpis.cierres', 1)
+            ->where('kpis.enSeguimiento', 1)
+            ->where('kpis.casosRiesgoCritico', 1)
+            ->where('legajosPorEstado.abiertos', 1)
+            ->where('legajosPorEstado.cerrados', 1));
+});
+
+test('selecting a problematica keeps the problematicas ranking unchanged', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [$persona, $legajo] = crearPersonaConLegajo($usuario);
+    $otroLegajo = Legajo::create([
+        'persona_id' => $persona->id,
+        'numero_legajo' => 'PRA-ANA-444',
+        'fecha_apertura' => today(),
+        'nivel_riesgo' => 'Bajo',
+        'origen_derivacion' => 'Prueba',
+        'estado' => 'Abierto',
+        'creado_por' => $usuario->id,
+    ]);
+    $violencia = Problematica::create(['nombre' => 'Violencia']);
+    $consumo = Problematica::create(['nombre' => 'Consumo']);
+    $legajo->problematicas()->attach([$violencia->id, $consumo->id]);
+    $otroLegajo->problematicas()->attach($violencia->id);
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.problematicas', ['preset' => 'mes_actual', 'problematica' => $consumo->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('problematicaSeleccionada.id', $consumo->id)
+            ->where('problematicas', fn ($ranking) => collect($ranking)->firstWhere('id', $violencia->id)['total'] === 2));
 });
 
 test('a legajo has an independent statistics page', function () {

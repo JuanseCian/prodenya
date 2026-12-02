@@ -25,6 +25,23 @@ ENTRAMADOS_DB_USERNAME=your_db_user
 ENTRAMADOS_DB_PASSWORD=your_db_password
 ```
 
+## Real-time (Pusher)
+
+Notifications and private messages are delivered in real time through [Pusher Channels](https://pusher.com). Laravel only sends HTTPS requests to Pusher, so no WebSocket server or long-running process is needed on the host.
+
+```dotenv
+BROADCAST_CONNECTION=pusher
+PUSHER_APP_ID=your_app_id
+PUSHER_APP_KEY=your_app_key
+PUSHER_APP_SECRET=your_app_secret
+PUSHER_APP_CLUSTER=sa1
+
+VITE_PUSHER_APP_KEY="${PUSHER_APP_KEY}"
+VITE_PUSHER_APP_CLUSTER="${PUSHER_APP_CLUSTER}"
+```
+
+The `VITE_PUSHER_*` values are embedded in the JavaScript bundle at build time. Run `npm run build` with the production key and cluster, then upload `public/build`. If the bundle is built without them, the browser does not connect and messages only appear after a reload.
+
 The application already stores avatars on the `public` disk. Run `php artisan storage:link` after deployment so those files are reachable.
 
 ## Queue Strategy

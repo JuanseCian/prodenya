@@ -2,18 +2,27 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-type MessageProps = React.ComponentProps<'div'> & {
-    align?: 'start' | 'end';
-};
+function MessageGroup({ className, ...props }: React.ComponentProps<'div'>) {
+    return (
+        <div
+            data-slot="message-group"
+            className={cn('cn-message-group flex min-w-0 flex-col', className)}
+            {...props}
+        />
+    );
+}
 
-function Message({ align = 'start', className, ...props }: MessageProps) {
+function Message({
+    className,
+    align = 'start',
+    ...props
+}: React.ComponentProps<'div'> & { align?: 'start' | 'end' }) {
     return (
         <div
             data-slot="message"
             data-align={align}
             className={cn(
-                'group/message flex w-full items-end gap-3',
-                align === 'end' ? 'justify-end' : 'justify-start',
+                'cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse',
                 className,
             )}
             {...props}
@@ -25,7 +34,10 @@ function MessageAvatar({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="message-avatar"
-            className={cn('shrink-0 pb-5', className)}
+            className={cn(
+                'cn-message-avatar flex w-fit shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted',
+                className,
+            )}
             {...props}
         />
     );
@@ -36,7 +48,7 @@ function MessageContent({ className, ...props }: React.ComponentProps<'div'>) {
         <div
             data-slot="message-content"
             className={cn(
-                'flex max-w-[min(42rem,88%)] min-w-0 flex-col gap-1',
+                'cn-message-content flex w-full min-w-0 flex-col wrap-break-word',
                 className,
             )}
             {...props}
@@ -48,7 +60,10 @@ function MessageHeader({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="message-header"
-            className={cn('px-1 text-xs font-semibold text-[#2C4A5E]', className)}
+            className={cn(
+                'cn-message-header flex max-w-full min-w-0 items-center',
+                className,
+            )}
             {...props}
         />
     );
@@ -58,10 +73,22 @@ function MessageFooter({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="message-footer"
-            className={cn('flex items-center px-1 text-[length:calc(0.68rem_+_2px)] text-[#697586]', className)}
+            className={cn(
+                'cn-message-footer flex max-w-full min-w-0 items-center group-data-[align=end]/message:justify-end',
+                className,
+            )}
             {...props}
         />
     );
 }
 
-export { Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader };
+export {
+    MessageGroup,
+    Message,
+    MessageAvatar,
+    MessageContent,
+    MessageFooter,
+    MessageHeader,
+};
+
+export default Message;

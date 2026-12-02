@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Concerns\HasTeams;
+use App\Http\Controllers\UserAvatarController;
 use App\Notifications\MensajePrivadoNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
@@ -20,7 +21,6 @@ use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -206,12 +206,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Get the public URL for the user's avatar without exposing its storage path.
+     * URL relativa de la foto de perfil, servida por {@see UserAvatarController}.
+     * El parámetro "v" cambia con cada foto nueva para que el navegador no muestre la anterior.
      */
     protected function avatar(): Attribute
     {
-        return Attribute::get(fn (): ?string => $this->avatar_path
-            ? Storage::disk('public')->url($this->avatar_path)
-            : null);
+        return Attribute::get(fn (): ?string => self::urlDeAvatar($this->getKey(), $this->avatar_path));
+    }
+
+    /**
+     * Arma la URL de una foto de perfil a partir del id y la ruta guardada,
+     * para consultas que no cargan el modelo completo (por ejemplo, la auditoría).
+     */
+    public static function urlDeAvatar(?int $usuarioId, ?string $avatarPath): ?string
+    {
+        if (! $usuarioId || ! $avatarPath) {
+            return null;
+        }
+
+        return route('usuarios.avatar', ['user' => $usuarioId, 'v' => substr(md5($avatarPath), 0, 10)], absolute: false);
     }
 }
