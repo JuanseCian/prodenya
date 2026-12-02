@@ -25,10 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
-            // Páginas como legajos/show precargan ~76 assets: el header Link completo
-            // supera el límite de LiteSpeed (Hostinger) y responde 500 en cargas completas.
-            // El HTML ya incluye todos los <link rel="modulepreload">.
-            AddLinkHeadersForPreloadedAssets::using(20),
+            AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
