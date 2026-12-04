@@ -22,6 +22,8 @@ interface LegajoResumen {
     id: number;
     numero_legajo: string;
     url: string;
+    /** Persona del legajo, cuando se eligió desde el buscador. */
+    nombre?: string;
 }
 
 interface Props {
@@ -80,6 +82,8 @@ export default function ActaCreate({
 }: Props) {
     const [legajo, setLegajo] = useState<LegajoResumen | null>(legajoInicial);
     const [personaId, setPersonaId] = useState<number | null>(null);
+    /** Otros legajos donde también se guarda el acta (hermanos, grupo familiar). */
+    const [adicionales, setAdicionales] = useState<LegajoResumen[]>([]);
     const [datosActa, setDatosActa] = useState<DatosActa>(
         datosIniciales as DatosActa,
     );
@@ -119,14 +123,28 @@ export default function ActaCreate({
             [rol]: { ...actual[rol], [campo]: valor },
         }));
 
-    /** Al elegir una persona del sistema se completan sus datos y se vincula su legajo. */
     /**
      * Al elegir una persona del sistema se completan sus datos. Si tiene legajo,
-     * el acta se vincula a él; si es un familiar registrado sin legajo (un adulto),
-     * completa los datos de quien comparece o del responsable.
+     * el acta se vincula a él; las siguientes personas con legajo se suman como
+     * otros legajos del acta (hermanos, grupo familiar). Si es un familiar
+     * registrado sin legajo (un adulto), completa los datos de quien comparece
+     * o del responsable.
      */
     const elegirPersona = (persona: PersonaEncontrada) => {
         const esFamiliarExterno = persona.legajo === null;
+
+        if (!esFamiliarExterno && legajo) {
+            const otro = { ...persona.legajo!, nombre: persona.nombre };
+
+            if (
+                otro.id !== legajo.id &&
+                !adicionales.some((item) => item.id === otro.id)
+            ) {
+                setAdicionales((actual) => [...actual, otro]);
+            }
+
+            return;
+        }
 
         if (esAuh && !esFamiliarExterno) {
             router.get(
@@ -139,7 +157,7 @@ export default function ActaCreate({
         }
 
         if (!esFamiliarExterno) {
-            setLegajo(persona.legajo);
+            setLegajo({ ...persona.legajo!, nombre: persona.nombre });
             setPersonaId(persona.id);
         }
 
@@ -181,11 +199,21 @@ export default function ActaCreate({
         );
     };
 
+    const quitarLegajoPrincipal = () => {
+        const [siguiente, ...resto] = adicionales;
+        setLegajo(siguiente ?? null);
+        setAdicionales(resto);
+        setPersonaId(null);
+    };
+
+    const legajosElegidos = legajo ? [legajo, ...adicionales] : [];
+
     const cuerpo = () =>
         JSON.parse(
             JSON.stringify({
                 ...(esAuh ? datosAuh : datosActa),
                 legajo_id: legajo?.id ?? null,
+                legajos_adicionales: adicionales.map((item) => item.id),
                 persona_id: personaId,
                 firmas,
             }),
@@ -291,39 +319,76 @@ export default function ActaCreate({
                         </div>
                     </header>
 
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm">
-                        <Link2 className="size-4 text-muted-foreground" />
-                        {legajo ? (
-                            <>
-                                <span className="text-foreground">
-                                    Se va a guardar en el legajo{' '}
-                                    <Link
-                                        href={legajo.url}
-                                        className="font-semibold text-primary underline-offset-4 hover:underline"
-                                    >
-                                        {legajo.numero_legajo}
-                                    </Link>
+                    <section
+                        aria-label="Legajos del acta"
+                        className="space-y-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
+                    >
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Link2 className="size-4 text-muted-foreground" />
+                            {legajosElegidos.length === 0 ? (
+                                <span className="text-muted-foreground">
+                                    Sin legajo: quedará en «Actas sin legajo»
+                                    para vincularla después. Si la persona ya
+                                    está en el sistema, buscala arriba.
                                 </span>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setLegajo(null);
-                                        setPersonaId(null);
-                                    }}
-                                    className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                                >
-                                    <X className="size-3" />
-                                    Quitar
-                                </button>
-                            </>
-                        ) : (
-                            <span className="text-muted-foreground">
-                                Sin legajo: quedará en «Actas sin legajo» para
-                                vincularla después. Si la persona ya está en el
-                                sistema, buscala arriba.
-                            </span>
+                            ) : (
+                                <span className="text-foreground">
+                                    {legajosElegidos.length === 1
+                                        ? 'Se va a guardar en el legajo:'
+                                        : `Se va a guardar en ${legajosElegidos.length} legajos, cada uno con su copia:`}
+                                </span>
+                            )}
+                        </div>
+
+                        {legajosElegidos.length > 0 && (
+                            <ul className="flex flex-wrap gap-2">
+                                {legajosElegidos.map((item, index) => (
+                                    <li
+                                        key={item.id}
+                                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background py-1 pr-1 pl-3"
+                                    >
+                                        <Link
+                                            href={item.url}
+                                            className="font-semibold text-primary underline-offset-4 hover:underline"
+                                        >
+                                            {item.numero_legajo}
+                                        </Link>
+                                        {item.nombre && (
+                                            <span className="text-xs text-muted-foreground">
+                                                {item.nombre}
+                                            </span>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                index === 0
+                                                    ? quitarLegajoPrincipal()
+                                                    : setAdicionales((actual) =>
+                                                          actual.filter(
+                                                              (otro) =>
+                                                                  otro.id !==
+                                                                  item.id,
+                                                          ),
+                                                      )
+                                            }
+                                            className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                                            aria-label={`Quitar el legajo ${item.numero_legajo}`}
+                                        >
+                                            <X className="size-3" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
-                    </div>
+
+                        {legajosElegidos.length > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                                Para guardarla también en otro legajo (por
+                                ejemplo, un hermano), buscá a esa persona
+                                arriba.
+                            </p>
+                        )}
+                    </section>
 
                     <div className="rounded-2xl bg-[#EEF1EF] px-2 py-5 sm:px-6">
                         {esAuh && tipoAuh ? (

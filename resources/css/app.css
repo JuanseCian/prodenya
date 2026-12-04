@@ -285,114 +285,86 @@
 }
 
 .stats-module-shell {
-    --stats-page: var(--background);
-    --stats-surface: var(--card);
-    --stats-surface-soft: var(--surface-soft);
-    --stats-border: var(--border);
-    --stats-ink: var(--foreground);
-    --stats-muted: var(--muted-foreground);
-    --stats-chart-grid: var(--border);
-    --stats-chart-label: var(--muted-foreground);
-    background-color: var(--stats-page);
-    color: var(--stats-ink);
+    /* Paleta y superficies del panel de estadísticas (mismo lenguaje visual que Comunidad). */
+    --bi-blue: #1e70e4;
+    --bi-blue-soft: rgba(30, 112, 228, 0.08);
+    --bi-body: #f8fafc;
+    --bi-card: #ffffff;
+    --bi-sidebar: #ffffff;
+    --bi-line: #eaeef3;
+    --bi-icon-bg: #f1f5f9;
+    --bi-icon: #64748b;
+    --bi-icon-hover: #e2e8f0;
+    --bi-ink: #0f172a;
+    --bi-muted: #64748b;
+    background-color: var(--bi-body);
+    color: var(--bi-ink);
+    font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .dark .stats-module-shell {
-    --stats-page: var(--background);
-    --stats-surface: var(--card);
-    --stats-surface-soft: var(--surface-soft);
-    --stats-border: var(--border);
-    --stats-ink: var(--foreground);
-    --stats-muted: var(--muted-foreground);
-    --stats-chart-grid: var(--border);
-    --stats-chart-label: var(--muted-foreground);
+    --bi-blue-soft: rgba(30, 112, 228, 0.16);
+    --bi-body: #0b0f19;
+    --bi-card: #111827;
+    --bi-sidebar: #111827;
+    --bi-line: #1f2937;
+    --bi-icon-bg: #1f2937;
+    --bi-icon: #9ca3af;
+    --bi-icon-hover: #374151;
+    --bi-ink: #f1f5f9;
+    --bi-muted: #9ca3af;
 }
 
-.stats-page-surface {
-    background-image: none;
-}
-
-.stats-glass-page {
-    --stats-glass-line: color-mix(in srgb, var(--border) 78%, transparent);
-    background-color: var(--background);
-    background-image: radial-gradient(
-        circle at 92% 0%,
-        color-mix(in srgb, var(--primary) 9%, transparent),
-        transparent 30rem
-    );
-    font-family: 'Manrope Variable', var(--font-sans), sans-serif;
-}
-
-.dark .stats-glass-page {
-    background-image: radial-gradient(
-        circle at 92% 0%,
-        color-mix(in srgb, var(--primary) 8%, transparent),
-        transparent 28rem
-    );
-}
-
-/* Superficie glass única para paneles, KPIs, filtros y franjas del módulo. */
-.stats-glass {
-    border: 1px solid var(--stats-glass-line, var(--border));
+.stats-card {
+    background: var(--bi-card);
     border-radius: 1rem;
-    background: color-mix(in srgb, var(--card) 72%, transparent);
     box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 60%),
-        0 6px 20px rgb(23 50 71 / 5%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+        0 1px 2px rgb(15 23 42 / 4%),
+        0 1px 3px rgb(15 23 42 / 6%);
 }
 
-.dark .stats-glass {
-    background: color-mix(in srgb, var(--card) 62%, transparent);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 6%),
-        0 10px 28px rgb(0 0 0 / 18%);
-}
-
-.stats-glass-inset {
-    border: 1px solid var(--stats-glass-line, var(--border));
-    border-radius: 0.75rem;
-    background: color-mix(in srgb, var(--muted) 45%, transparent);
-}
-
-@keyframes stats-fade-in {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-.stats-fade-in {
-    animation: stats-fade-in 360ms cubic-bezier(0.22, 0.7, 0.24, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .stats-fade-in {
-        animation: none;
-    }
-}
-
-@media print {
-    .stats-glass {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        box-shadow: none;
-        background: var(--card);
-    }
+.dark .stats-card {
+    box-shadow: 0 0 0 1px var(--bi-line);
 }
 
 .stats-module-shell a:focus-visible,
 .stats-module-shell button:focus-visible,
 .stats-module-shell select:focus-visible,
 .stats-module-shell input:focus-visible {
-    outline: 3px solid rgba(126, 173, 139, 0.56);
+    outline: 2px solid var(--bi-blue);
     outline-offset: 2px;
+}
+
+.stats-module-shell .recharts-wrapper,
+.stats-module-shell .recharts-surface {
+    outline: none;
+}
+
+.stats-print-only {
+    display: none;
+}
+
+@media print {
+    .stats-no-print {
+        display: none !important;
+    }
+
+    .stats-module-shell,
+    .stats-module-shell main {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .stats-card {
+        border: 1px solid #e2e8f0;
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .stats-print-only {
+        display: block !important;
+    }
 }
 
 .stats-map-popup {
@@ -513,54 +485,6 @@
 .legajos-page::selection {
     background: #b9dfc4;
     color: #173247;
-}
-
-.dark .stats-page-surface {
-    background-image: none;
-}
-
-@media print {
-    .stats-module-shell aside,
-    .stats-module-shell header {
-        display: none !important;
-    }
-
-    .stats-module-shell > div {
-        margin-left: 0 !important;
-    }
-
-    .stats-module-shell .stats-page-surface {
-        min-height: auto !important;
-        padding: 0 !important;
-    }
-}
-
-.dark .stats-module-shell .stats-page-surface [class*='bg-white'] {
-    background-color: var(--stats-surface);
-}
-
-.dark .stats-module-shell .stats-page-surface [class*='bg-[#FFFAF2]'],
-.dark .stats-module-shell .stats-page-surface [class*='bg-[#FFF9EF]'] {
-    background-color: #362719;
-}
-
-.dark .stats-module-shell .stats-page-surface [class*='bg-[#F3FCF7]'],
-.dark .stats-module-shell .stats-page-surface [class*='bg-[#F9FCFD]'] {
-    background-color: #142e28;
-}
-
-.dark .stats-module-shell .stats-page-surface [class*='text-[#173247]'] {
-    color: var(--stats-ink);
-}
-
-.dark .stats-module-shell .stats-page-surface [class*='text-[#2C4A5E]'] {
-    color: var(--stats-muted);
-}
-
-.dark .stats-module-shell .stats-page-surface [class*='border-[#DCEAF3]'],
-.dark .stats-module-shell .stats-page-surface [class*='ring-[#DCEAF3]'] {
-    border-color: var(--stats-border);
-    --tw-ring-color: var(--stats-border);
 }
 
 @layer base {

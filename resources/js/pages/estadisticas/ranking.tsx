@@ -22,10 +22,11 @@ type Props = {
     modulosDisponibles: EstadisticasModulo[];
 };
 
+/** Oro, plata y bronce en el borde superior de cada tarjeta del podio. */
 const podiumStyles = [
-    'border-[#D7B657] bg-[#FFF9E8] dark:border-[#8F7731] dark:bg-[#3C3520]',
-    'border-[#B9C4CC] bg-[#F6F9FA] dark:border-[#65737D] dark:bg-[#273238]',
-    'border-[#C78D64] bg-[#FFF5EE] dark:border-[#885F43] dark:bg-[#382A23]',
+    'border-t-[#D7B657]',
+    'border-t-[#B9C4CC]',
+    'border-t-[#C78D64]',
 ];
 
 const podiumIcons = [Crown, Medal, Medal];
@@ -51,13 +52,13 @@ export default function Ranking({
                 modulosDisponibles={modulosDisponibles}
             >
                 <StatsPage>
-                    <div className="stats-glass flex items-start gap-3 px-4 py-3 text-sm text-muted-foreground">
+                    <div className="stats-card flex items-start gap-3 px-5 py-4 text-sm text-[var(--bi-muted)]">
                         <Trophy
                             className="mt-0.5 size-5 shrink-0 text-[#C5982E]"
                             aria-hidden="true"
                         />
                         <p>
-                            <strong className="text-foreground">
+                            <strong className="text-[var(--bi-ink)]">
                                 {participantes}
                             </strong>{' '}
                             participantes activos · puntaje acumulado desde la
@@ -67,7 +68,7 @@ export default function Ranking({
                     </div>
 
                     {ranking.length === 0 ? (
-                        <div className="stats-glass border-dashed px-6 py-20 text-center text-sm text-muted-foreground">
+                        <div className="stats-card px-6 py-20 text-center text-sm text-[var(--bi-muted)]">
                             Todavía no hay usuarios operativos para mostrar.
                         </div>
                     ) : (
@@ -82,10 +83,10 @@ export default function Ranking({
                                     return (
                                         <article
                                             key={item.nombre}
-                                            className={`rounded-2xl border p-5 ${podiumStyles[index]}`}
+                                            className={`stats-card border-t-4 p-6 ${podiumStyles[index]}`}
                                         >
                                             <div className="flex items-center justify-between">
-                                                <span className="text-xs font-bold tracking-[0.13em] text-[#697586] uppercase dark:text-[#AFC2CC]">
+                                                <span className="text-xs font-bold tracking-[0.13em] text-[var(--bi-muted)] uppercase">
                                                     Puesto {item.posicion}
                                                 </span>
                                                 <Icon className="size-5 text-[#B88928]" />
@@ -94,25 +95,25 @@ export default function Ranking({
                                                 <UserAvatar
                                                     name={item.nombre}
                                                     src={item.avatar}
-                                                    className="size-12 bg-[#173247]"
-                                                    fallbackClassName="bg-[#173247] text-sm text-white dark:bg-[#CDE8D6] dark:text-[#173247]"
+                                                    className="size-12"
+                                                    fallbackClassName="bg-[var(--bi-blue-soft)] text-sm font-bold text-[var(--bi-blue)]"
                                                 />
                                                 <div className="min-w-0">
-                                                    <h3 className="truncate font-semibold text-foreground">
+                                                    <h3 className="truncate font-semibold text-[var(--bi-ink)]">
                                                         {item.nombre}
                                                     </h3>
-                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                    <p className="mt-1 text-xs text-[var(--bi-muted)]">
                                                         {etiquetaRol(item.rol)}
                                                     </p>
                                                 </div>
                                             </div>
-                                            <p className="mt-6 text-3xl font-bold tracking-tight text-foreground">
+                                            <p className="mt-6 text-3xl font-bold tracking-tight text-[var(--bi-ink)]">
                                                 {item.puntos}{' '}
-                                                <span className="text-sm font-semibold text-muted-foreground">
+                                                <span className="text-sm font-semibold text-[var(--bi-muted)]">
                                                     puntos
                                                 </span>
                                             </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
+                                            <p className="mt-1 text-xs text-[var(--bi-muted)]">
                                                 {item.movimientos} movimientos
                                                 registrados
                                             </p>
@@ -123,40 +124,40 @@ export default function Ranking({
 
                             {restantes.length > 0 && (
                                 <section
-                                    className="stats-glass overflow-hidden"
+                                    className="stats-card overflow-hidden"
                                     aria-label="Resto del ranking"
                                 >
-                                    <div className="border-b border-border px-5 py-4">
-                                        <h2 className="font-semibold text-foreground">
+                                    <div className="border-b border-[var(--bi-line)] px-5 py-4">
+                                        <h2 className="text-[0.95rem] font-bold">
                                             Resto del equipo
                                         </h2>
                                     </div>
-                                    <div className="divide-y divide-border">
+                                    <div className="divide-y divide-[var(--bi-line)]">
                                         {restantes.map((item) => (
                                             <div
                                                 key={item.nombre}
                                                 className="flex items-center gap-3 px-5 py-4"
                                             >
-                                                <span className="w-8 text-center text-sm font-bold text-muted-foreground">
+                                                <span className="w-8 text-center text-sm font-bold text-[var(--bi-muted)]">
                                                     {item.posicion}
                                                 </span>
                                                 <UserAvatar
                                                     name={item.nombre}
                                                     src={item.avatar}
                                                     className="size-9"
-                                                    fallbackClassName="bg-[#EAF2ED] text-xs text-[#39795B] dark:bg-[#2A4440] dark:text-[#A9D6B9]"
+                                                    fallbackClassName="bg-[var(--bi-blue-soft)] text-xs font-bold text-[var(--bi-blue)]"
                                                 />
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-semibold text-foreground">
+                                                    <p className="truncate text-sm font-semibold text-[var(--bi-ink)]">
                                                         {item.nombre}
                                                     </p>
-                                                    <p className="text-xs text-muted-foreground">
+                                                    <p className="text-xs text-[var(--bi-muted)]">
                                                         {etiquetaRol(item.rol)}{' '}
                                                         · {item.movimientos}{' '}
                                                         movimientos
                                                     </p>
                                                 </div>
-                                                <strong className="text-sm text-foreground">
+                                                <strong className="text-sm text-[var(--bi-ink)]">
                                                     {item.puntos} pts.
                                                 </strong>
                                             </div>

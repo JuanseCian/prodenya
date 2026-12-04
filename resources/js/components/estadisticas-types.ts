@@ -11,10 +11,21 @@ export interface NombreTotal {
     total: number;
 }
 
-export interface Problematica {
+/** Legajos activos en el período e intervenciones del período, según el estado actual del legajo. */
+export interface DesgloseEstado {
+    /** Legajos activos en el período (abiertos + cerrados). */
+    total: number;
+    abiertos: number;
+    /** Cerrados y archivados. */
+    cerrados: number;
+    intervenciones: number;
+    intervencionesAbiertos: number;
+    intervencionesCerrados: number;
+}
+
+export interface Problematica extends DesgloseEstado {
     id: number;
     nombre: string;
-    total: number;
 }
 
 export interface Catalogos {
@@ -29,6 +40,12 @@ export interface Catalogos {
         profesion: string | null;
     }>;
     tiposIntervencion: Array<{ id: number; nombre: string }>;
+    barrios: Array<{ id: number; nombre: string }>;
+    subProblematicas: Array<{
+        id: number;
+        nombre: string;
+        problematica_id: number;
+    }>;
     generos: Array<{ value: string; label: string }>;
     edades: Array<{ value: string; label: string }>;
 }
@@ -53,11 +70,14 @@ export interface EstadisticasData {
         mes: number;
         estado: string | null;
         problematica: number | null;
+        sub_problematica: number | null;
         profesional: number | null;
         responsable: number | null;
         edad: string | null;
         genero: string | null;
         tipo_intervencion: number | null;
+        barrio: number | null;
+        poblacion: 'menores' | 'mayores18' | null;
         tarea_estado: string | null;
         agenda_estado: string | null;
     };
@@ -100,6 +120,33 @@ export interface EstadisticasData {
     agendaPorPeriodo: number[];
     problematicas: Problematica[];
     problematicaSeleccionada: { id: number; nombre: string } | null;
+    subProblematicas: Array<
+        DesgloseEstado & {
+            id: number;
+            nombre: string;
+            problematica_id: number;
+            problematica: string | null;
+        }
+    >;
+    /** Legajos activos en el período de menores y de mayores de 18 (+18). */
+    legajosPorPoblacion: Record<
+        'menores' | 'mayores18',
+        { total: number; abiertos: number; cerrados: number }
+    >;
+    totalesProblematicas: {
+        legajos: number;
+        abiertos: number;
+        cerrados: number;
+        intervenciones: number;
+        intervencionesAbiertos: number;
+        intervencionesCerrados: number;
+    };
+    medidasAbrigo: {
+        vigentes: Record<'institucion' | 'familia_ampliada', number>;
+        iniciadas: Record<'institucion' | 'familia_ampliada', number>;
+        porDuracion: NombreTotal[];
+        porPeriodo: Record<'institucion' | 'familia_ampliada', number[]>;
+    };
     intervencionesPorTipo: Array<{ id: number; nombre: string; total: number }>;
     intervencionesPorProfesional: Array<{
         id: number | null;

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Problematica extends Model
@@ -31,6 +32,11 @@ class Problematica extends Model
      */
     public const NOMBRE_PENAL_JUVENIL = 'Responsabilidad penal juvenil';
 
+    public function subProblematicas(): HasMany
+    {
+        return $this->hasMany(SubProblematica::class)->orderBy('nombre');
+    }
+
     public static function idOtros(): ?int
     {
         return static::query()->where('nombre', self::NOMBRE_OTROS)->value('id');
@@ -42,7 +48,10 @@ class Problematica extends Model
     public function etiquetaEnLegajo(): string
     {
         $detalle = $this->pivot?->detalle;
+        $subProblematica = $this->pivot?->sub_problematica_id
+            ? SubProblematica::withTrashed()->find($this->pivot->sub_problematica_id)?->nombre
+            : null;
 
-        return filled($detalle) ? "{$this->nombre}: {$detalle}" : $this->nombre;
+        return collect([$this->nombre, $subProblematica ?? $detalle])->filter()->join(': ');
     }
 }

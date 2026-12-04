@@ -7,14 +7,16 @@ import {
 } from 'lucide-react';
 
 import {
-    BarsChart,
-    CHART_COLORS,
-    DonutChart,
-    TrendChart,
-} from '@/components/estadisticas-chart';
-import EstadisticasFiltros, {
     CAMPOS_CASOS,
+    useFiltroCruzado,
 } from '@/components/estadisticas-filtros';
+import {
+    BI_COLORES,
+    GraficoBarras,
+    GraficoDona,
+    GraficoTendencia,
+    GraficoBarrasApiladas,
+} from '@/components/estadisticas-graficos';
 import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
@@ -22,10 +24,52 @@ import type { EstadisticasData } from '@/components/estadisticas-types';
 
 export default function EstadisticasLegajos(props: EstadisticasData) {
     const { delta, label: deltaLabel } = crearComparador(props);
+    const { alternar, esActivo } = useFiltroCruzado(props.filtros);
+    const medidas = props.medidasAbrigo;
+    const poblacion = [
+        {
+            id: 'menores',
+            nombre: 'Menores de 18',
+            ...props.legajosPorPoblacion.menores,
+        },
+        {
+            id: 'mayores18',
+            nombre: '+18',
+            ...props.legajosPorPoblacion.mayores18,
+        },
+    ];
+    const ubicaciones = (
+        valores: Record<'institucion' | 'familia_ampliada', number>,
+    ) => [
+        {
+            id: 'institucion',
+            nombre: 'Institución',
+            total: valores.institucion,
+        },
+        {
+            id: 'familia_ampliada',
+            nombre: 'Familia ampliada',
+            total: valores.familia_ampliada,
+        },
+    ];
+    const colorUbicacion = (item: { id: string }) =>
+        item.id === 'institucion' ? BI_COLORES.azul : BI_COLORES.verde;
     const estados = [
-        { nombre: 'Abiertos', total: props.legajosPorEstado.abiertos },
-        { nombre: 'Cerrados', total: props.legajosPorEstado.cerrados },
-        { nombre: 'Archivados', total: props.legajosPorEstado.archivados },
+        {
+            id: 'Abierto',
+            nombre: 'Abiertos',
+            total: props.legajosPorEstado.abiertos,
+        },
+        {
+            id: 'Cerrado',
+            nombre: 'Cerrados',
+            total: props.legajosPorEstado.cerrados,
+        },
+        {
+            id: 'Archivado',
+            nombre: 'Archivados',
+            total: props.legajosPorEstado.archivados,
+        },
     ];
 
     return (
@@ -36,32 +80,24 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                 title="Legajos"
                 periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
+                filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
                 <StatsPage>
-                    <EstadisticasFiltros
-                        filtros={props.filtros}
-                        rango={props.rango}
-                        problematicas={props.problematicas}
-                        catalogos={props.catalogos}
-                        campos={CAMPOS_CASOS}
-                    />
-
-                    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <EstadisticaKpi
                             label="En seguimiento"
                             value={props.kpis.enSeguimiento}
                             detail="Legajos abiertos hoy"
                             icon={FolderOpen}
-                            tone="blue"
                         />
                         <EstadisticaKpi
                             label="Aperturas"
                             value={props.kpis.aperturas}
                             detail="En el período"
                             icon={FolderPlus}
-                            tone="blue"
                             delta={delta('aperturas')}
                             deltaLabel={deltaLabel}
+                            serie={props.legajosPorPeriodo}
                         />
                         <EstadisticaKpi
                             label="Cierres"
@@ -71,6 +107,7 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                             tone="green"
                             delta={delta('cierres')}
                             deltaLabel={deltaLabel}
+                            serie={props.bajasPorPeriodo}
                         />
                         <EstadisticaKpi
                             label="Riesgo crítico"
@@ -81,56 +118,153 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                         />
                     </section>
 
-                    <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+                    <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
                         <StatsPanel
                             title="Aperturas y cierres"
-                            description="Movimiento de legajos por fecha"
+                            description="Movimiento de legajos en el período"
                         >
-                            <TrendChart
-                                intervals={props.intervalos}
-                                values={props.legajosPorPeriodo}
-                                label="Aperturas y cierres de legajos"
+                            <GraficoTendencia
+                                titulo="Aperturas y cierres de legajos"
+                                intervalos={props.intervalos}
                                 series={[
                                     {
                                         label: 'Aperturas',
                                         values: props.legajosPorPeriodo,
-                                        color: CHART_COLORS.primario,
+                                        color: BI_COLORES.azul,
                                     },
                                     {
                                         label: 'Cierres',
                                         values: props.bajasPorPeriodo,
-                                        color: CHART_COLORS.positivo,
+                                        color: BI_COLORES.verde,
                                     },
                                 ]}
                             />
                         </StatsPanel>
                         <StatsPanel
                             title="Estado actual"
-                            description="Situación hoy, independiente del período"
+                            description="Clic en un estado para filtrar"
                         >
-                            <DonutChart items={estados} centerLabel="legajos" />
+                            <GraficoDona
+                                titulo="Estado actual de los legajos"
+                                items={estados}
+                                centro="legajos"
+                                onSelect={(item) => alternar('estado', item.id)}
+                                esActivo={(item) => esActivo('estado', item.id)}
+                            />
+                        </StatsPanel>
+                        <StatsPanel
+                            className="lg:col-span-2"
+                            title="Abiertos y cerrados por edad"
+                            description="Legajos activos del período, separados entre menores de 18 y +18"
+                        >
+                            <GraficoBarrasApiladas
+                                titulo="Legajos abiertos y cerrados por edad"
+                                items={poblacion}
+                                onSelect={(item) =>
+                                    alternar('poblacion', item.id)
+                                }
+                                esActivo={(item) =>
+                                    esActivo('poblacion', item.id)
+                                }
+                            />
                         </StatsPanel>
                     </section>
 
-                    <section className="grid gap-5 lg:grid-cols-2">
+                    <section className="grid gap-6 lg:grid-cols-2">
                         <StatsPanel
                             title="Problemáticas"
-                            description="Legajos abiertos en el período"
+                            description="Legajos activos en el período, abiertos y cerrados"
                         >
-                            <BarsChart
+                            <GraficoBarrasApiladas
+                                titulo="Legajos por problemática"
                                 items={props.problematicas}
-                                color={CHART_COLORS.atencion}
-                                limit={6}
+                                onSelect={(item) =>
+                                    alternar('problematica', item.id)
+                                }
+                                esActivo={(item) =>
+                                    esActivo('problematica', item.id)
+                                }
                             />
                         </StatsPanel>
                         <StatsPanel
                             title="Por barrio"
                             description="Legajos abiertos en el período"
                         >
-                            <BarsChart
+                            <GraficoBarras
+                                titulo="Legajos por barrio"
                                 items={props.barrios}
-                                color={CHART_COLORS.primario}
-                                limit={6}
+                                onSelect={(item) => alternar('barrio', item.id)}
+                                esActivo={(item) => esActivo('barrio', item.id)}
+                            />
+                        </StatsPanel>
+                    </section>
+
+                    <section
+                        aria-labelledby="medidas-abrigo"
+                        className="grid gap-6"
+                    >
+                        <h2
+                            id="medidas-abrigo"
+                            className="text-sm font-bold tracking-wider text-[var(--bi-muted)] uppercase"
+                        >
+                            Medidas de abrigo
+                        </h2>
+                        <div className="grid gap-6 lg:grid-cols-3">
+                            <StatsPanel
+                                title="Vigentes hoy"
+                                description="Por ubicación"
+                            >
+                                <GraficoDona
+                                    titulo="Medidas de abrigo vigentes por ubicación"
+                                    items={ubicaciones(medidas.vigentes)}
+                                    centro="vigentes"
+                                    colorPor={colorUbicacion}
+                                    formatear={(nombre) => nombre}
+                                />
+                            </StatsPanel>
+                            <StatsPanel
+                                title="Iniciadas en el período"
+                                description="Por ubicación"
+                            >
+                                <GraficoDona
+                                    titulo="Medidas de abrigo iniciadas en el período por ubicación"
+                                    items={ubicaciones(medidas.iniciadas)}
+                                    centro="medidas"
+                                    colorPor={colorUbicacion}
+                                    formatear={(nombre) => nombre}
+                                />
+                            </StatsPanel>
+                            <StatsPanel
+                                title="Duración"
+                                description="Medidas iniciadas en el período"
+                            >
+                                <GraficoBarras
+                                    titulo="Medidas de abrigo por duración"
+                                    items={medidas.porDuracion}
+                                    color={BI_COLORES.violeta}
+                                />
+                            </StatsPanel>
+                        </div>
+                        <StatsPanel
+                            title="Evolución"
+                            description="Medidas iniciadas por ubicación"
+                        >
+                            <GraficoTendencia
+                                titulo="Evolución de medidas de abrigo"
+                                intervalos={props.intervalos}
+                                series={[
+                                    {
+                                        label: 'Institución',
+                                        values: medidas.porPeriodo.institucion,
+                                        color: BI_COLORES.azul,
+                                    },
+                                    {
+                                        label: 'Familia ampliada',
+                                        values: medidas.porPeriodo
+                                            .familia_ampliada,
+                                        color: BI_COLORES.verde,
+                                    },
+                                ]}
                             />
                         </StatsPanel>
                     </section>

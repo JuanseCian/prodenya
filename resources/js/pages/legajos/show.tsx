@@ -43,9 +43,15 @@ import IntervencionDesplegable from '@/components/intervencion-desplegable';
 import MedidasAbrigoModule from '@/components/medidas-abrigo-module';
 import type { MedidaAbrigoResumen } from '@/components/medidas-abrigo-module';
 import { MessageSendingIndicator } from '@/components/message-sending-indicator';
+import ProblematicaLegajo from '@/components/problematica-legajo';
+import type {
+    CambioProblematica,
+    ProblematicaVigente,
+} from '@/components/problematica-legajo';
 import RedFamiliarModule from '@/components/red-familiar-module';
 import type { VinculoFamiliar } from '@/components/red-familiar-module';
 import ResumenErrores from '@/components/resumen-errores';
+import type { ProblematicaOpcion } from '@/components/selector-problematicas';
 import UbicacionPersona, {
     valoresUbicacion,
 } from '@/components/ubicacion-persona';
@@ -86,6 +92,8 @@ interface LegajoDetalle {
     profesional: string | null;
     profesional_avatar?: string | null;
     problematicas: string[];
+    problematica: ProblematicaVigente | null;
+    historial_problematica: CambioProblematica[];
     tiene_penal_juvenil: boolean;
     persona: {
         id: number;
@@ -94,11 +102,6 @@ interface LegajoDetalle {
         edad: number | null;
         ubicacion: UbicacionDetalle;
     } | null;
-}
-
-interface ProblematicaOpcion {
-    id: number;
-    nombre: string;
 }
 
 interface CausaPenal {
@@ -207,7 +210,7 @@ interface Props {
     tiposVinculo?: string[];
     barrios?: string[];
     problematicasDisponibles?: ProblematicaOpcion[];
-    problematicasSeleccionadas?: number[];
+    problematicaOtrosId?: number | null;
     causasPenales?: CausaPenal[];
 }
 
@@ -261,7 +264,7 @@ export default function LegajoShow({
     tiposVinculo = [],
     barrios = [],
     problematicasDisponibles = [],
-    problematicasSeleccionadas = [],
+    problematicaOtrosId = null,
     causasPenales = [],
 }: Props) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
@@ -309,7 +312,6 @@ export default function LegajoShow({
         nivel_riesgo: legajo.nivel_riesgo ?? '',
         origen_derivacion: legajo.origen_derivacion ?? '',
         observaciones: legajo.observaciones ?? '',
-        problematicas: problematicasSeleccionadas,
         ...valoresUbicacion(legajo.persona?.ubicacion),
     });
     const cierreForm = useForm({ motivo_cierre: '' });
@@ -399,7 +401,6 @@ export default function LegajoShow({
             legajo.origen_derivacion ?? '',
         );
         legajoEditForm.setData('observaciones', legajo.observaciones ?? '');
-        legajoEditForm.setData('problematicas', problematicasSeleccionadas);
         legajoEditForm.setData((actual) => ({
             ...actual,
             ...valoresUbicacion(legajo.persona?.ubicacion),
@@ -422,7 +423,6 @@ export default function LegajoShow({
                       nivel_riesgo: data.nivel_riesgo,
                       origen_derivacion: data.origen_derivacion,
                       observaciones: data.observaciones,
-                      problematicas: data.problematicas,
                   },
         );
         legajoEditForm.put(legajosRoutes.update.url(legajo.id), {
@@ -1355,91 +1355,25 @@ export default function LegajoShow({
                                                 </CardHeader>
                                                 <CardContent className="px-5 py-5">
                                                     <dl className="grid gap-4 sm:grid-cols-2">
-                                                        <Dato etiqueta="Problemáticas">
-                                                            {editandoLegajo ? (
-                                                                <div className="grid gap-2 rounded-lg border border-[#D5D1C6] bg-white p-3 sm:col-span-2">
-                                                                    {problematicasDisponibles.map(
-                                                                        (
-                                                                            problematica,
-                                                                        ) => (
-                                                                            <label
-                                                                                key={
-                                                                                    problematica.id
-                                                                                }
-                                                                                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-[#2B2F36] transition hover:bg-[#F4F6F5]"
-                                                                            >
-                                                                                <input
-                                                                                    type="checkbox"
-                                                                                    checked={legajoEditForm.data.problematicas.includes(
-                                                                                        problematica.id,
-                                                                                    )}
-                                                                                    onChange={() =>
-                                                                                        legajoEditForm.setData(
-                                                                                            'problematicas',
-                                                                                            legajoEditForm.data.problematicas.includes(
-                                                                                                problematica.id,
-                                                                                            )
-                                                                                                ? legajoEditForm.data.problematicas.filter(
-                                                                                                      (
-                                                                                                          actual,
-                                                                                                      ) =>
-                                                                                                          actual !==
-                                                                                                          problematica.id,
-                                                                                                  )
-                                                                                                : [
-                                                                                                      ...legajoEditForm
-                                                                                                          .data
-                                                                                                          .problematicas,
-                                                                                                      problematica.id,
-                                                                                                  ],
-                                                                                        )
-                                                                                    }
-                                                                                    className="size-4 rounded border-[#B9C5BD] text-[#2C4A5E] focus:ring-[#2C4A5E]/30"
-                                                                                />
-                                                                                {
-                                                                                    problematica.nombre
-                                                                                }
-                                                                            </label>
-                                                                        ),
-                                                                    )}
-                                                                    {legajoEditForm
-                                                                        .errors
-                                                                        .problematicas && (
-                                                                        <span className="text-xs font-medium text-[#A84635]">
-                                                                            {
-                                                                                legajoEditForm
-                                                                                    .errors
-                                                                                    .problematicas
-                                                                            }
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            ) : (
-                                                                legajo
-                                                                    .problematicas
-                                                                    .length >
-                                                                    0 && (
-                                                                    <span className="flex flex-wrap gap-1.5">
-                                                                        {legajo.problematicas.map(
-                                                                            (
-                                                                                nombre,
-                                                                            ) => (
-                                                                                <Badge
-                                                                                    key={
-                                                                                        nombre
-                                                                                    }
-                                                                                    className="border-0 bg-[#EDF3EF] text-[#2C4A5E]"
-                                                                                >
-                                                                                    {
-                                                                                        nombre
-                                                                                    }
-                                                                                </Badge>
-                                                                            ),
-                                                                        )}
-                                                                    </span>
-                                                                )
-                                                            )}
-                                                        </Dato>
+                                                        <ProblematicaLegajo
+                                                            legajoId={legajo.id}
+                                                            problematica={
+                                                                legajo.problematica
+                                                            }
+                                                            historial={
+                                                                legajo.historial_problematica
+                                                            }
+                                                            opciones={
+                                                                problematicasDisponibles
+                                                            }
+                                                            idOtros={
+                                                                problematicaOtrosId
+                                                            }
+                                                            puedeCambiar={
+                                                                puedeEditarLegajo &&
+                                                                !editandoLegajo
+                                                            }
+                                                        />
                                                         <Dato etiqueta="Observaciones">
                                                             {editandoLegajo ? (
                                                                 <div className="grid gap-1.5">

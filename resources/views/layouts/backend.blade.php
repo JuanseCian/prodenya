@@ -140,7 +140,7 @@
         html.dark [class~="ring-orange-200"] { --tw-ring-color: rgba(229, 186, 108, 0.4) !important; }
 
         body.backend-body {
-            background: #f3f8f5;
+            background: var(--admin-soft);
             color: var(--admin-ink);
         }
 
@@ -151,11 +151,15 @@
         /* ---------- Sidebar ---------- */
 
         .backend-sidebar {
-            background: linear-gradient(180deg, #112f42 0%, #173e50 56%, #1c4b4d 100%);
-            border-right: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 18px 0 45px rgba(21, 52, 72, 0.08);
+            background: #133447;
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
             color: #fff;
+            overflow: hidden;
             transition: transform 220ms ease, width 220ms ease;
+        }
+
+        html.dark .backend-sidebar {
+            background: #0f222d;
         }
 
         .backend-brand {
@@ -164,36 +168,35 @@
 
         .backend-brand-mark {
             background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+            border-radius: 8px;
             flex-shrink: 0;
-            height: 42px;
+            height: 36px;
             object-fit: contain;
-            padding: 5px;
-            width: 42px;
+            padding: 4px;
+            width: 36px;
         }
 
         .backend-brand-copy small {
-            color: rgba(188, 235, 208, 0.68);
+            color: rgba(235, 248, 242, 0.6);
         }
 
         .backend-sidebar-icon-button {
             align-items: center;
-            background: rgba(255, 255, 255, 0.08);
+            background: transparent;
             border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 10px;
-            color: rgba(235, 248, 242, 0.72);
+            border-radius: 6px;
+            color: rgba(235, 248, 242, 0.7);
             display: flex;
             flex-shrink: 0;
-            height: 34px;
+            height: 30px;
             justify-content: center;
-            transition: background-color 180ms ease, color 180ms ease;
-            width: 34px;
+            transition: background-color 150ms ease, color 150ms ease;
+            width: 30px;
         }
 
         .backend-sidebar-icon-button:hover,
         .backend-sidebar-icon-button:focus-visible {
-            background: rgba(156, 224, 191, 0.18);
+            background: rgba(255, 255, 255, 0.08);
             color: #fff;
             outline: none;
         }
@@ -203,58 +206,55 @@
         }
 
         .backend-nav-section {
-            color: rgba(188, 235, 208, 0.52);
+            color: rgba(235, 248, 242, 0.45);
         }
 
         .backend-nav-link {
             align-items: center;
-            border: 1px solid transparent;
-            border-radius: 0.75rem;
-            color: rgba(235, 248, 242, 0.72);
+            border-radius: 6px;
+            color: rgba(235, 248, 242, 0.75);
             display: flex;
             font-size: calc(0.875rem + 2px);
             gap: 0.75rem;
-            min-height: 44px;
-            padding: 0.5rem 0.75rem;
+            min-height: 40px;
+            padding: 0.45rem 0.75rem;
             position: relative;
-            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+            transition: background-color 150ms ease, color 150ms ease;
         }
 
         .backend-nav-link i {
-            font-size: calc(1.05rem + 2px);
+            flex-shrink: 0;
+            font-size: calc(0.95rem + 2px);
             text-align: center;
             width: 1.25rem;
         }
 
         .backend-nav-link:hover,
         .backend-nav-link:focus-visible {
-            background: rgba(255, 255, 255, 0.09);
-            border-color: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.06);
             color: #fff;
             outline: none;
-            transform: translateX(2px);
         }
 
         .backend-nav-link.is-active {
-            background: linear-gradient(100deg, rgba(156, 224, 191, 0.22), rgba(156, 224, 191, 0.06));
-            border-color: rgba(156, 224, 191, 0.2);
-            box-shadow: inset 3px 0 #9ce0bf;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: inset 3px 0 #8fcfae;
             color: #fff;
             font-weight: 600;
         }
 
+        .backend-nav-link.is-active i {
+            color: #b5e2c9;
+        }
+
         .backend-nav-badge {
-            background: #fbbf24;
+            background: #e5b454;
             border-radius: 999px;
-            color: #0f172a;
+            color: #163246;
             font-size: calc(0.65rem + 2px);
             font-weight: 700;
             line-height: 1;
-            padding: 0.3rem 0.5rem;
-        }
-
-        .backend-sidebar-account {
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 0.25rem 0.45rem;
         }
 
         .backend-avatar {
@@ -268,16 +268,6 @@
             justify-content: center;
             letter-spacing: 0.02em;
             width: 2.25rem;
-        }
-
-        .backend-sidebar .backend-avatar {
-            background: rgba(156, 224, 191, 0.18);
-            border: 1px solid rgba(156, 224, 191, 0.3);
-            color: #d8f5e5;
-        }
-
-        .backend-sidebar-account small {
-            color: rgba(188, 235, 208, 0.68);
         }
 
         .backend-content-shell {
@@ -295,18 +285,16 @@
 
             body.backend-sidebar-collapsed .backend-brand {
                 flex-direction: column;
-                gap: 0.625rem;
+                gap: 0.5rem;
                 height: auto;
                 justify-content: center;
-                min-height: 5rem;
-                padding: 0.875rem 0.75rem;
+                min-height: 4rem;
+                padding: 0.75rem;
             }
 
             body.backend-sidebar-collapsed .backend-brand-copy,
             body.backend-sidebar-collapsed .backend-nav-section,
-            body.backend-sidebar-collapsed .backend-nav-link > span,
-            body.backend-sidebar-collapsed .backend-account-copy,
-            body.backend-sidebar-collapsed .backend-account-actions span {
+            body.backend-sidebar-collapsed .backend-nav-link > span {
                 display: none;
             }
 
@@ -342,20 +330,6 @@
                 width: 0.6rem;
                 font-size: 0;
             }
-
-            body.backend-sidebar-collapsed .backend-sidebar-account,
-            body.backend-sidebar-collapsed .backend-account-actions {
-                align-items: center;
-                flex-direction: column;
-                padding-left: 0.75rem;
-                padding-right: 0.75rem;
-            }
-
-            body.backend-sidebar-collapsed .backend-account-actions a,
-            body.backend-sidebar-collapsed .backend-account-actions button {
-                justify-content: center;
-                width: 2.75rem;
-            }
         }
 
         .backend-nav-section-divider {
@@ -364,52 +338,28 @@
             margin: 1rem 0.5rem 0.75rem;
         }
 
-        .backend-account-actions a,
-        .backend-account-actions button {
-            align-items: center;
-            border-radius: 0.625rem;
-            color: rgba(235, 248, 242, 0.72);
-            display: flex;
-            font-size: calc(0.8rem + 2px);
-            gap: 0.5rem;
-            min-height: 36px;
-            padding: 0.375rem 0.625rem;
-            transition: background-color 160ms ease, color 160ms ease;
-        }
-
-        .backend-account-actions a:hover,
-        .backend-account-actions button:hover,
-        .backend-account-actions a:focus-visible,
-        .backend-account-actions button:focus-visible {
-            background: rgba(255, 255, 255, 0.09);
-            color: #fff;
-            outline: none;
+        .backend-sidebar-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         /* ---------- Topbar ---------- */
 
         .backend-topbar {
-            background: var(--admin-topbar);
+            background: var(--admin-surface);
             border-bottom: 1px solid var(--admin-line);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
             position: sticky;
             top: 0;
-            transition: box-shadow 200ms ease, background-color 200ms ease;
+            transition: box-shadow 200ms ease;
             z-index: 20;
         }
 
         .backend-topbar.is-scrolled {
-            box-shadow: 0 10px 30px rgba(21, 52, 72, 0.08);
-        }
-
-        .backend-topbar-eyebrow {
-            color: var(--admin-green);
+            box-shadow: 0 1px 6px rgba(21, 52, 72, 0.06);
         }
 
         .backend-topbar h1 {
             color: var(--admin-ink);
-            letter-spacing: -0.035em;
+            letter-spacing: -0.01em;
         }
 
         .backend-topbar-description {
@@ -420,7 +370,7 @@
             align-items: center;
             background: var(--admin-surface);
             border: 1px solid var(--admin-line);
-            border-radius: 0.75rem;
+            border-radius: 6px;
             color: var(--admin-muted);
             display: flex;
             flex-shrink: 0;
@@ -437,6 +387,10 @@
             border-color: #b9d4c5;
             color: var(--admin-green-dark);
             outline: none;
+        }
+
+        .backend-theme-toggle {
+            color: var(--admin-muted);
         }
 
         .backend-icon-badge {
@@ -467,9 +421,10 @@
         .backend-user-trigger {
             align-items: center;
             border: 1px solid transparent;
-            border-radius: 999px;
+            border-radius: 6px;
             display: flex;
             gap: 0.75rem;
+            min-height: 2.75rem;
             padding: 0.25rem 0.75rem 0.25rem 0.25rem;
             transition: background-color 160ms ease, border-color 160ms ease;
         }
@@ -483,8 +438,12 @@
         }
 
         .backend-topbar .backend-avatar {
-            background: linear-gradient(135deg, #286047, #153448);
+            background: var(--admin-navy);
             color: #fff;
+        }
+
+        html.dark .backend-topbar .backend-avatar {
+            background: #2f6350;
         }
 
         .backend-user-name {
@@ -498,8 +457,8 @@
         .backend-user-menu {
             background: var(--admin-surface);
             border: 1px solid var(--admin-line);
-            border-radius: 1rem;
-            box-shadow: 0 20px 45px rgba(21, 52, 72, 0.16);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(21, 52, 72, 0.12);
             color: var(--admin-ink);
             min-width: 15rem;
             position: absolute;
@@ -520,7 +479,7 @@
         .backend-user-menu a,
         .backend-user-menu button {
             align-items: center;
-            border-radius: 0.625rem;
+            border-radius: 6px;
             display: flex;
             font-size: calc(0.875rem + 2px);
             gap: 0.625rem;
@@ -560,8 +519,7 @@
         }
 
         .backend-main-content {
-            background: radial-gradient(circle at 100% 0, rgba(156, 224, 191, 0.12), transparent 28rem);
-            min-height: calc(100vh - 5rem);
+            min-height: calc(100vh - 4rem);
         }
 
         .backend-alerts {
@@ -571,17 +529,7 @@
 
         @media (max-width: 1023px) {
             .backend-sidebar {
-                box-shadow: 18px 0 50px rgba(21, 52, 72, 0.22);
-            }
-        }
-
-        @media (max-width: 640px) {
-            .backend-topbar {
-                min-height: 4.5rem;
-            }
-
-            .backend-main-content {
-                min-height: calc(100vh - 4.5rem);
+                box-shadow: 12px 0 32px rgba(21, 52, 72, 0.2);
             }
         }
 
@@ -623,7 +571,7 @@
         [
             'label' => 'General',
             'items' => array_values(array_filter([
-                $esAdmin ? ['label' => 'Panel', 'href' => route('admin.home'), 'icon' => 'bi-grid-1x2', 'active' => request()->routeIs('admin.home')] : null,
+                $esAdmin ? ['label' => 'Inicio', 'href' => route('admin.home'), 'icon' => 'bi-grid-1x2', 'active' => request()->routeIs('admin.home')] : null,
                 $esAdmin ? ['label' => 'Auditoría', 'href' => route('admin.auditoria.index'), 'icon' => 'bi-clock-history', 'active' => request()->routeIs('admin.auditoria.*')] : null,
             ])),
         ],
@@ -674,7 +622,7 @@
         >
 
             {{-- Marca --}}
-            <div class="backend-brand flex h-20 items-center gap-3 px-5">
+            <div class="backend-brand flex h-16 items-center gap-3 px-5">
 
                 <a
                     href="{{ $esAdmin ? route('admin.home') : route('home') }}"
@@ -688,8 +636,8 @@
                     >
 
                     <div class="backend-brand-copy min-w-0 leading-tight">
-                        <div class="truncate text-base font-bold tracking-wide">PRODENYA</div>
-                        <small class="block truncate text-xs">Panel administrativo</small>
+                        <div class="truncate text-sm font-bold tracking-wide">PRODENYA</div>
+                        <small class="block truncate text-xs">Administración</small>
                     </div>
                 </a>
 
@@ -716,18 +664,18 @@
             </div>
 
             {{-- Navegación --}}
-            <nav class="backend-nav flex-1 overflow-y-auto px-4 py-5" aria-label="Navegación administrativa">
+            <nav class="backend-nav flex-1 overflow-y-auto px-3 py-4" aria-label="Navegación administrativa">
                 @foreach ($secciones as $seccion)
-                    <div @class(['mt-6' => ! $loop->first])>
+                    <div @class(['mt-5' => ! $loop->first])>
                         @unless ($loop->first)
                             <div class="backend-nav-section-divider" aria-hidden="true"></div>
                         @endunless
 
-                        <p class="backend-nav-section mb-2 px-3 text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.16em] uppercase">
+                        <p class="backend-nav-section mb-1.5 px-3 text-[length:calc(0.65rem_+_2px)] font-semibold tracking-[0.08em] uppercase">
                             {{ $seccion['label'] }}
                         </p>
 
-                        <ul class="space-y-1">
+                        <ul class="space-y-0.5">
                             @foreach ($seccion['items'] as $item)
                                 <li>
                                     <a
@@ -751,36 +699,12 @@
                 @endforeach
             </nav>
 
-            {{-- Cuenta --}}
-            @auth
-                <div class="backend-sidebar-account px-4 py-4">
-
-                    <div class="flex items-center gap-3 px-1">
-                        <div class="backend-avatar" title="{{ $nombreUsuario }}">{{ $inicialesUsuario }}</div>
-
-                        <div class="backend-account-copy min-w-0">
-                            <div class="truncate text-sm font-semibold">{{ $nombreUsuario }}</div>
-                            <small class="block truncate text-xs">{{ $usuarioActual->email }}</small>
-                        </div>
-                    </div>
-
-                    <div class="backend-account-actions mt-3 flex gap-1">
-                        <a href="{{ route('home') }}" class="flex-1" title="Ir al sistema">
-                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                            <span>Ir al sistema</span>
-                        </a>
-
-                        <form method="POST" action="{{ route('logout') }}" class="flex-1">
-                            @csrf
-                            <button type="submit" class="w-full" title="Cerrar sesión">
-                                <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-                                <span>Salir</span>
-                            </button>
-                        </form>
-                    </div>
-
-                </div>
-            @endauth
+            <div class="backend-sidebar-footer px-3 py-3">
+                <a href="{{ route('home') }}" class="backend-nav-link" title="Ir al sistema">
+                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                    <span class="flex-1 truncate">Ir al Inicio</span>
+                </a>
+            </div>
 
         </aside>
 
@@ -797,7 +721,7 @@
             {{-- Navbar superior --}}
             <header
                 id="backend-topbar"
-                class="backend-topbar flex h-20 items-center justify-between gap-4 px-5 md:px-8"
+                class="backend-topbar flex h-16 items-center justify-between gap-4 px-5 md:px-8"
             >
 
                 <div class="flex min-w-0 items-center gap-3">
@@ -813,16 +737,12 @@
                     </button>
 
                     <div class="min-w-0">
-                        <p class="backend-topbar-eyebrow hidden text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.14em] uppercase sm:block">
-                            Panel administrativo
-                        </p>
-
-                        <h1 class="truncate text-lg font-semibold sm:text-xl">
+                        <h1 class="truncate text-lg font-semibold">
                             @yield('page-title', 'Panel')
                         </h1>
 
                         @hasSection('page-description')
-                            <p class="backend-topbar-description hidden truncate text-sm md:block">
+                            <p class="backend-topbar-description hidden truncate text-xs md:block">
                                 @yield('page-description')
                             </p>
                         @endif
@@ -833,6 +753,17 @@
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">
 
                     @auth
+                        <button
+                            type="button"
+                            id="backend-appearance-toggle"
+                            class="backend-icon-button backend-theme-toggle"
+                            aria-label="Cambiar a modo oscuro"
+                            title="Cambiar tema"
+                        >
+                            <i class="bi bi-sun backend-theme-icon-light" aria-hidden="true"></i>
+                            <i class="bi bi-moon-stars backend-theme-icon-dark" aria-hidden="true"></i>
+                        </button>
+
                         {{-- Menú de usuario --}}
                         <div class="relative">
                             <button
@@ -862,16 +793,13 @@
                                 <div class="backend-user-menu-header px-4 py-3">
                                     <div class="truncate text-sm font-semibold">{{ $nombreUsuario }}</div>
                                     <div class="backend-user-role truncate text-xs">{{ $usuarioActual->email }}</div>
+                                    <div class="backend-user-role mt-1 truncate text-xs font-semibold">{{ $rolUsuario }}</div>
                                 </div>
 
                                 <div class="p-1.5">
                                     <a href="{{ route('profile.edit') }}" role="menuitem">
                                         <i class="bi bi-person-circle" aria-hidden="true"></i>
                                         Mi cuenta
-                                    </a>
-                                    <a href="{{ route('home') }}" role="menuitem">
-                                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-                                        Ir al sistema
                                     </a>
                                 </div>
 
@@ -954,6 +882,7 @@
             const topbar = document.getElementById('backend-topbar');
             const userToggle = document.getElementById('backend-user-toggle');
             const userMenu = document.getElementById('backend-user-menu');
+            const appearanceToggle = document.getElementById('backend-appearance-toggle');
 
             const storage = {
                 get(key) {
@@ -969,6 +898,25 @@
                     } catch (e) {}
                 },
             };
+
+            /* Tema rápido desde el header */
+            const syncAppearanceToggle = () => {
+                if (!appearanceToggle) return;
+                const isDark = document.documentElement.classList.contains('dark');
+                appearanceToggle.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+                appearanceToggle.setAttribute('aria-pressed', String(isDark));
+            };
+
+            appearanceToggle?.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.contains('dark');
+                const nextAppearance = isDark ? 'light' : 'dark';
+
+                document.documentElement.classList.toggle('dark', nextAppearance === 'dark');
+                storage.set('appearance', nextAppearance);
+                document.cookie = `appearance=${nextAppearance}; path=/; max-age=31536000; samesite=lax`;
+                syncAppearanceToggle();
+            });
+            syncAppearanceToggle();
 
             /* Sombra del topbar al hacer scroll */
             const syncTopbarShadow = () => topbar?.classList.toggle('is-scrolled', window.scrollY > 8);

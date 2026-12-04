@@ -37,6 +37,8 @@ interface Evento {
     lugar: string | null;
     enlace: string | null;
     estado: string;
+    notas: string | null;
+    es_aviso: boolean;
     creador: { id: number; nombre: string; avatar: string | null } | null;
     puede_editar: boolean;
     legajos: { id: number; numero_legajo: string }[];
@@ -45,6 +47,15 @@ interface Evento {
 interface Props {
     eventos: Evento[];
 }
+
+const tipoLabels: Record<string, string> = {
+    reunion: 'Reunión',
+    entrevista: 'Entrevista',
+    visita: 'Visita',
+    turno_medico: 'Turno médico',
+    audiencia: 'Audiencia',
+    aviso: 'Aviso',
+};
 
 const weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
@@ -109,8 +120,9 @@ export default function Agenda({ eventos }: Props) {
     const [lugar, setLugar] = useState('');
     const [visibilidad, setVisibilidad] = useState<Scope>('personal');
 
+    // Los avisos de la institución aparecen en la agenda de todos, en ambas vistas.
     const scopedEvents = eventos.filter(
-        (evento) => evento.visibilidad === scope,
+        (evento) => evento.es_aviso || evento.visibilidad === scope,
     );
     const eventsByDate = new Map<string, Evento[]>();
     scopedEvents.forEach((evento) => {
@@ -383,10 +395,33 @@ export default function Agenda({ eventos }: Props) {
                                                             <h3 className="text-sm font-semibold text-[#173247]">
                                                                 {evento.titulo}
                                                             </h3>
-                                                            <span className="rounded-full bg-[#EAF3ED] px-2 py-1 text-[length:calc(10px_+_2px)] font-semibold text-[#397461]">
-                                                                {evento.tipo}
+                                                            <span
+                                                                className={`rounded-full px-2 py-1 text-[length:calc(10px_+_2px)] font-semibold ${evento.es_aviso ? 'bg-[#FFF3DC] text-[#8A5A16]' : 'bg-[#EAF3ED] text-[#397461]'}`}
+                                                            >
+                                                                {tipoLabels[
+                                                                    evento.tipo
+                                                                ] ??
+                                                                    evento.tipo}
                                                             </span>
                                                         </div>
+                                                        {evento.notas && (
+                                                            <p className="mt-2 text-sm whitespace-pre-line text-[#4A5563]">
+                                                                {evento.notas}
+                                                            </p>
+                                                        )}
+                                                        {evento.es_aviso &&
+                                                            evento.enlace && (
+                                                                <a
+                                                                    href={
+                                                                        evento.enlace
+                                                                    }
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                    className="mt-2 inline-block text-xs font-semibold text-[#397461] hover:underline"
+                                                                >
+                                                                    Abrir enlace
+                                                                </a>
+                                                            )}
                                                         <div className="mt-3 space-y-1.5 text-xs text-[#697586]">
                                                             <p className="inline-flex items-center gap-1.5">
                                                                 <Clock3 className="size-3.5" />

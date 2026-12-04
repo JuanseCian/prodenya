@@ -28,6 +28,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('rol:admin,administrativo')->group(function () {
         Route::get('/legajos/{legajo}/edit', [LegajoController::class, 'edit'])->name('legajos.edit')->whereNumber('legajo');
         Route::put('/legajos/{legajo}', [LegajoController::class, 'update'])->name('legajos.update')->whereNumber('legajo');
+        Route::post('/legajos/{legajo}/problematica', [LegajoController::class, 'cambiarProblematica'])->name('legajos.problematica.cambiar')->whereNumber('legajo');
     });
 
     Route::middleware('rol:admin,coordinador')->group(function () {

@@ -5,10 +5,10 @@ namespace App\Http\Requests;
 use App\Models\Barrio;
 use App\Models\Localidad;
 use App\Models\Persona;
-use App\Models\Problematica;
 use App\Models\Provincia;
 use App\Models\Rol;
 use App\Models\User;
+use App\Support\ValidacionProblematica;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -55,14 +55,13 @@ class StorePersonaRequest extends FormRequest
             'observaciones' => ['nullable', 'string', 'max:2000'],
 
             'abrir_legajo' => ['required', 'accepted'],
-            'legajo_problematicas' => $conLegajo ? ['required', 'array', 'min:1'] : ['nullable', 'array'],
-            'legajo_problematicas.*' => [Rule::exists(Problematica::class, 'id')],
-            'legajo_problematica_otros' => [
-                Rule::requiredIf(fn (): bool => $conLegajo && $this->eligioOtros()),
-                'nullable',
-                'string',
-                'max:255',
-            ],
+            ...ValidacionProblematica::reglas(
+                $this->all(),
+                'legajo_problematica_id',
+                'legajo_sub_problematica_id',
+                'legajo_problematica_otros',
+                $conLegajo,
+            ),
             'legajo_nivel_riesgo' => $conLegajo ? ['required', 'in:Bajo,Medio,Alto,Critico'] : ['nullable'],
             'legajo_origen_derivacion' => $conLegajo ? ['required', 'string', 'max:255'] : ['nullable'],
             'legajo_profesional_id' => [
@@ -86,17 +85,9 @@ class StorePersonaRequest extends FormRequest
         ];
     }
 
-    private function eligioOtros(): bool
-    {
-        $idOtros = Problematica::idOtros();
-
-        return $idOtros !== null
-            && in_array($idOtros, array_map('intval', (array) $this->input('legajo_problematicas', [])), true);
-    }
-
     public function messages(): array
     {
-        return [
+        return ValidacionProblematica::mensajes('legajo_problematica_id', 'legajo_sub_problematica_id', 'legajo_problematica_otros') + [
             'nombre.required' => 'Ingresá el nombre.',
             'nombre.max' => 'El nombre no puede superar los 100 caracteres.',
             'apellido.required' => 'Ingresá el apellido.',
@@ -128,11 +119,6 @@ class StorePersonaRequest extends FormRequest
             'barrio_id.exists' => 'El barrio seleccionado no es válido.',
             'observaciones.max' => 'Las observaciones no pueden superar los 2000 caracteres.',
 
-            'legajo_problematicas.required' => 'Seleccioná al menos una problemática para abrir el legajo.',
-            'legajo_problematicas.min' => 'Seleccioná al menos una problemática para abrir el legajo.',
-            'legajo_problematicas.*.exists' => 'Una de las problemáticas seleccionadas no es válida.',
-            'legajo_problematica_otros.required' => 'Contá brevemente cuál es la problemática «Otros».',
-            'legajo_problematica_otros.max' => 'La especificación de «Otros» puede tener hasta 255 caracteres.',
             'legajo_nivel_riesgo.required' => 'Seleccioná el nivel de riesgo (Bajo, Medio, Alto o Crítico).',
             'legajo_nivel_riesgo.in' => 'El nivel de riesgo debe ser Bajo, Medio, Alto o Crítico.',
             'legajo_origen_derivacion.required' => 'Indicá la institución o referente que deriva el caso.',

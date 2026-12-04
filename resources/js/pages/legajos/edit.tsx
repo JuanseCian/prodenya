@@ -9,11 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-interface Opcion {
-    id: number;
-    nombre: string;
-}
-
 interface LegajoEditable {
     id: number;
     numero_legajo: string;
@@ -21,16 +16,15 @@ interface LegajoEditable {
     nivel_riesgo: string;
     origen_derivacion: string | null;
     observaciones: string | null;
-    problematicas: number[];
+    /** Problemática vigente; se cambia desde la ficha del legajo, con su motivo. */
+    problematica: string | null;
 }
 
 interface Props {
     legajo: LegajoEditable;
-    problematicas: Opcion[];
 }
 
 const ETIQUETAS: Record<string, string> = {
-    problematicas: 'Problemáticas',
     nivel_riesgo: 'Nivel de riesgo',
     origen_derivacion: 'Origen de la derivación',
     observaciones: 'Observaciones',
@@ -43,22 +37,12 @@ const selectClass =
 const textareaClass =
     'mt-2 block w-full resize-y rounded-md border border-[#D5D1C6] bg-white px-3.5 py-3 text-sm text-[#2B2F36] outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
-export default function LegajoEdit({ legajo, problematicas }: Props) {
+export default function LegajoEdit({ legajo }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         nivel_riesgo: legajo.nivel_riesgo ?? '',
         origen_derivacion: legajo.origen_derivacion ?? '',
         observaciones: legajo.observaciones ?? '',
-        problematicas: legajo.problematicas as number[],
     });
-
-    const alternarProblematica = (id: number) => {
-        setData(
-            'problematicas',
-            data.problematicas.includes(id)
-                ? data.problematicas.filter((actual) => actual !== id)
-                : [...data.problematicas, id],
-        );
-    };
 
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -112,41 +96,21 @@ export default function LegajoEdit({ legajo, problematicas }: Props) {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-5 px-5 py-6">
-                                <fieldset className="m-0 border-0 p-0">
-                                    <legend className={labelClass}>
-                                        Problemáticas{' '}
-                                        <span className="text-[#A84635]">
-                                            *
+                                <div>
+                                    <p className={labelClass}>Problemática</p>
+                                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DCE3DF] bg-[#F8FAF9] px-3.5 py-3 text-sm">
+                                        <span className="font-semibold text-[#2C4A5E]">
+                                            {legajo.problematica ??
+                                                'Sin problemática registrada'}
                                         </span>
-                                    </legend>
-                                    <div className="mt-2 grid gap-2 rounded-lg border border-[#D5D1C6] bg-white p-3 sm:grid-cols-2">
-                                        {problematicas.map((problematica) => (
-                                            <label
-                                                key={problematica.id}
-                                                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-sm text-[#2B2F36] transition hover:bg-[#F4F6F5]"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={data.problematicas.includes(
-                                                        problematica.id,
-                                                    )}
-                                                    onChange={() =>
-                                                        alternarProblematica(
-                                                            problematica.id,
-                                                        )
-                                                    }
-                                                    className="size-4 rounded border-[#B9C5BD] text-[#2C4A5E] focus:ring-[#2C4A5E]/30"
-                                                />
-                                                {problematica.nombre}
-                                            </label>
-                                        ))}
+                                        <Link
+                                            href={`/legajos/${legajo.id}#problematica`}
+                                            className="text-xs font-semibold text-[#2C4A5E] hover:underline"
+                                        >
+                                            Cambiarla desde la ficha del legajo
+                                        </Link>
                                     </div>
-                                    {errors.problematicas && (
-                                        <p className={errorClass}>
-                                            {errors.problematicas}
-                                        </p>
-                                    )}
-                                </fieldset>
+                                </div>
 
                                 <div>
                                     <div>

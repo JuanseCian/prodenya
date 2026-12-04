@@ -22,6 +22,7 @@ class AvisoFactory extends Factory
             'titulo' => fake()->sentence(4),
             'mensaje' => fake()->paragraph(),
             'url' => null,
+            'fecha_agenda' => fake()->dateTimeBetween('now', '+1 month'),
             'creado_por' => User::factory(),
             'activo' => true,
         ];

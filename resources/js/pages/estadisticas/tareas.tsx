@@ -1,14 +1,12 @@
 import { Head } from '@inertiajs/react';
 import { CheckCircle2, CircleDashed, ClipboardList } from 'lucide-react';
 
+import { useFiltroCruzado } from '@/components/estadisticas-filtros';
 import {
-    BarsChart,
-    CHART_COLORS,
-    colorPorEstado,
-    etiquetaEstado,
-    TrendChart,
-} from '@/components/estadisticas-chart';
-import EstadisticasFiltros from '@/components/estadisticas-filtros';
+    BI_COLORES,
+    GraficoDona,
+    GraficoTendencia,
+} from '@/components/estadisticas-graficos';
 import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
@@ -16,6 +14,7 @@ import type { EstadisticasData } from '@/components/estadisticas-types';
 
 export default function EstadisticasTareas(props: EstadisticasData) {
     const { delta, label: deltaLabel } = crearComparador(props);
+    const { alternar, esActivo } = useFiltroCruzado(props.filtros);
     const pendientes =
         props.tareasPorEstado.find((item) => item.nombre === 'pendiente')
             ?.total ?? 0;
@@ -34,30 +33,27 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                 title="Tareas"
                 periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
+                filtros={{
+                    datos: props,
+                    campos: [
+                        'tarea_estado',
+                        'responsable',
+                        'profesional',
+                        'problematica',
+                        'barrio',
+                    ],
+                }}
             >
                 <StatsPage>
-                    <EstadisticasFiltros
-                        filtros={props.filtros}
-                        rango={props.rango}
-                        problematicas={props.problematicas}
-                        catalogos={props.catalogos}
-                        campos={[
-                            'tarea_estado',
-                            'responsable',
-                            'profesional',
-                            'problematica',
-                        ]}
-                    />
-
-                    <section className="grid gap-3 sm:grid-cols-3">
+                    <section className="grid gap-4 sm:grid-cols-3">
                         <EstadisticaKpi
                             label="Tareas creadas"
                             value={props.kpis.tareas}
                             detail="En el período"
                             icon={ClipboardList}
-                            tone="blue"
                             delta={delta('tareas')}
                             deltaLabel={deltaLabel}
+                            serie={props.tareasPorPeriodo}
                         />
                         <EstadisticaKpi
                             label="Completadas"
@@ -77,31 +73,37 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                         />
                     </section>
 
-                    <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+                    <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
                         <StatsPanel
                             title="Evolución"
-                            description="Tareas creadas por fecha"
+                            description="Tareas creadas en el período"
                         >
-                            <TrendChart
-                                intervals={props.intervalos}
-                                values={props.tareasPorPeriodo}
-                                label="Evolución de tareas"
+                            <GraficoTendencia
+                                titulo="Evolución de tareas"
+                                intervalos={props.intervalos}
                                 series={[
                                     {
                                         label: 'Tareas',
                                         values: props.tareasPorPeriodo,
-                                        color: CHART_COLORS.primario,
+                                        color: BI_COLORES.azul,
                                     },
                                 ]}
                             />
                         </StatsPanel>
-                        <StatsPanel title="Por estado">
-                            <BarsChart
+                        <StatsPanel
+                            title="Por estado"
+                            description="Clic en un estado para filtrar"
+                        >
+                            <GraficoDona
+                                titulo="Tareas por estado"
                                 items={props.tareasPorEstado}
-                                colorFor={(item, index) =>
-                                    colorPorEstado(item.nombre, index)
+                                centro="tareas"
+                                onSelect={(item) =>
+                                    alternar('tarea_estado', item.nombre)
                                 }
-                                formatLabel={etiquetaEstado}
+                                esActivo={(item) =>
+                                    esActivo('tarea_estado', item.nombre)
+                                }
                             />
                         </StatsPanel>
                     </section>

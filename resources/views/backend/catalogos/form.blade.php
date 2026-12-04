@@ -9,9 +9,8 @@
 @push('styles')
     <style>
         .catalog-form { color: #162b3a; }
-        .catalog-form .catalog-form-card { border-color: #dce8e3; box-shadow: 0 14px 34px rgba(21, 52, 72, 0.06); }
+        .catalog-form .catalog-form-card { border-color: #dce8e3; }
         .catalog-form .catalog-form-head, .catalog-form .catalog-form-actions { background: #f3f8f5; border-color: #e1ece6; }
-        .catalog-form .catalog-kicker { color: #397461; }
         .catalog-form h2 { color: #162b3a; }
         .catalog-form input:focus, .catalog-form select:focus, .catalog-form textarea:focus { border-color: #7db493 !important; box-shadow: 0 0 0 3px rgba(125, 180, 147, 0.18) !important; }
         .catalog-form .catalog-submit { background: #397461; }
@@ -20,7 +19,6 @@
         html.dark .catalog-form { color: var(--admin-ink); }
         html.dark .catalog-form .catalog-form-card { background: var(--admin-soft); border-color: var(--admin-line); }
         html.dark .catalog-form .catalog-form-head, html.dark .catalog-form .catalog-form-actions { background: #1d2f39; border-color: var(--admin-line); }
-        html.dark .catalog-form .catalog-kicker { color: #8bc39a; }
         html.dark .catalog-form h2 { color: var(--admin-ink); }
         html.dark .catalog-form input, html.dark .catalog-form select, html.dark .catalog-form textarea { background: #172832; border-color: var(--admin-line); color: var(--admin-ink); }
         html.dark .catalog-form input:focus, html.dark .catalog-form select:focus, html.dark .catalog-form textarea:focus { border-color: #4a916f !important; box-shadow: 0 0 0 3px rgba(139, 195, 154, 0.18) !important; }
@@ -43,15 +41,14 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ $editing ? route('admin.catalogos.update', ['catalog' => $catalog, 'item' => $item->getKey()]) : route('admin.catalogos.store', ['catalog' => $catalog]) }}" class="catalog-form-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <form method="POST" action="{{ $editing ? route('admin.catalogos.update', ['catalog' => $catalog, 'item' => $item->getKey()]) : route('admin.catalogos.store', ['catalog' => $catalog]) }}" class="catalog-form-card overflow-hidden rounded-lg border border-slate-200 bg-white">
             @csrf
             @if ($editing)
                 @method('PUT')
             @endif
 
             <div class="catalog-form-head border-b border-slate-100 bg-slate-50 px-6 py-5">
-                <p class="catalog-kicker text-xs font-bold tracking-[0.15em] text-indigo-500 uppercase">Datos del catálogo</p>
-                <h2 class="mt-2 text-xl font-bold text-slate-900">{{ $editing ? 'Actualizar registro' : 'Crear registro' }}</h2>
+                <h2 class="text-lg font-semibold text-slate-900">{{ $editing ? 'Actualizar registro' : 'Crear registro' }}</h2>
             </div>
 
             <div class="space-y-5 px-6 py-6">

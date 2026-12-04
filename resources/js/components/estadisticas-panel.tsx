@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+/** Tarjeta de un gráfico o listado del panel, estilo Comunidad. */
 export function StatsPanel({
     title,
     description,
@@ -14,14 +15,14 @@ export function StatsPanel({
     children: ReactNode;
 }) {
     return (
-        <section className={`stats-glass min-w-0 p-5 sm:p-6 ${className}`}>
+        <section className={`stats-card min-w-0 p-5 sm:p-6 ${className}`}>
             <header className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="min-w-0">
-                    <h2 className="text-base font-semibold tracking-tight text-foreground">
+                    <h2 className="text-[0.95rem] font-bold text-[var(--bi-ink)]">
                         {title}
                     </h2>
                     {description && (
-                        <p className="mt-0.5 text-xs text-muted-foreground">
+                        <p className="mt-0.5 text-xs text-[var(--bi-muted)]">
                             {description}
                         </p>
                     )}
@@ -33,10 +34,11 @@ export function StatsPanel({
     );
 }
 
+/** Contenido de cada página del panel. */
 export function StatsPage({ children }: { children: ReactNode }) {
     return (
-        <div className="stats-glass-page min-h-[calc(100dvh-4rem)] px-4 py-6 sm:px-6 lg:px-8">
-            <div className="mx-auto flex max-w-[1400px] flex-col gap-5">
+        <div className="px-4 py-6 sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-[1600px] flex-col gap-6">
                 {children}
             </div>
         </div>

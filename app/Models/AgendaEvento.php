@@ -25,6 +25,7 @@ class AgendaEvento extends Model
         'notas',
         'estado',
         'creado_por',
+        'aviso_id',
     ];
 
     protected function casts(): array
@@ -39,6 +40,11 @@ class AgendaEvento extends Model
     public function creador(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creado_por');
+    }
+
+    public function aviso(): BelongsTo
+    {
+        return $this->belongsTo(Aviso::class);
     }
 
     public function legajos(): BelongsToMany

@@ -1,10 +1,15 @@
 <?php
 
+use App\Models\Intervencion;
 use App\Models\Legajo;
+use App\Models\MedidaAbrigo;
 use App\Models\Persona;
 use App\Models\Problematica;
+use App\Models\SubProblematica;
+use App\Models\TipoIntervencion;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 beforeEach(function () {
     DB::table('roles')->insert([
@@ -107,7 +112,7 @@ test('statistics are role protected and expose the redesigned data contract', fu
             ->where('legajosPorEstado.abiertos', 1));
 
     $this->actingAs($consulta)
-        ->get(route('estadisticas.exportar', ['preset' => 'hoy']))
+        ->get(route('estadisticas.exportar', ['preset' => 'hoy', 'formato' => 'csv']))
         ->assertDownload('estadisticas-'.today()->toDateString().'.csv');
 
     $sinRol = User::factory()->create(['rol_id' => null]);
@@ -145,6 +150,169 @@ test('legajo statistics separate period flow from current caseload', function ()
             ->where('legajosPorEstado.cerrados', 1));
 });
 
+test('statistics can be filtered by barrio, which is also offered in the catalogs', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [$persona] = crearPersonaConLegajo($usuario);
+    $centro = DB::table('barrios')->insertGetId(['nombre' => 'Centro', 'localidad_id' => $persona->localidad_id]);
+    $norte = DB::table('barrios')->insertGetId(['nombre' => 'Norte', 'localidad_id' => $persona->localidad_id]);
+    $persona->update(['barrio_id' => $centro]);
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas', ['preset' => 'hoy', 'barrio' => $centro]))
+        ->assertInertia(fn ($page) => $page
+            ->where('filtros.barrio', $centro)
+            ->where('kpis.aperturas', 1)
+            ->where('barrios.0.nombre', 'Centro')
+            ->where('catalogos.barrios', fn ($barrios) => collect($barrios)->pluck('nombre')->all() === ['Centro', 'Norte']));
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas', ['preset' => 'hoy', 'barrio' => $norte]))
+        ->assertInertia(fn ($page) => $page
+            ->where('kpis.aperturas', 0)
+            ->where('barrios', []));
+});
+
+test('statistics are exported to an Excel workbook with one sheet per section and the applied filters', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [, $legajo] = crearPersonaConLegajo($usuario);
+    $problematica = Problematica::create(['nombre' => 'Violencia familiar']);
+    $legajo->problematicas()->attach($problematica->id);
+
+    $respuesta = $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['preset' => 'hoy', 'problematica' => $problematica->id]))
+        ->assertDownload('estadisticas-'.today()->toDateString().'.xlsx');
+
+    $libro = IOFactory::load($respuesta->getFile()->getPathname());
+
+    expect($libro->getSheetNames())->toBe(['Resumen', 'Evolución', 'Problemáticas', 'Subproblemáticas', 'Medidas de abrigo', 'Barrios', 'Intervenciones', 'Tareas', 'Agenda'])
+        ->and(collect($libro->getSheetByName('Resumen')->toArray(null, true, false))->pluck(1, 0)->all())
+        ->toMatchArray(['Problemática' => 'Violencia familiar', 'Aperturas de legajos en el período' => 1])
+        ->and($libro->getSheetByName('Problemáticas')->toArray(null, true, false)[1])->toBe(['Violencia familiar', 1, 0, 1, 0, 0, 0])
+        ->and($libro->getSheetByName('Problemáticas')->toArray(null, true, false)[2][0])->toBe('Total');
+});
+
+test('statistics break problematicas down by sub-problematica and can be filtered by one', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [$persona, $legajo] = crearPersonaConLegajo($usuario);
+    $otroLegajo = $legajo->replicate()->fill(['numero_legajo' => 'PRA-ANA-777']);
+    $otroLegajo->save();
+    $abuso = Problematica::create(['nombre' => 'Abuso sexual']);
+    $grooming = SubProblematica::create(['problematica_id' => $abuso->id, 'nombre' => 'Grooming o ciberacoso']);
+    $extrafamiliar = SubProblematica::create(['problematica_id' => $abuso->id, 'nombre' => 'Extrafamiliar']);
+    $legajo->asignarProblematica($abuso->id, $grooming->id);
+    $otroLegajo->asignarProblematica($abuso->id, $extrafamiliar->id);
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.problematicas', ['preset' => 'hoy']))
+        ->assertInertia(fn ($page) => $page
+            ->where('subProblematicas', fn ($subs) => collect($subs)->pluck('total', 'nombre')->sortKeys()->all() === ['Extrafamiliar' => 1, 'Grooming o ciberacoso' => 1])
+            ->where('catalogos.subProblematicas', fn ($subs) => count($subs) === 2));
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas', ['preset' => 'hoy', 'sub_problematica' => $grooming->id]))
+        ->assertInertia(fn ($page) => $page
+            ->where('filtros.sub_problematica', $grooming->id)
+            ->where('kpis.aperturas', 1));
+});
+
+test('statistics show shelter measures by location: institution and extended family', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [, $legajo] = crearPersonaConLegajo($usuario);
+    $medida = fn (string $ubicacion, int $dias, $inicio) => MedidaAbrigo::create([
+        'legajo_id' => $legajo->id,
+        'ubicacion' => $ubicacion,
+        'duracion_dias' => $dias,
+        'fecha_inicio' => $inicio,
+        'fecha_fin' => $inicio->copy()->addDays($dias),
+    ]);
+    $medida('institucion', 90, today());
+    $medida('familia_ampliada', 45, today());
+    $medida('familia_ampliada', 180, today()->subYear());
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.legajos', ['preset' => 'mes_actual']))
+        ->assertInertia(fn ($page) => $page
+            ->where('medidasAbrigo.vigentes', ['familia_ampliada' => 1, 'institucion' => 1])
+            ->where('medidasAbrigo.iniciadas', ['familia_ampliada' => 1, 'institucion' => 1])
+            ->where('medidasAbrigo.porDuracion', [['nombre' => '45 días', 'total' => 1], ['nombre' => '90 días', 'total' => 1]]));
+});
+
+test('problematicas count every legajo active in the period, open or closed, with their interventions and totals', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [$persona, $abierto] = crearPersonaConLegajo($usuario);
+    $cerradoEnElPeriodo = $abierto->replicate()->fill([
+        'numero_legajo' => 'PRA-ANA-901',
+        'fecha_apertura' => today()->subYears(2),
+        'fecha_cierre' => today(),
+        'estado' => 'Cerrado',
+    ]);
+    $cerradoEnElPeriodo->save();
+    $cerradoAntes = $abierto->replicate()->fill([
+        'numero_legajo' => 'PRA-ANA-902',
+        'fecha_apertura' => today()->subYears(2),
+        'fecha_cierre' => today()->subYear(),
+        'estado' => 'Cerrado',
+    ]);
+    $cerradoAntes->save();
+    $abuso = Problematica::create(['nombre' => 'Abuso sexual']);
+    foreach ([$abierto, $cerradoEnElPeriodo, $cerradoAntes] as $legajo) {
+        $legajo->asignarProblematica($abuso->id);
+    }
+    $tipo = TipoIntervencion::create(['nombre' => 'Entrevista', 'activo' => true]);
+    foreach ([$abierto, $abierto, $cerradoEnElPeriodo] as $legajo) {
+        Intervencion::create([
+            'legajo_id' => $legajo->id,
+            'tipo_intervencion_id' => $tipo->id,
+            'profesional_id' => $usuario->id,
+            'fecha_intervencion' => today(),
+            'hora_intervencion' => '10:00',
+            'detalle' => 'Seguimiento.',
+        ]);
+    }
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.problematicas', ['preset' => 'mes_actual']))
+        ->assertInertia(fn ($page) => $page
+            ->where('problematicas.0.nombre', 'Abuso sexual')
+            ->where('problematicas.0.total', 2)
+            ->where('problematicas.0.abiertos', 1)
+            ->where('problematicas.0.cerrados', 1)
+            ->where('problematicas.0.intervenciones', 3)
+            ->where('problematicas.0.intervencionesAbiertos', 2)
+            ->where('problematicas.0.intervencionesCerrados', 1)
+            ->where('totalesProblematicas', [
+                'legajos' => 2,
+                'abiertos' => 1,
+                'cerrados' => 1,
+                'intervenciones' => 3,
+                'intervencionesAbiertos' => 2,
+                'intervencionesCerrados' => 1,
+            ]));
+});
+
+test('legajo statistics separate minors from people over 18 and can be filtered by population', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    [$menor, $legajoMenor] = crearPersonaConLegajo($usuario);
+    $menor->update(['fecha_nacimiento' => today()->subYears(10)]);
+    $adulta = $menor->replicate()->fill(['dni' => '30999888', 'fecha_nacimiento' => today()->subYears(19)]);
+    $adulta->save();
+    $legajoMenor->replicate()->fill(['persona_id' => $adulta->id, 'numero_legajo' => 'PRA-ANA-918', 'estado' => 'Cerrado', 'fecha_cierre' => today()])->save();
+    $legajoMenor->replicate()->fill(['persona_id' => $adulta->id, 'numero_legajo' => 'PRA-ANA-919'])->save();
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.legajos', ['preset' => 'mes_actual']))
+        ->assertInertia(fn ($page) => $page
+            ->where('legajosPorPoblacion.menores', ['total' => 1, 'abiertos' => 1, 'cerrados' => 0])
+            ->where('legajosPorPoblacion.mayores18', ['total' => 2, 'abiertos' => 1, 'cerrados' => 1]));
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.legajos', ['preset' => 'mes_actual', 'poblacion' => 'mayores18']))
+        ->assertInertia(fn ($page) => $page
+            ->where('filtros.poblacion', 'mayores18')
+            ->where('kpis.aperturas', 2)
+            ->where('legajosPorPoblacion.menores.total', 1));
+});
+
 test('selecting a problematica keeps the problematicas ranking unchanged', function () {
     $usuario = User::factory()->create(['rol_id' => 1]);
     [$persona, $legajo] = crearPersonaConLegajo($usuario);
@@ -157,10 +325,13 @@ test('selecting a problematica keeps the problematicas ranking unchanged', funct
         'estado' => 'Abierto',
         'creado_por' => $usuario->id,
     ]);
+    $tercerLegajo = $otroLegajo->replicate()->fill(['numero_legajo' => 'PRA-ANA-555']);
+    $tercerLegajo->save();
     $violencia = Problematica::create(['nombre' => 'Violencia']);
     $consumo = Problematica::create(['nombre' => 'Consumo']);
-    $legajo->problematicas()->attach([$violencia->id, $consumo->id]);
+    $legajo->problematicas()->attach($violencia->id);
     $otroLegajo->problematicas()->attach($violencia->id);
+    $tercerLegajo->problematicas()->attach($consumo->id);
 
     $this->actingAs($usuario)
         ->get(route('estadisticas.problematicas', ['preset' => 'mes_actual', 'problematica' => $consumo->id]))

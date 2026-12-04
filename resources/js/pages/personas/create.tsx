@@ -13,7 +13,7 @@ import type { FormEventHandler, ReactNode } from 'react';
 
 import ResumenErrores from '@/components/resumen-errores';
 import SelectorProblematicas from '@/components/selector-problematicas';
-import { Badge } from '@/components/ui/badge';
+import type { ProblematicaOpcion } from '@/components/selector-problematicas';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -48,7 +48,7 @@ interface Responsable {
 
 interface CreatePersonaProps {
     provincias: Opcion[];
-    problematicas: Opcion[];
+    problematicas: ProblematicaOpcion[];
     modoLegajo?: boolean;
     problematicaOtrosId?: number | null;
     requiereResponsable?: boolean;
@@ -84,7 +84,8 @@ const FIELD_LABELS: Record<string, string> = {
     barrio_id: 'Barrio',
     observaciones: 'Observaciones',
     abrir_legajo: 'Abrir legajo',
-    legajo_problematicas: 'Problemática',
+    legajo_problematica_id: 'Problemática',
+    legajo_sub_problematica_id: 'Subproblemática',
     legajo_problematica_otros: 'Especificación de «Otros»',
     legajo_nivel_riesgo: 'Nivel de riesgo',
     legajo_origen_derivacion: 'Origen de la derivación',
@@ -155,7 +156,8 @@ export default function CreatePersona({
         abrir_legajo: modoLegajo,
         legajo_nivel_riesgo: '',
         legajo_origen_derivacion: '',
-        legajo_problematicas: [] as number[],
+        legajo_problematica_id: null as number | null,
+        legajo_sub_problematica_id: null as number | null,
         legajo_problematica_otros: '',
         legajo_observaciones: '',
         legajo_profesional_id: '',
@@ -244,11 +246,7 @@ export default function CreatePersona({
     const submit: FormEventHandler = (event) => {
         event.preventDefault();
 
-        if (
-            modoLegajo &&
-            requiereResponsable &&
-            !data.legajo_profesional_id
-        ) {
+        if (modoLegajo && requiereResponsable && !data.legajo_profesional_id) {
             setResponsableDialogOpen(true);
 
             return;
@@ -310,11 +308,12 @@ export default function CreatePersona({
             complete: data.abrir_legajo
                 ? Boolean(
                       data.legajo_nivel_riesgo &&
-                      data.legajo_problematicas.length &&
-                      (problematicaOtrosId === null ||
-                          !data.legajo_problematicas.includes(
-                              problematicaOtrosId,
-                          ) ||
+                      data.legajo_problematica_id &&
+                      (!problematicas.find(
+                          (item) => item.id === data.legajo_problematica_id,
+                      )?.sub_problematicas.length ||
+                          data.legajo_sub_problematica_id) &&
+                      (data.legajo_problematica_id !== problematicaOtrosId ||
                           data.legajo_problematica_otros.trim()),
                   )
                 : true,
@@ -901,7 +900,7 @@ export default function CreatePersona({
                                             )}
                                             <fieldset className="m-0 border-0 p-0">
                                                 <legend className={labelClass}>
-                                                    Problemáticas{' '}
+                                                    Problemática{' '}
                                                     <span className="text-destructive">
                                                         *
                                                     </span>
@@ -909,17 +908,29 @@ export default function CreatePersona({
                                                 <div className="mt-2">
                                                     <SelectorProblematicas
                                                         opciones={problematicas}
-                                                        seleccionadas={
-                                                            data.legajo_problematicas
+                                                        seleccionada={
+                                                            data.legajo_problematica_id
                                                         }
-                                                        onChange={(ids) =>
+                                                        onChange={(id) =>
                                                             setData(
-                                                                'legajo_problematicas',
-                                                                ids,
+                                                                'legajo_problematica_id',
+                                                                id,
+                                                            )
+                                                        }
+                                                        subSeleccionada={
+                                                            data.legajo_sub_problematica_id
+                                                        }
+                                                        onSubChange={(id) =>
+                                                            setData(
+                                                                'legajo_sub_problematica_id',
+                                                                id,
                                                             )
                                                         }
                                                         error={
-                                                            errors.legajo_problematicas
+                                                            errors.legajo_problematica_id
+                                                        }
+                                                        errorSub={
+                                                            errors.legajo_sub_problematica_id
                                                         }
                                                         errorId="legajo_problematicas-error"
                                                         idOtros={
@@ -944,7 +955,7 @@ export default function CreatePersona({
                                                 <div id="legajo_problematicas-error">
                                                     <FieldError
                                                         message={
-                                                            errors.legajo_problematicas
+                                                            errors.legajo_problematica_id
                                                         }
                                                     />
                                                 </div>
@@ -1150,17 +1161,6 @@ export default function CreatePersona({
                                     </p>
                                 </CardContent>
                             </Card>
-
-                            <div className="rounded-lg bg-[#4F498E] p-5 text-white">
-                                <Badge className="border-0 bg-[#6B8F71] text-white">
-                                    Gestión protegida
-                                </Badge>
-                                <p className="mt-3 text-sm leading-6 text-white/75">
-                                    Completá los datos con precisión. Podrás
-                                    agregar documentos e intervenciones desde el
-                                    legajo.
-                                </p>
-                            </div>
                         </aside>
                     </div>
                 </div>
@@ -1173,8 +1173,8 @@ export default function CreatePersona({
                     <DialogHeader>
                         <DialogTitle>Vincular responsable</DialogTitle>
                         <DialogDescription>
-                            Antes de crear el legajo, seleccioná quién quedará
-                            a cargo del seguimiento del caso.
+                            Antes de crear el legajo, seleccioná quién quedará a
+                            cargo del seguimiento del caso.
                         </DialogDescription>
                     </DialogHeader>
                     <div>
@@ -1205,9 +1205,7 @@ export default function CreatePersona({
                                 </option>
                             ))}
                         </select>
-                        <FieldError
-                            message={errors.legajo_profesional_id}
-                        />
+                        <FieldError message={errors.legajo_profesional_id} />
                     </div>
                     <DialogFooter>
                         <Button
@@ -1219,9 +1217,7 @@ export default function CreatePersona({
                         </Button>
                         <Button
                             type="button"
-                            disabled={
-                                processing || !data.legajo_profesional_id
-                            }
+                            disabled={processing || !data.legajo_profesional_id}
                             onClick={guardar}
                             className="bg-[#2C4A5E] text-white hover:bg-[#1F394B]"
                         >
