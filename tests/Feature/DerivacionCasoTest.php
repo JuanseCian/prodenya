@@ -68,7 +68,12 @@ test('a professional can accept a legajo derivation and become responsible', fun
     $derivacion = DerivacionCaso::firstOrFail();
     expect($derivacion->estado)->toBe(DerivacionCaso::ESTADO_PENDIENTE);
     expect($legajo->fresh()->profesional_id)->toBeNull();
-    Notification::assertSentTo($profesional, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_recibida');
+    Notification::assertSentTo(
+        $profesional,
+        DerivacionCasoNotification::class,
+        fn ($notification) => $notification->evento === 'derivacion_recibida'
+            && $notification->url === route('legajos.show', [$legajo, 'derivacion' => $derivacion->id]),
+    );
 
     $conversacion = $derivacion->conversaciones()->firstOrFail();
     expect($conversacion->usuarios()->whereKey($coordinador->id)->exists())->toBeTrue()

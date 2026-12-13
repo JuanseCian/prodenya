@@ -267,11 +267,39 @@ export default function LegajoShow({
     problematicaOtrosId = null,
     causasPenales = [],
 }: Props) {
-    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const page = usePage();
+    const errors = (page.props.errors ?? {}) as Record<string, string>;
     const cerrado = legajo.estado === 'Cerrado';
     const alcanzoMaximoResponsables =
         responsables.length >= MAX_RESPONSABLES_ACTIVOS;
-    const [derivacionesOpen, setDerivacionesOpen] = useState(false);
+    const [derivacionDestacadaId] = useState<number | null>(() => {
+        const id = Number(
+            new URLSearchParams(page.url.split('?')[1] ?? '').get('derivacion'),
+        );
+
+        return secciones.derivaciones &&
+            derivaciones.some((derivacion) => derivacion.id === id)
+            ? id
+            : null;
+    });
+    const [derivacionesOpen, setDerivacionesOpen] = useState(
+        derivacionDestacadaId !== null,
+    );
+
+    /** Al llegar desde una notificación, lleva la vista a esa derivación. */
+    useEffect(() => {
+        if (derivacionDestacadaId === null) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            document
+                .getElementById(`derivacion-${derivacionDestacadaId}`)
+                ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }, 250);
+
+        return () => window.clearTimeout(timeout);
+    }, [derivacionDestacadaId]);
     const [cierreOpen, setCierreOpen] = useState(false);
     const [vistaActa, setVistaActa] = useState<string | null>(null);
     const [filtroTipoIntervencion, setFiltroTipoIntervencion] =
@@ -1771,7 +1799,13 @@ export default function LegajoShow({
                                                     (derivacion) => (
                                                         <article
                                                             key={derivacion.id}
-                                                            className="rounded-lg border border-[#DCE3DF] bg-[#FBFCFB] p-4"
+                                                            id={`derivacion-${derivacion.id}`}
+                                                            className={`rounded-lg border p-4 ${
+                                                                derivacion.id ===
+                                                                derivacionDestacadaId
+                                                                    ? 'border-[#6B8F71] bg-[#F2F9F4] ring-2 ring-[#6B8F71]/30'
+                                                                    : 'border-[#DCE3DF] bg-[#FBFCFB]'
+                                                            }`}
                                                         >
                                                             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                                                 <div>

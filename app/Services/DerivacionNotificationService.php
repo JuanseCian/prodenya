@@ -65,7 +65,7 @@ class DerivacionNotificationService
             evento: 'derivacion_recibida',
             titulo: 'Nueva derivación',
             mensaje: "Recibiste una derivación del legajo {$legajo->numero_legajo}.",
-            url: route('legajos.show', $legajo),
+            url: route('legajos.show', [$legajo, 'derivacion' => $derivacion->id]),
             legajoId: $legajo->id,
             derivacionId: $derivacion->id,
         ));
@@ -131,7 +131,7 @@ class DerivacionNotificationService
         $destinatarios->each(fn (User $usuario) => $usuario->notify(new DerivacionVencimientoNotification(
             titulo: $diasRestantes > 0 ? 'Derivación por vencer' : 'Derivación vence hoy',
             mensaje: $mensaje,
-            url: route('legajos.show', $legajo),
+            url: route('legajos.show', [$legajo, 'derivacion' => $derivacion->id]),
             legajoId: $legajo->id,
             derivacionId: $derivacion->id,
             diasRestantes: $diasRestantes,
