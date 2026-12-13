@@ -8,6 +8,7 @@ use App\Models\CasoResponsable;
 use App\Models\DerivacionCaso;
 use App\Models\Intervencion;
 use App\Models\Legajo;
+use App\Models\LegajoProblematicaCambio;
 use App\Models\MailMessage;
 use App\Models\Tarea;
 use App\Models\User;
@@ -16,8 +17,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Estadísticas individuales de un legajo: actividad, circuito de derivaciones,
- * documentación y auditoría, más un resumen de puntos clave en lenguaje simple.
+ * Estadísticas individuales de un legajo: actividad, problemáticas, circuito de derivaciones,
+ * documentación y auditoría, más alertas de seguimiento y un resumen de puntos clave en lenguaje simple.
  */
 class LegajoEstadisticasService
 {
@@ -31,6 +32,22 @@ class LegajoEstadisticasService
         'rechazada' => 'Rechazadas',
         'cancelada' => 'Canceladas',
     ];
+
+    /**
+     * Días sin intervenciones a partir de los cuales un legajo abierto muestra un aviso (amarillo)
+     * y una alerta (roja), según su nivel de riesgo. Sin nivel cargado se usa «Bajo».
+     *
+     * @var array<string, array{aviso: int, alerta: int}>
+     */
+    public const UMBRALES_SEGUIMIENTO = [
+        'Critico' => ['aviso' => 7, 'alerta' => 15],
+        'Alto' => ['aviso' => 15, 'alerta' => 30],
+        'Medio' => ['aviso' => 30, 'alerta' => 45],
+        'Bajo' => ['aviso' => 45, 'alerta' => 60],
+    ];
+
+    /** Días de anticipación con que una tarea por vencer genera un aviso. */
+    private const DIAS_AVISO_TAREAS = 3;
 
     /**
      * @return array<string, mixed>
@@ -47,6 +64,7 @@ class LegajoEstadisticasService
         $documentacion = $this->documentacion($legajo, $intervenciones, $usuario);
         $puedeVerDetalleAccesos = $usuario->tieneRol('admin', 'coordinador');
         $auditoria = $this->auditoria($accesos, $puedeVerDetalleAccesos);
+        $problematicas = $usuario->puedeVerSeccionLegajo('situacion') ? $this->problematicas($legajo) : null;
 
         $ultima = $actividad['ultima'] ? CarbonImmutable::parse($actividad['ultima']) : null;
         $firmadas = $documentacion['firmas']['responsable'];
@@ -71,8 +89,10 @@ class LegajoEstadisticasService
 
         return [
             'resumen' => $resumen,
-            'puntos_clave' => $this->puntosClave($resumen, $actividad, $circuito, $documentacion, $auditoria),
+            'alertas' => $this->alertas($legajo, $intervenciones, $derivaciones, $hoy),
+            'puntos_clave' => $this->puntosClave($resumen, $actividad, $circuito, $documentacion, $auditoria, $problematicas),
             'actividad' => $actividad,
+            'problematicas' => $problematicas,
             'circuito' => $circuito,
             'documentacion' => $documentacion,
             'auditoria' => $auditoria,
@@ -126,6 +146,125 @@ class LegajoEstadisticasService
                 'canceladas' => $tareas->where('estado', 'cancelada')->count(),
             ],
         ];
+    }
+
+    /**
+     * Problemática vigente y el historial de cambios, del más reciente al más antiguo.
+     *
+     * @return array{vigente: ?string, cambios: int, historial: array<int, array{fecha: ?string, anterior: ?string, nueva: string, motivo: ?string, registrado_por: ?string}>}
+     */
+    private function problematicas(Legajo $legajo): array
+    {
+        $historial = $legajo->cambiosProblematica()
+            ->with(['problematicaAnterior', 'subProblematicaAnterior', 'problematicaNueva', 'subProblematicaNueva', 'registradoPor'])
+            ->get()
+            ->map(fn (LegajoProblematicaCambio $cambio): array => [
+                'fecha' => $cambio->fecha_cambio?->toDateString(),
+                'anterior' => $cambio->etiquetaAnterior(),
+                'nueva' => $cambio->etiquetaNueva(),
+                'motivo' => $cambio->motivo,
+                'registrado_por' => $cambio->registradoPor?->name,
+            ])
+            ->values();
+
+        return [
+            'vigente' => $legajo->problematicaVigente()?->etiquetaEnLegajo(),
+            'cambios' => $historial->count(),
+            'historial' => $historial->all(),
+        ];
+    }
+
+    /**
+     * Señales de seguimiento de un legajo abierto: tiempo sin intervenciones según su nivel de riesgo,
+     * tareas vencidas o por vencer y derivaciones con plazo vencido o próximo. Las alertas van primero.
+     *
+     * @param  Collection<int, Intervencion>  $intervenciones
+     * @param  Collection<int, DerivacionCaso>  $derivaciones
+     * @return array<int, array{nivel: string, texto: string}>
+     */
+    private function alertas(Legajo $legajo, Collection $intervenciones, Collection $derivaciones, CarbonImmutable $hoy): array
+    {
+        if ($legajo->estado === 'Cerrado') {
+            return [];
+        }
+
+        $alertas = [];
+        $nivelRiesgo = array_key_exists((string) $legajo->nivel_riesgo, self::UMBRALES_SEGUIMIENTO) ? $legajo->nivel_riesgo : 'Bajo';
+        $umbral = self::UMBRALES_SEGUIMIENTO[$nivelRiesgo];
+        $ultima = $intervenciones->pluck('fecha_intervencion')->filter()
+            ->sortByDesc(fn (CarbonInterface $fecha) => $fecha->getTimestamp())
+            ->first();
+        $referencia = $ultima ?? $legajo->fecha_apertura;
+
+        if ($referencia !== null) {
+            $diasSinIntervencion = $this->dias($referencia, $hoy);
+            $nivel = match (true) {
+                $diasSinIntervencion >= $umbral['alerta'] => 'alerta',
+                $diasSinIntervencion >= $umbral['aviso'] => 'aviso',
+                default => null,
+            };
+
+            if ($nivel !== null) {
+                $alertas[] = ['nivel' => $nivel, 'texto' => sprintf(
+                    '%s sin intervenciones (riesgo %s: aviso a los %d días, alerta a los %d).',
+                    $ultima ? 'Lleva '.$this->plural($diasSinIntervencion, 'día', 'días') : 'Desde la apertura pasaron '.$this->plural($diasSinIntervencion, 'día', 'días'),
+                    $nivelRiesgo === 'Critico' ? 'crítico' : mb_strtolower($nivelRiesgo),
+                    $umbral['aviso'],
+                    $umbral['alerta'],
+                )];
+            }
+        }
+
+        $tareasAbiertas = Tarea::query()
+            ->where('legajo_id', $legajo->id)
+            ->whereIn('estado', ['pendiente', 'en_progreso'])
+            ->whereNotNull('fecha_limite')
+            ->get(['fecha_limite']);
+        $tareasVencidas = $tareasAbiertas->filter(fn (Tarea $tarea) => $tarea->fecha_limite->lessThan($hoy))->count();
+        $tareasPorVencer = $tareasAbiertas
+            ->filter(fn (Tarea $tarea) => $tarea->fecha_limite->betweenIncluded($hoy, $hoy->addDays(self::DIAS_AVISO_TAREAS)))
+            ->count();
+
+        if ($tareasVencidas > 0) {
+            $alertas[] = ['nivel' => 'alerta', 'texto' => sprintf('%s.', $this->plural($tareasVencidas, 'tarea vencida sin completar', 'tareas vencidas sin completar'))];
+        }
+
+        if ($tareasPorVencer > 0) {
+            $alertas[] = ['nivel' => 'aviso', 'texto' => sprintf(
+                '%s en los próximos %d días.',
+                $this->plural($tareasPorVencer, 'tarea vence', 'tareas vencen'),
+                self::DIAS_AVISO_TAREAS,
+            )];
+        }
+
+        $diasAvisoDerivaciones = max(DerivacionNotificationService::UMBRALES_DIAS);
+        $derivacionesConPlazo = $derivaciones
+            ->where('estado', DerivacionCaso::ESTADO_PENDIENTE)
+            ->filter(fn (DerivacionCaso $derivacion) => $derivacion->fecha_limite !== null);
+        $derivacionesVencidas = $derivacionesConPlazo
+            ->filter(fn (DerivacionCaso $derivacion) => CarbonImmutable::parse($derivacion->fecha_limite)->startOfDay()->lessThan($hoy))
+            ->count();
+        $derivacionesPorVencer = $derivacionesConPlazo
+            ->filter(fn (DerivacionCaso $derivacion) => CarbonImmutable::parse($derivacion->fecha_limite)->startOfDay()->betweenIncluded($hoy, $hoy->addDays($diasAvisoDerivaciones)))
+            ->count();
+
+        if ($derivacionesVencidas > 0) {
+            $alertas[] = ['nivel' => 'alerta', 'texto' => sprintf(
+                '%s sin respuesta con el plazo vencido.',
+                $this->plural($derivacionesVencidas, 'derivación', 'derivaciones'),
+            )];
+        }
+
+        if ($derivacionesPorVencer > 0) {
+            $alertas[] = ['nivel' => 'aviso', 'texto' => sprintf(
+                '%s sin respuesta %s en los próximos %d días.',
+                $this->plural($derivacionesPorVencer, 'derivación', 'derivaciones'),
+                $derivacionesPorVencer === 1 ? 'vence' : 'vencen',
+                $diasAvisoDerivaciones,
+            )];
+        }
+
+        return collect($alertas)->sortBy(fn (array $alerta) => $alerta['nivel'] === 'alerta' ? 0 : 1)->values()->all();
     }
 
     /**
@@ -246,9 +385,10 @@ class LegajoEstadisticasService
      * @param  array<string, mixed>  $circuito
      * @param  array<string, mixed>  $documentacion
      * @param  array<string, mixed>  $auditoria
+     * @param  array<string, mixed>|null  $problematicas
      * @return array<int, array{tema: string, texto: string}>
      */
-    private function puntosClave(array $resumen, array $actividad, array $circuito, array $documentacion, array $auditoria): array
+    private function puntosClave(array $resumen, array $actividad, array $circuito, array $documentacion, array $auditoria, ?array $problematicas): array
     {
         $puntos = [];
         $total = $resumen['intervenciones'];
@@ -276,6 +416,14 @@ class LegajoEstadisticasService
             $puntos[] = ['tema' => 'actividad', 'texto' => $profesionales === 1
                 ? sprintf('Todas las intervenciones las registró %s.', $principal['nombre'])
                 : sprintf('Intervinieron %d profesionales; quien más intervino es %s (%d).', $profesionales, $principal['nombre'], $principal['total'])];
+        }
+
+        if ($problematicas !== null && $problematicas['cambios'] > 0) {
+            $puntos[] = ['tema' => 'problematicas', 'texto' => sprintf(
+                'La problemática cambió %s; la vigente es «%s».',
+                $this->plural($problematicas['cambios'], 'vez', 'veces'),
+                $problematicas['vigente'] ?? $problematicas['historial'][0]['nueva'],
+            )];
         }
 
         if ($resumen['derivaciones_pendientes'] > 0) {

@@ -305,7 +305,7 @@ class DerivacionCasoController extends Controller
             evento: $evento,
             titulo: $titulo,
             mensaje: $mensaje,
-            url: route('legajos.show', $derivacion->legajo),
+            url: route('legajos.show', ['legajo' => $derivacion->legajo, 'derivacion' => $derivacion->id]),
             legajoId: $derivacion->legajo_id,
             derivacionId: $derivacion->id,
         ));

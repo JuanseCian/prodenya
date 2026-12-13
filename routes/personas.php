@@ -101,6 +101,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/mayores-18', [LegajoController::class, 'mayores18'])->name('mayores18.index');
         Route::get('/legajos/{legajo}/estadisticas', [LegajoController::class, 'estadisticas'])
             ->name('legajos.estadisticas')->whereNumber('legajo');
+        Route::get('/legajos/{legajo}/estadisticas/exportar', [LegajoController::class, 'exportarEstadisticas'])
+            ->name('legajos.estadisticas.exportar')->whereNumber('legajo');
         Route::get('/legajos/{legajo}/documentacion', [CudController::class, 'show'])
             ->name('legajos.documentacion')->whereNumber('legajo');
         Route::get('/legajos/{legajo}/documentacion/cud/archivos/{cudArchivo}', [CudController::class, 'download'])

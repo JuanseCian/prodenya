@@ -415,16 +415,12 @@ test('a quick acta linked to a legajo has a complete read-only view from the leg
             ->where('acta.vista_url', route('actas.vista', $acta)));
 });
 
-test('the home shows the quick acta shortcut only to roles that can use it', function () {
+test('the home no longer shows the quick acta shortcut', function () {
     $this->actingAs(User::factory()->create(['rol_id' => 5]))
         ->get(route('home'))
         ->assertOk()
-        ->assertSee('id="home-quick-acta-orbital"', false);
-
-    $this->actingAs(User::factory()->create(['rol_id' => 3]))
-        ->get(route('home'))
-        ->assertOk()
-        ->assertDontSee('id="home-quick-acta-orbital"', false);
+        ->assertDontSee('id="home-quick-acta-orbital"', false)
+        ->assertDontSee('Ver actas');
 });
 
 test('the unlinked actas section lists only actas without legajo, with their readable content', function () {

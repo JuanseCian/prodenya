@@ -57,15 +57,15 @@ test('the «Otros» detail is stored with the legajo and shown in its view', fun
     $admin = User::factory()->create(['rol_id' => 1]);
     $otros = Problematica::create(['nombre' => 'Otros']);
 
-    $this->actingAs($admin)
+    $response = $this->actingAs($admin)
         ->post(route('legajos.store'), datosNuevoLegajo([
             'legajo_problematica_id' => $otros->id,
             'legajo_problematica_otros' => 'Conflicto en la escuela',
         ]))
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('legajos.index'));
+        ->assertSessionHasNoErrors();
 
     $legajo = Legajo::sole();
+    $response->assertRedirect(route('legajos.show', $legajo));
 
     expect($legajo->problematicas()->sole()->pivot->detalle)->toBe('Conflicto en la escuela');
 

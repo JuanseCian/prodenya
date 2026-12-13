@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\DerivacionCaso;
 use App\Models\Intervencion;
 use App\Models\Legajo;
+use App\Models\Persona;
 use App\Models\VinculoFamiliar;
 use PhpOffice\PhpWord\Element\Section;
 use PhpOffice\PhpWord\Element\Table;
@@ -241,7 +242,7 @@ class LegajoWordExportService
         $tabla = $section->addTable(self::ESTILO_TABLA);
         $this->agregarFilaDato($tabla, 'Número de legajo', (string) $legajo->numero_legajo, 0);
         $this->agregarFilaDato($tabla, 'Apellido y nombre', $nombreCompleto, 1);
-        $this->agregarFilaDato($tabla, 'DNI', $persona?->dni ?? '—', 2);
+        $this->agregarFilaDato($tabla, 'DNI', $persona?->dni ?? (isset(Persona::MOTIVOS_SIN_DNI[$persona?->motivo_sin_dni]) ? 'Sin DNI · '.Persona::MOTIVOS_SIN_DNI[$persona->motivo_sin_dni] : '—'), 2);
         $this->agregarFilaDato($tabla, 'Fecha de nacimiento', $persona?->fecha_nacimiento?->format('d/m/Y') ?? '—', 3);
         $this->agregarFilaDato($tabla, 'Edad', $persona?->fecha_nacimiento ? "{$persona->fecha_nacimiento->age} años" : '—', 4);
         $this->agregarFilaDato($tabla, 'Fecha de apertura', $legajo->fecha_apertura?->format('d/m/Y') ?? '—', 5);

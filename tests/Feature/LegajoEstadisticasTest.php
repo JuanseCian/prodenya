@@ -4,10 +4,14 @@ use App\Models\DerivacionCaso;
 use App\Models\Intervencion;
 use App\Models\Legajo;
 use App\Models\Persona;
+use App\Models\Problematica;
+use App\Models\Tarea;
 use App\Models\TipoIntervencion;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 beforeEach(function () {
     DB::table('roles')->insert([
@@ -102,7 +106,149 @@ test('only admins and coordinators see who accessed the legajo, and hidden secti
             ->where('estadisticas.auditoria.total', 1)
             ->where('estadisticas.auditoria.puede_ver_detalle', false)
             ->where('estadisticas.auditoria.por_usuario', [])
-            ->where('estadisticas.documentacion.auh', null));
+            ->where('estadisticas.documentacion.auh', null)
+            ->where('estadisticas.problematicas', null));
+});
+
+test('the statistics page shows the current problematica and its change history', function () {
+    $admin = User::factory()->create(['rol_id' => 1, 'name' => 'Lic. Paula Díaz']);
+    $legajo = crearLegajoParaEstadisticas($admin);
+    $consumo = Problematica::create(['nombre' => 'Consumo problemático']);
+    $violencia = Problematica::create(['nombre' => 'Violencia familiar']);
+    $legajo->asignarProblematica($consumo->id);
+    $legajo->cambiarProblematica($violencia->id, null, null, 'Nueva evaluación del equipo.', Carbon::parse('2026-10-05'), $admin);
+
+    $this->actingAs($admin)
+        ->get(route('legajos.estadisticas', $legajo))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('estadisticas.problematicas', [
+                'vigente' => 'Violencia familiar',
+                'cambios' => 1,
+                'historial' => [[
+                    'fecha' => '2026-10-05',
+                    'anterior' => 'Consumo problemático',
+                    'nueva' => 'Violencia familiar',
+                    'motivo' => 'Nueva evaluación del equipo.',
+                    'registrado_por' => 'Lic. Paula Díaz',
+                ]],
+            ])
+            ->where('estadisticas.puntos_clave', [
+                ['tema' => 'actividad', 'texto' => 'Todavía no hay intervenciones registradas en este legajo.'],
+                ['tema' => 'problematicas', 'texto' => 'La problemática cambió 1 vez; la vigente es «Violencia familiar».'],
+            ]));
+});
+
+test('an open legajo warns when it goes too long without interventions according to its risk level', function (string $nivelRiesgo, string $ultimaIntervencion, array $alertas) {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaEstadisticas($admin);
+    $legajo->update(['nivel_riesgo' => $nivelRiesgo]);
+    $tipo = TipoIntervencion::create(['nombre' => 'Entrevista', 'activo' => true]);
+    crearIntervencionParaEstadisticas($legajo, $tipo, $admin, $ultimaIntervencion, firmada: true);
+
+    $this->actingAs($admin)
+        ->get(route('legajos.estadisticas', $legajo))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('estadisticas.alertas', $alertas));
+})->with([
+    'critical risk after 8 days gets a warning' => ['Critico', '2026-11-12', [
+        ['nivel' => 'aviso', 'texto' => 'Lleva 8 días sin intervenciones (riesgo crítico: aviso a los 7 días, alerta a los 15).'],
+    ]],
+    'critical risk after 16 days gets an alert' => ['Critico', '2026-11-04', [
+        ['nivel' => 'alerta', 'texto' => 'Lleva 16 días sin intervenciones (riesgo crítico: aviso a los 7 días, alerta a los 15).'],
+    ]],
+    'low risk after 16 days has no alert' => ['Bajo', '2026-11-04', []],
+]);
+
+test('a legajo without interventions counts the days since it was opened', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaEstadisticas($admin);
+
+    $this->actingAs($admin)
+        ->get(route('legajos.estadisticas', $legajo))
+        ->assertInertia(fn (Assert $page) => $page->where('estadisticas.alertas', [
+            ['nivel' => 'alerta', 'texto' => 'Desde la apertura pasaron 102 días sin intervenciones (riesgo medio: aviso a los 30 días, alerta a los 45).'],
+        ]));
+});
+
+test('overdue tasks and referrals raise alerts and the ones about to expire raise warnings', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $destinatario = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaEstadisticas($admin);
+    $tipo = TipoIntervencion::create(['nombre' => 'Entrevista', 'activo' => true]);
+    crearIntervencionParaEstadisticas($legajo, $tipo, $admin, '2026-11-19', firmada: true);
+
+    crearTareaParaEstadisticas($legajo, $admin, 'pendiente', '2026-11-18');
+    crearTareaParaEstadisticas($legajo, $admin, 'en_progreso', '2026-11-22');
+    crearTareaParaEstadisticas($legajo, $admin, 'completada', '2026-11-01');
+    crearTareaParaEstadisticas($legajo, $admin, 'pendiente', '2026-12-15');
+    crearDerivacionParaEstadisticas($legajo, $admin, $destinatario, 'pendiente', '2026-11-10 10:00:00')
+        ->update(['fecha_limite' => '2026-11-19 12:00:00']);
+    crearDerivacionParaEstadisticas($legajo, $admin, $destinatario, 'pendiente', '2026-11-15 10:00:00')
+        ->update(['fecha_limite' => '2026-11-21 12:00:00']);
+    crearDerivacionParaEstadisticas($legajo, $admin, $destinatario, 'aceptada', '2026-11-01 10:00:00', aceptadaEn: '2026-11-02 10:00:00')
+        ->update(['fecha_limite' => '2026-11-05 12:00:00']);
+
+    $this->actingAs($admin)
+        ->get(route('legajos.estadisticas', $legajo))
+        ->assertInertia(fn (Assert $page) => $page->where('estadisticas.alertas', [
+            ['nivel' => 'alerta', 'texto' => '1 tarea vencida sin completar.'],
+            ['nivel' => 'alerta', 'texto' => '1 derivación sin respuesta con el plazo vencido.'],
+            ['nivel' => 'aviso', 'texto' => '1 tarea vence en los próximos 3 días.'],
+            ['nivel' => 'aviso', 'texto' => '1 derivación sin respuesta vence en los próximos 3 días.'],
+        ]));
+});
+
+test('a closed legajo shows no follow-up alerts', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaEstadisticas($admin);
+    $legajo->update(['estado' => 'Cerrado', 'fecha_cierre' => '2026-11-01']);
+    crearTareaParaEstadisticas($legajo, $admin, 'pendiente', '2026-11-10');
+
+    $this->actingAs($admin)
+        ->get(route('legajos.estadisticas', $legajo))
+        ->assertInertia(fn (Assert $page) => $page->where('estadisticas.alertas', []));
+});
+
+test('the statistics page includes the national and provincial child protection laws', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaEstadisticas($admin);
+
+    $this->actingAs($admin)
+        ->get(route('legajos.estadisticas', $legajo))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('marcoNormativo.leyes.0.numero', '26.061')
+            ->where('marcoNormativo.leyes.1.numero', '13.298')
+            ->where('marcoNormativo.leyenda', fn (string $leyenda) => str_contains($leyenda, 'Información confidencial')));
+});
+
+test('the legajo statistics are exported to Excel and the download is audited', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaEstadisticas($admin);
+
+    $response = $this->actingAs($admin)
+        ->get(route('legajos.estadisticas.exportar', $legajo))
+        ->assertOk()
+        ->assertDownload("estadisticas-legajo-{$legajo->numero_legajo}.xlsx");
+
+    expect(IOFactory::load($response->getFile()->getPathname())->getSheetNames())
+        ->toBe(['Resumen', 'Actividad', 'Problemáticas', 'Derivaciones', 'Documentación y accesos', 'Marco normativo'])
+        ->and($legajo->accesos()->where('usuario_id', $admin->id)->pluck('tipo_accion')->all())
+        ->toBe(['Descarga']);
+});
+
+test('users who cannot see the legajo statistics cannot export them', function () {
+    $consulta = User::factory()->create([
+        'rol_id' => 3,
+        'secciones_legajo_visibles' => ['persona'],
+    ]);
+    $legajo = crearLegajoParaEstadisticas($consulta);
+
+    $this->actingAs($consulta)
+        ->get(route('legajos.estadisticas.exportar', $legajo))
+        ->assertForbidden();
+
+    expect($legajo->accesos()->count())->toBe(0);
 });
 
 function crearLegajoParaEstadisticas(User $usuario): Legajo
@@ -142,6 +288,19 @@ function crearIntervencionParaEstadisticas(Legajo $legajo, TipoIntervencion $tip
         'detalle' => 'Seguimiento.',
         'firma_nombre' => $firmada ? $profesional->name : null,
         'creado_por' => $profesional->id,
+    ]);
+}
+
+function crearTareaParaEstadisticas(Legajo $legajo, User $usuario, string $estado, string $fechaLimite): Tarea
+{
+    return Tarea::create([
+        'titulo' => 'Seguimiento',
+        'prioridad' => 'normal',
+        'estado' => $estado,
+        'fecha_limite' => $fechaLimite,
+        'asignado_a' => $usuario->id,
+        'creado_por' => $usuario->id,
+        'legajo_id' => $legajo->id,
     ]);
 }
 

@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Barrio;
 use App\Models\Legajo;
 use App\Models\Localidad;
+use App\Models\Persona;
 use App\Models\Provincia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,6 +22,14 @@ class UpdateLegajoRequest extends FormRequest
             && $this->user()->puedeVerSeccionLegajo('situacion');
     }
 
+    protected function prepareForValidation(): void
+    {
+        // El DNI se guarda solo con dígitos (acepta que lo escriban con puntos).
+        if ($this->filled('dni')) {
+            $this->merge(['dni' => preg_replace('/\D/', '', (string) $this->input('dni'))]);
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -28,8 +37,25 @@ class UpdateLegajoRequest extends FormRequest
             'origen_derivacion' => ['required', 'string', 'max:255'],
             'profesional_id' => ['prohibited'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
+            'dni' => $this->reglasDni(),
             ...$this->reglasUbicacion(),
         ];
+    }
+
+    /**
+     * El DNI solo se puede completar cuando la persona se registró sin DNI; una vez cargado no se cambia desde acá.
+     *
+     * @return array<int, mixed>
+     */
+    private function reglasDni(): array
+    {
+        $persona = $this->route('legajo')?->persona;
+
+        if (! $this->user()?->puedeVerSeccionLegajo('persona') || $persona === null || filled($persona->dni)) {
+            return ['prohibited'];
+        }
+
+        return ['nullable', 'regex:/^\d{7,8}$/', Rule::unique(Persona::class, 'dni')];
     }
 
     /**
@@ -75,6 +101,9 @@ class UpdateLegajoRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'dni.prohibited' => 'El DNI de esta persona ya está cargado.',
+            'dni.regex' => 'El DNI debe tener 7 u 8 dígitos, solo números (sin puntos ni espacios).',
+            'dni.unique' => 'Ya existe otra persona registrada con ese DNI.',
             'nivel_riesgo.required' => 'Seleccioná el nivel de riesgo (Bajo, Medio, Alto o Crítico).',
             'nivel_riesgo.in' => 'El nivel de riesgo debe ser Bajo, Medio, Alto o Crítico.',
             'origen_derivacion.required' => 'Indicá la institución o referente que deriva el caso.',

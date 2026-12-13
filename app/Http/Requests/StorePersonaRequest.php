@@ -30,11 +30,18 @@ class StorePersonaRequest extends FormRequest
     public function rules(): array
     {
         $conLegajo = $this->boolean('abrir_legajo');
+        $sinDni = $this->boolean('sin_dni');
 
         return [
             'nombre' => ['required', 'string', 'max:100'],
             'apellido' => ['required', 'string', 'max:100'],
-            'dni' => ['required', 'regex:/^\d{7,8}$/', Rule::unique(Persona::class, 'dni')],
+            'sin_dni' => ['nullable', 'boolean'],
+            'dni' => $sinDni
+                ? ['prohibited']
+                : ['required', 'regex:/^\d{7,8}$/', Rule::unique(Persona::class, 'dni')],
+            'motivo_sin_dni' => $sinDni
+                ? ['required', Rule::in(array_keys(Persona::MOTIVOS_SIN_DNI))]
+                : ['prohibited'],
             'fecha_nacimiento' => ['required', 'date', 'before_or_equal:today', 'after:1900-01-01'],
             'genero' => ['required', 'in:M,F,X,NO_ESPECIFICA'],
             'telefono' => ['nullable', 'regex:/^[0-9+\-\s()]{6,30}$/'],
@@ -96,6 +103,10 @@ class StorePersonaRequest extends FormRequest
             'dni.required' => 'Ingresá el DNI.',
             'dni.regex' => 'El DNI debe tener 7 u 8 dígitos, solo números (sin puntos ni espacios).',
             'dni.unique' => 'Ya existe una persona registrada con ese DNI.',
+            'dni.prohibited' => 'Quitá el DNI o desmarcá «No tiene DNI o está en trámite».',
+            'motivo_sin_dni.required' => 'Indicá por qué la persona no tiene DNI.',
+            'motivo_sin_dni.in' => 'Elegí uno de los motivos disponibles.',
+            'motivo_sin_dni.prohibited' => 'El motivo solo se indica cuando la persona no tiene DNI.',
 
             'fecha_nacimiento.required' => 'Ingresá la fecha de nacimiento.',
             'fecha_nacimiento.date' => 'La fecha de nacimiento no es una fecha válida.',

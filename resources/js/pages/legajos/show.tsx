@@ -22,7 +22,7 @@ import {
     UserRound,
     XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import ActaPreviewDialog from '@/components/acta-preview-dialog';
@@ -40,9 +40,9 @@ import {
 } from '@/components/detalle';
 import InputError from '@/components/input-error';
 import IntervencionDesplegable from '@/components/intervencion-desplegable';
+import LegajoDerivacionesDialog from '@/components/legajo-derivaciones-dialog';
 import MedidasAbrigoModule from '@/components/medidas-abrigo-module';
 import type { MedidaAbrigoResumen } from '@/components/medidas-abrigo-module';
-import { MessageSendingIndicator } from '@/components/message-sending-indicator';
 import ProblematicaLegajo from '@/components/problematica-legajo';
 import type {
     CambioProblematica,
@@ -75,7 +75,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/user-avatar';
-import derivacionesRoutes from '@/routes/derivaciones';
 import legajosRoutes from '@/routes/legajos';
 
 interface LegajoDetalle {
@@ -98,7 +97,8 @@ interface LegajoDetalle {
     persona: {
         id: number;
         nombre_completo: string;
-        dni: string;
+        dni: string | null;
+        motivo_sin_dni?: string | null;
         edad: number | null;
         ubicacion: UbicacionDetalle;
     } | null;
@@ -192,7 +192,6 @@ interface Props {
     status?: string | null;
     intervenciones?: Intervencion[];
     puedeGestionarIntervenciones?: boolean;
-    puedeGestionarDerivaciones?: boolean;
     puedeIniciarDerivaciones?: boolean;
     puedeEditarLegajo?: boolean;
     puedeCambiarEstado?: boolean;
@@ -246,7 +245,6 @@ export default function LegajoShow({
     puedeGestionarAuh = false,
     intervenciones = [],
     puedeGestionarIntervenciones = false,
-    puedeGestionarDerivaciones = false,
     puedeIniciarDerivaciones = false,
     puedeEditarLegajo = false,
     puedeCambiarEstado = false,
@@ -269,9 +267,36 @@ export default function LegajoShow({
 }: Props) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const cerrado = legajo.estado === 'Cerrado';
-    const alcanzoMaximoResponsables =
-        responsables.length >= MAX_RESPONSABLES_ACTIVOS;
-    const [derivacionesOpen, setDerivacionesOpen] = useState(false);
+    /** Derivación indicada en la URL (?derivacion=ID), como la que trae una notificación. */
+    const [derivacionDestacada, setDerivacionDestacada] = useState<
+        number | null
+    >(() => {
+        const id = Number(
+            new URLSearchParams(window.location.search).get('derivacion'),
+        );
+
+        return secciones.derivaciones && Number.isInteger(id) && id > 0
+            ? id
+            : null;
+    });
+    const [derivacionesOpen, setDerivacionesOpen] = useState(
+        derivacionDestacada !== null,
+    );
+
+    /** Al cerrar, saca la derivación de la URL para que recargar no vuelva a abrir el modal. */
+    const cambiarDerivacionesOpen = (abierto: boolean) => {
+        setDerivacionesOpen(abierto);
+
+        if (!abierto) {
+            setDerivacionDestacada(null);
+            const url = new URL(window.location.href);
+
+            if (url.searchParams.has('derivacion')) {
+                url.searchParams.delete('derivacion');
+                window.history.replaceState(window.history.state, '', url);
+            }
+        }
+    };
     const [cierreOpen, setCierreOpen] = useState(false);
     const [vistaActa, setVistaActa] = useState<string | null>(null);
     const [filtroTipoIntervencion, setFiltroTipoIntervencion] =
@@ -301,17 +326,11 @@ export default function LegajoShow({
                   ),
         [intervenciones, filtroTipoIntervencion],
     );
-    const derivacionForm = useForm({
-        destinatario_id: '',
-        modo: 'adicional',
-        motivo: '',
-        detalle: '',
-        fecha_limite: '',
-    });
     const legajoEditForm = useForm({
         nivel_riesgo: legajo.nivel_riesgo ?? '',
         origen_derivacion: legajo.origen_derivacion ?? '',
         observaciones: legajo.observaciones ?? '',
+        dni: '',
         ...valoresUbicacion(legajo.persona?.ubicacion),
     });
     const cierreForm = useForm({ motivo_cierre: '' });
@@ -320,16 +339,6 @@ export default function LegajoShow({
         ...errors,
         ...legajoEditForm.errors,
     } as Record<string, string>;
-
-    useEffect(() => {
-        if (
-            alcanzoMaximoResponsables &&
-            derivacionForm.data.modo === 'adicional'
-        ) {
-            derivacionForm.setData('modo', 'reemplazo');
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [alcanzoMaximoResponsables]);
 
     const cambiarEstado = () => {
         const accion = cerrado ? 'reabrir' : 'cerrar';
@@ -366,34 +375,6 @@ export default function LegajoShow({
         });
     };
 
-    const crearDerivacion = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        derivacionForm.post(legajosRoutes.derivaciones.store.url(legajo.id), {
-            preserveScroll: true,
-            onSuccess: () => derivacionForm.reset(),
-        });
-    };
-
-    const actualizarDerivacion = (
-        id: number,
-        accion: 'aceptar' | 'rechazar' | 'cancelar',
-    ) => {
-        const motivoRechazo =
-            accion === 'rechazar'
-                ? window.prompt('Indicá el motivo del rechazo:')
-                : null;
-
-        if (accion === 'rechazar' && !motivoRechazo?.trim()) {
-            return;
-        }
-
-        router.patch(
-            derivacionesRoutes[accion].url(id),
-            accion === 'rechazar' ? { motivo_rechazo: motivoRechazo } : {},
-            { preserveScroll: true },
-        );
-    };
-
     const iniciarEdicionLegajo = () => {
         legajoEditForm.setData('nivel_riesgo', legajo.nivel_riesgo ?? '');
         legajoEditForm.setData(
@@ -403,6 +384,7 @@ export default function LegajoShow({
         legajoEditForm.setData('observaciones', legajo.observaciones ?? '');
         legajoEditForm.setData((actual) => ({
             ...actual,
+            dni: '',
             ...valoresUbicacion(legajo.persona?.ubicacion),
         }));
         legajoEditForm.clearErrors();
@@ -416,9 +398,10 @@ export default function LegajoShow({
 
     const guardarLegajo = () => {
         // Sin acceso a la persona no se envía su ubicación.
-        legajoEditForm.transform((data) =>
+        // El DNI solo se envía si la persona no lo tenía y se completó.
+        legajoEditForm.transform(({ dni, ...data }) =>
             legajo.persona
-                ? data
+                ? { ...data, ...(dni.trim() ? { dni } : {}) }
                 : {
                       nivel_riesgo: data.nivel_riesgo,
                       origen_derivacion: data.origen_derivacion,
@@ -455,7 +438,9 @@ export default function LegajoShow({
                       etiqueta: 'Documento',
                       valor: (
                           <span className="font-mono">
-                              DNI {legajo.persona?.dni ?? '—'}
+                              {legajo.persona?.dni
+                                  ? `DNI ${legajo.persona.dni}`
+                                  : 'Sin DNI'}
                           </span>
                       ),
                   },
@@ -1162,11 +1147,54 @@ export default function LegajoShow({
                                                                         </Dato>
                                                                     </div>
                                                                     <Dato etiqueta="DNI">
-                                                                        {
+                                                                        {legajo
+                                                                            .persona
+                                                                            .dni ? (
                                                                             legajo
                                                                                 .persona
                                                                                 .dni
-                                                                        }
+                                                                        ) : editandoLegajo ? (
+                                                                            <span className="block">
+                                                                                <Input
+                                                                                    aria-label="DNI"
+                                                                                    value={
+                                                                                        legajoEditForm
+                                                                                            .data
+                                                                                            .dni
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        event,
+                                                                                    ) =>
+                                                                                        legajoEditForm.setData(
+                                                                                            'dni',
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                        )
+                                                                                    }
+                                                                                    inputMode="numeric"
+                                                                                    placeholder="Completar DNI"
+                                                                                    className="h-9 max-w-[180px] border-[#D5D1C6] bg-white text-sm"
+                                                                                />
+                                                                                <InputError
+                                                                                    message={
+                                                                                        legajoEditForm
+                                                                                            .errors
+                                                                                            .dni
+                                                                                    }
+                                                                                />
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span className="text-[#8A5D10]">
+                                                                                Sin
+                                                                                DNI
+                                                                                {legajo
+                                                                                    .persona
+                                                                                    .motivo_sin_dni
+                                                                                    ? ` · ${legajo.persona.motivo_sin_dni}`
+                                                                                    : ''}
+                                                                            </span>
+                                                                        )}
                                                                     </Dato>
                                                                     <Dato etiqueta="Edad">
                                                                         {legajo
@@ -1661,431 +1689,21 @@ export default function LegajoShow({
                         )}
 
                         {secciones.derivaciones && (
-                            <Dialog
+                            <LegajoDerivacionesDialog
                                 open={derivacionesOpen}
-                                onOpenChange={setDerivacionesOpen}
-                            >
-                                <DialogContent className="max-h-[90vh] overflow-y-auto border-[#DCE3DF] bg-[#FBFCFB] sm:max-w-2xl">
-                                    <DialogHeader>
-                                        <div className="flex items-center gap-2">
-                                            <Send
-                                                size={18}
-                                                className="text-[#6B8F71]"
-                                            />
-                                            <DialogTitle
-                                                className={tituloCard}
-                                                style={{
-                                                    fontFamily: FONT_HEADING,
-                                                }}
-                                            >
-                                                Derivaciones y responsables
-                                            </DialogTitle>
-                                        </div>
-                                        <DialogDescription className="mt-1 text-sm text-[#2B2F36]/60">
-                                            Enviá el caso a otro profesional y
-                                            conservá el historial de decisiones.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="space-y-5 px-1 py-2">
-                                        {responsables.length > 0 && (
-                                            <div className="overflow-x-auto rounded-xl border border-[#DCE3DF]">
-                                                <table className="w-full min-w-[560px] text-left text-sm">
-                                                    <thead className="bg-[#F3F7F4] text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#6B8F71] uppercase">
-                                                        <tr>
-                                                            <th
-                                                                scope="col"
-                                                                className="px-4 py-3"
-                                                            >
-                                                                Usuario
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="px-4 py-3"
-                                                            >
-                                                                Profesión
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="px-4 py-3"
-                                                            >
-                                                                Rol
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="px-4 py-3"
-                                                            >
-                                                                Tipo
-                                                            </th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody className="divide-y divide-[#EEF0ED] bg-white">
-                                                        {responsables.map(
-                                                            (responsable) => (
-                                                                <tr
-                                                                    key={
-                                                                        responsable.id
-                                                                    }
-                                                                >
-                                                                    <td className="px-4 py-3 font-semibold text-[#2C4A5E]">
-                                                                        <span className="inline-flex items-center gap-2">
-                                                                            <UserAvatar
-                                                                                name={
-                                                                                    responsable.nombre
-                                                                                }
-                                                                                src={
-                                                                                    responsable.avatar
-                                                                                }
-                                                                                className="size-7"
-                                                                                fallbackClassName="text-[10px]"
-                                                                            />
-                                                                            {responsable.nombre ??
-                                                                                'Usuario sin nombre'}
-                                                                        </span>
-                                                                    </td>
-                                                                    <td className="px-4 py-3 text-[#2B2F36]/75">
-                                                                        {responsable.profesion ??
-                                                                            'Sin profesión'}
-                                                                    </td>
-                                                                    <td className="px-4 py-3 text-[#2B2F36]/75">
-                                                                        {responsable.rol ??
-                                                                            'Sin rol'}
-                                                                    </td>
-                                                                    <td className="px-4 py-3">
-                                                                        <Badge className="border-0 bg-[#EDF3EF] text-[#2C4A5E]">
-                                                                            {responsable.es_principal
-                                                                                ? 'Principal'
-                                                                                : 'Adicional'}
-                                                                        </Badge>
-                                                                    </td>
-                                                                </tr>
-                                                            ),
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        )}
-
-                                        {derivaciones.length > 0 ? (
-                                            <div className="space-y-3">
-                                                {derivaciones.map(
-                                                    (derivacion) => (
-                                                        <article
-                                                            key={derivacion.id}
-                                                            className="rounded-lg border border-[#DCE3DF] bg-[#FBFCFB] p-4"
-                                                        >
-                                                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                                                <div>
-                                                                    <div className="flex flex-wrap items-center gap-2">
-                                                                        <Badge className="border-0 bg-[#F2F7FB] text-[#35627A]">
-                                                                            {
-                                                                                derivacion.estado
-                                                                            }
-                                                                        </Badge>
-                                                                        <span className="text-xs text-[#697586]">
-                                                                            {
-                                                                                derivacion.modo
-                                                                            }
-                                                                        </span>
-                                                                    </div>
-                                                                    <p className="mt-2 text-sm font-semibold text-[#173247]">
-                                                                        {
-                                                                            derivacion.motivo
-                                                                        }
-                                                                    </p>
-                                                                    <p className="mt-1 text-xs text-[#697586]">
-                                                                        Para{' '}
-                                                                        {derivacion.destinatario ??
-                                                                            'sin destinatario'}{' '}
-                                                                        ·
-                                                                        solicitó{' '}
-                                                                        {derivacion.solicitante ??
-                                                                            'sin datos'}
-                                                                    </p>
-                                                                    {derivacion.detalle && (
-                                                                        <p className="mt-3 text-sm leading-6 whitespace-pre-line text-[#2B2F36]/75">
-                                                                            {
-                                                                                derivacion.detalle
-                                                                            }
-                                                                        </p>
-                                                                    )}
-                                                                </div>
-                                                                <div className="flex shrink-0 gap-2">
-                                                                    {derivacion.estado ===
-                                                                        'pendiente' &&
-                                                                        derivacion.destinatario_id ===
-                                                                            usuarioActualId && (
-                                                                            <>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        actualizarDerivacion(
-                                                                                            derivacion.id,
-                                                                                            'aceptar',
-                                                                                        )
-                                                                                    }
-                                                                                    className="inline-flex items-center gap-1.5 rounded-md border border-[#C7DED0] bg-[#F2F9F4] px-3 py-2 text-xs font-semibold text-[#397461]"
-                                                                                >
-                                                                                    <CheckCircle2
-                                                                                        size={
-                                                                                            14
-                                                                                        }
-                                                                                    />{' '}
-                                                                                    Aceptar
-                                                                                </button>
-                                                                                <button
-                                                                                    type="button"
-                                                                                    onClick={() =>
-                                                                                        actualizarDerivacion(
-                                                                                            derivacion.id,
-                                                                                            'rechazar',
-                                                                                        )
-                                                                                    }
-                                                                                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E8D7DA] bg-[#FCF1F3] px-3 py-2 text-xs font-semibold text-[#9B5964]"
-                                                                                >
-                                                                                    <XCircle
-                                                                                        size={
-                                                                                            14
-                                                                                        }
-                                                                                    />{' '}
-                                                                                    Rechazar
-                                                                                </button>
-                                                                            </>
-                                                                        )}
-                                                                    {derivacion.estado ===
-                                                                        'pendiente' &&
-                                                                        puedeGestionarDerivaciones && (
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() =>
-                                                                                    actualizarDerivacion(
-                                                                                        derivacion.id,
-                                                                                        'cancelar',
-                                                                                    )
-                                                                                }
-                                                                                className="inline-flex items-center gap-1.5 rounded-md border border-[#E8D7DA] bg-[#FCF1F3] px-3 py-2 text-xs font-semibold text-[#9B5964]"
-                                                                            >
-                                                                                <XCircle
-                                                                                    size={
-                                                                                        14
-                                                                                    }
-                                                                                />{' '}
-                                                                                Cancelar
-                                                                            </button>
-                                                                        )}
-                                                                </div>
-                                                            </div>
-                                                            {derivacion.motivo_rechazo && (
-                                                                <p className="mt-3 text-xs text-[#9B5964]">
-                                                                    Motivo del
-                                                                    rechazo:{' '}
-                                                                    {
-                                                                        derivacion.motivo_rechazo
-                                                                    }
-                                                                </p>
-                                                            )}
-                                                        </article>
-                                                    ),
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-5 text-sm text-[#697586]">
-                                                Todavía no hay derivaciones
-                                                registradas.
-                                            </p>
-                                        )}
-
-                                        {puedeIniciarDerivaciones && (
-                                            <form
-                                                onSubmit={crearDerivacion}
-                                                className="grid gap-3 border-t border-[#E4E8E5] pt-5"
-                                            >
-                                                <div className="grid gap-3 sm:grid-cols-2">
-                                                    <label className="grid gap-2 text-xs font-semibold text-[#2C4A5E]">
-                                                        Destinatario
-                                                        <select
-                                                            value={
-                                                                derivacionForm
-                                                                    .data
-                                                                    .destinatario_id
-                                                            }
-                                                            onChange={(event) =>
-                                                                derivacionForm.setData(
-                                                                    'destinatario_id',
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="h-10 rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm font-normal text-[#2B2F36]"
-                                                            required
-                                                        >
-                                                            <option value="">
-                                                                Seleccionar
-                                                                profesional...
-                                                            </option>
-                                                            {responsablesDisponibles
-                                                                .filter(
-                                                                    (
-                                                                        responsable,
-                                                                    ) =>
-                                                                        responsable.id !==
-                                                                        usuarioActualId,
-                                                                )
-                                                                .map(
-                                                                    (
-                                                                        responsable,
-                                                                    ) => (
-                                                                        <option
-                                                                            key={
-                                                                                responsable.id
-                                                                            }
-                                                                            value={
-                                                                                responsable.id
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                responsable.name
-                                                                            }
-                                                                            {responsable.profesion
-                                                                                ? ` · ${responsable.profesion}`
-                                                                                : ''}
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                        </select>
-                                                    </label>
-                                                    <label className="grid gap-2 text-xs font-semibold text-[#2C4A5E]">
-                                                        Modo
-                                                        <select
-                                                            value={
-                                                                derivacionForm
-                                                                    .data.modo
-                                                            }
-                                                            onChange={(event) =>
-                                                                derivacionForm.setData(
-                                                                    'modo',
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="h-10 rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm font-normal text-[#2B2F36]"
-                                                        >
-                                                            <option
-                                                                value="adicional"
-                                                                disabled={
-                                                                    alcanzoMaximoResponsables
-                                                                }
-                                                            >
-                                                                Sumar
-                                                                responsable
-                                                            </option>
-                                                            <option value="reemplazo">
-                                                                Reemplazar
-                                                                responsables
-                                                            </option>
-                                                        </select>
-                                                        {alcanzoMaximoResponsables && (
-                                                            <span className="text-xs font-normal text-[#B3541E]">
-                                                                Este legajo ya
-                                                                tiene{' '}
-                                                                {
-                                                                    MAX_RESPONSABLES_ACTIVOS
-                                                                }{' '}
-                                                                responsables
-                                                                activos, el
-                                                                máximo
-                                                                permitido. Elegí
-                                                                "Reemplazar
-                                                                responsables"
-                                                                para sumar a
-                                                                otra persona.
-                                                            </span>
-                                                        )}
-                                                    </label>
-                                                </div>
-                                                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
-                                                    <label className="grid gap-2 text-xs font-semibold text-[#2C4A5E]">
-                                                        Motivo
-                                                        <Input
-                                                            value={
-                                                                derivacionForm
-                                                                    .data.motivo
-                                                            }
-                                                            onChange={(event) =>
-                                                                derivacionForm.setData(
-                                                                    'motivo',
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="Ej. Seguimiento especializado"
-                                                            className="h-10 border-[#D5D1C6] bg-white text-sm font-normal"
-                                                            required
-                                                        />
-                                                    </label>
-                                                    <label className="grid gap-2 text-xs font-semibold text-[#2C4A5E]">
-                                                        Fecha límite
-                                                        <Input
-                                                            type="date"
-                                                            value={
-                                                                derivacionForm
-                                                                    .data
-                                                                    .fecha_limite
-                                                            }
-                                                            onChange={(event) =>
-                                                                derivacionForm.setData(
-                                                                    'fecha_limite',
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="h-10 border-[#D5D1C6] bg-white text-sm font-normal"
-                                                        />
-                                                    </label>
-                                                </div>
-                                                <label className="grid gap-2 text-xs font-semibold text-[#2C4A5E]">
-                                                    Detalle
-                                                    <textarea
-                                                        value={
-                                                            derivacionForm.data
-                                                                .detalle
-                                                        }
-                                                        onChange={(event) =>
-                                                            derivacionForm.setData(
-                                                                'detalle',
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
-                                                        rows={3}
-                                                        className="rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-sm font-normal text-[#2B2F36] outline-none focus:border-[#2C4A5E]"
-                                                        placeholder="Información que la otra persona necesita para tomar el caso."
-                                                    />
-                                                </label>
-                                                <button
-                                                    type="submit"
-                                                    disabled={
-                                                        derivacionForm.processing
-                                                    }
-                                                    className="inline-flex h-10 w-fit items-center gap-2 rounded-md bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B] disabled:opacity-60"
-                                                >
-                                                    <Send size={15} />{' '}
-                                                    {derivacionForm.processing
-                                                        ? 'Enviando derivación'
-                                                        : 'Enviar derivación'}
-                                                </button>
-                                                <MessageSendingIndicator
-                                                    visible={
-                                                        derivacionForm.processing
-                                                    }
-                                                    label="Enviando derivación"
-                                                    compact
-                                                    className="w-fit"
-                                                />
-                                            </form>
-                                        )}
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
+                                onOpenChange={cambiarDerivacionesOpen}
+                                legajoId={legajo.id}
+                                responsables={responsables}
+                                derivaciones={derivaciones}
+                                responsablesDisponibles={
+                                    responsablesDisponibles
+                                }
+                                usuarioActualId={usuarioActualId}
+                                puedeIniciar={puedeIniciarDerivaciones}
+                                maxResponsables={MAX_RESPONSABLES_ACTIVOS}
+                                destacadaId={derivacionDestacada}
+                                fontHeading={FONT_HEADING}
+                            />
                         )}
                         {secciones.intervenciones && (
                             <div

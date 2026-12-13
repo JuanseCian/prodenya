@@ -68,7 +68,8 @@ test('a professional can accept a legajo derivation and become responsible', fun
     $derivacion = DerivacionCaso::firstOrFail();
     expect($derivacion->estado)->toBe(DerivacionCaso::ESTADO_PENDIENTE);
     expect($legajo->fresh()->profesional_id)->toBeNull();
-    Notification::assertSentTo($profesional, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_recibida');
+    Notification::assertSentTo($profesional, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_recibida'
+        && $notification->url === route('legajos.show', ['legajo' => $legajo, 'derivacion' => $derivacion->id]));
 
     $conversacion = $derivacion->conversaciones()->firstOrFail();
     expect($conversacion->usuarios()->whereKey($coordinador->id)->exists())->toBeTrue()
@@ -85,7 +86,8 @@ test('a professional can accept a legajo derivation and become responsible', fun
         ->and(CasoResponsable::where('legajo_id', $legajo->id)->where('usuario_id', $profesional->id)->firstOrFail()->usuario->profesion)->toBe('ts')
         ->and($legajo->fresh()->profesional_id)->toBe($profesional->id);
 
-    Notification::assertSentTo($coordinador, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_aceptada');
+    Notification::assertSentTo($coordinador, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_aceptada'
+        && $notification->url === route('legajos.show', ['legajo' => $legajo, 'derivacion' => $derivacion->id]));
 });
 
 test('the principal professional can initiate a legajo derivation', function () {
@@ -221,7 +223,7 @@ test('a professional is assigned as the responsible when creating a legajo', fun
     ]);
     $problematica = Problematica::create(['nombre' => 'Vulneración de derechos']);
 
-    $this->actingAs($profesional)
+    $response = $this->actingAs($profesional)
         ->post(route('legajos.store'), [
             'nombre' => 'Brenda',
             'apellido' => 'Profesional',
@@ -234,10 +236,10 @@ test('a professional is assigned as the responsible when creating a legajo', fun
             'legajo_problematica_id' => $problematica->id,
             'legajo_nivel_riesgo' => 'Bajo',
             'legajo_origen_derivacion' => 'Institución',
-        ])
-        ->assertRedirect(route('legajos.index'));
+        ]);
 
     $legajo = Legajo::firstOrFail();
+    $response->assertRedirect(route('legajos.show', $legajo));
 
     expect($legajo->profesional_id)->toBe($profesional->id)
         ->and(CasoResponsable::where('legajo_id', $legajo->id)->where('usuario_id', $profesional->id)->where('es_principal', true)->where('activo', true)->exists())->toBeTrue();
@@ -283,7 +285,7 @@ test('an administrative user can create a legajo for a selected responsible', fu
     ]);
     $problematica = Problematica::create(['nombre' => 'Vulneración de derechos']);
 
-    $this->actingAs($administrativo)
+    $response = $this->actingAs($administrativo)
         ->post(route('legajos.store'), [
             'nombre' => 'Brenda',
             'apellido' => 'Responsable',
@@ -297,10 +299,10 @@ test('an administrative user can create a legajo for a selected responsible', fu
             'legajo_nivel_riesgo' => 'Bajo',
             'legajo_origen_derivacion' => 'Institución',
             'legajo_profesional_id' => $profesional->id,
-        ])
-        ->assertRedirect(route('legajos.index'));
+        ]);
 
     $legajo = Legajo::firstOrFail();
+    $response->assertRedirect(route('legajos.show', $legajo));
 
     expect($legajo->profesional_id)->toBe($profesional->id)
         ->and(CasoResponsable::where('legajo_id', $legajo->id)->where('usuario_id', $profesional->id)->where('es_principal', true)->where('activo', true)->exists())->toBeTrue();
@@ -364,6 +366,7 @@ test('cancelling a derivation notifies the recipient', function () {
 
     expect($derivacion->fresh()->estado)->toBe(DerivacionCaso::ESTADO_CANCELADA);
     Notification::assertSentTo($profesional, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_cancelada'
+        && $notification->url === route('legajos.show', ['legajo' => $derivacion->legajo_id, 'derivacion' => $derivacion->id])
     );
 });
 

@@ -54,6 +54,7 @@ interface CreatePersonaProps {
     requiereResponsable?: boolean;
     responsables?: Responsable[];
     dniInicial?: string;
+    motivosSinDni?: Record<string, string>;
 }
 
 const FONT_HEADING = "'Lora', serif";
@@ -72,6 +73,8 @@ const FIELD_LABELS: Record<string, string> = {
     nombre: 'Nombre',
     apellido: 'Apellido',
     dni: 'DNI',
+    sin_dni: 'No tiene DNI',
+    motivo_sin_dni: 'Motivo sin DNI',
     fecha_nacimiento: 'Fecha de nacimiento',
     genero: 'Género',
     telefono: 'Teléfono',
@@ -137,11 +140,14 @@ export default function CreatePersona({
     requiereResponsable = false,
     responsables = [],
     dniInicial = '',
+    motivosSinDni = {},
 }: CreatePersonaProps) {
     const { data, setData, post, processing, errors } = useForm({
         nombre: '',
         apellido: '',
         dni: dniInicial,
+        sin_dni: false,
+        motivo_sin_dni: '',
         fecha_nacimiento: '',
         genero: 'NO_ESPECIFICA',
         direccion_calle: '',
@@ -258,6 +264,11 @@ export default function CreatePersona({
     const guardar = () => {
         post(modoLegajo ? '/legajos' : '/personas', {
             preserveScroll: true,
+            onError: (errores) => {
+                if (requiereResponsable && errores.legajo_profesional_id) {
+                    setResponsableDialogOpen(true);
+                }
+            },
         });
     };
 
@@ -274,7 +285,7 @@ export default function CreatePersona({
         const ultimosDigitos =
             dni.length >= 3 ? dni.slice(-3) : dni.padStart(3, '0');
 
-        if (!data.apellido || !data.nombre || !data.dni) {
+        if (!data.apellido || !data.nombre || (!data.dni && !data.sin_dni)) {
             return null;
         }
 
@@ -288,7 +299,7 @@ export default function CreatePersona({
             complete: Boolean(
                 data.nombre &&
                 data.apellido &&
-                data.dni &&
+                (data.sin_dni ? data.motivo_sin_dni : data.dni) &&
                 data.fecha_nacimiento,
             ),
         },
@@ -300,7 +311,8 @@ export default function CreatePersona({
         {
             id: 'informacion-complementaria',
             label: 'Información complementaria',
-            complete: true,
+            complete: Boolean(data.observaciones.trim()),
+            opcional: true,
         },
         {
             id: 'abrir-legajo',
@@ -308,6 +320,7 @@ export default function CreatePersona({
             complete: data.abrir_legajo
                 ? Boolean(
                       data.legajo_nivel_riesgo &&
+                      data.legajo_origen_derivacion.trim() &&
                       data.legajo_problematica_id &&
                       (!problematicas.find(
                           (item) => item.id === data.legajo_problematica_id,
@@ -319,9 +332,14 @@ export default function CreatePersona({
                 : true,
         },
     ];
-    const seccionesCompletas = secciones.filter(
+    /** Las secciones opcionales no cuentan para el progreso. */
+    const seccionesObligatorias = secciones.filter(
+        (seccion) => !('opcional' in seccion),
+    );
+    const seccionesCompletas = seccionesObligatorias.filter(
         (seccion) => seccion.complete,
     ).length;
+    const hoy = new Date().toLocaleDateString('en-CA');
 
     return (
         <>
@@ -445,12 +463,93 @@ export default function CreatePersona({
                                                     event.target.value,
                                                 )
                                             }
-                                            className={inputClass}
+                                            className={`${inputClass} disabled:cursor-not-allowed disabled:bg-muted`}
                                             inputMode="numeric"
                                             autoComplete="off"
-                                            required
+                                            required={!data.sin_dni}
+                                            disabled={data.sin_dni}
+                                            placeholder={
+                                                data.sin_dni
+                                                    ? 'Sin DNI'
+                                                    : undefined
+                                            }
                                         />
                                         <FieldError message={errors.dni} />
+                                        <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-sm text-foreground/75">
+                                            <input
+                                                type="checkbox"
+                                                checked={data.sin_dni}
+                                                onChange={(event) => {
+                                                    const sinDni =
+                                                        event.target.checked;
+
+                                                    setData((previo) => ({
+                                                        ...previo,
+                                                        sin_dni: sinDni,
+                                                        dni: sinDni
+                                                            ? ''
+                                                            : previo.dni,
+                                                        motivo_sin_dni: sinDni
+                                                            ? previo.motivo_sin_dni
+                                                            : '',
+                                                    }));
+                                                }}
+                                                className="size-4 rounded border-input text-primary focus:ring-primary/30"
+                                            />
+                                            No tiene DNI o está en trámite
+                                        </label>
+                                        {data.sin_dni && (
+                                            <div className="mt-3">
+                                                <Label
+                                                    htmlFor="motivo_sin_dni"
+                                                    className={labelClass}
+                                                >
+                                                    Motivo{' '}
+                                                    <span className="text-destructive">
+                                                        *
+                                                    </span>
+                                                </Label>
+                                                <select
+                                                    id="motivo_sin_dni"
+                                                    className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
+                                                    value={data.motivo_sin_dni}
+                                                    required
+                                                    onChange={(event) =>
+                                                        setData(
+                                                            'motivo_sin_dni',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                >
+                                                    <option value="">
+                                                        Seleccionar motivo
+                                                    </option>
+                                                    {Object.entries(
+                                                        motivosSinDni,
+                                                    ).map(
+                                                        ([valor, etiqueta]) => (
+                                                            <option
+                                                                key={valor}
+                                                                value={valor}
+                                                            >
+                                                                {etiqueta}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <p className="mt-1.5 text-xs text-foreground/55">
+                                                    El número de legajo
+                                                    terminará en 000. El DNI se
+                                                    puede completar después, al
+                                                    editar el legajo.
+                                                </p>
+                                                <FieldError
+                                                    message={
+                                                        errors.motivo_sin_dni
+                                                    }
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                     <div>
                                         <Label
@@ -465,6 +564,7 @@ export default function CreatePersona({
                                         <Input
                                             id="fecha_nacimiento"
                                             type="date"
+                                            max={hoy}
                                             value={data.fecha_nacimiento}
                                             onChange={(event) =>
                                                 setData(
@@ -973,6 +1073,7 @@ export default function CreatePersona({
                                                     </Label>
                                                     <select
                                                         id="legajo_nivel_riesgo"
+                                                        required
                                                         className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
                                                         value={
                                                             data.legajo_nivel_riesgo
@@ -1021,6 +1122,7 @@ export default function CreatePersona({
                                                 </Label>
                                                 <Input
                                                     id="legajo_origen_derivacion"
+                                                    required
                                                     value={
                                                         data.legajo_origen_derivacion
                                                     }
@@ -1110,15 +1212,17 @@ export default function CreatePersona({
                                                 </CardTitle>
                                                 <p className="mt-1 text-xs text-foreground/55">
                                                     {seccionesCompletas} de{' '}
-                                                    {secciones.length} secciones
-                                                    listas
+                                                    {
+                                                        seccionesObligatorias.length
+                                                    }{' '}
+                                                    secciones listas
                                                 </p>
                                             </div>
                                         </div>
                                         <span className="text-xs font-semibold text-primary">
                                             {Math.round(
                                                 (seccionesCompletas /
-                                                    secciones.length) *
+                                                    seccionesObligatorias.length) *
                                                     100,
                                             )}
                                             %
@@ -1146,6 +1250,11 @@ export default function CreatePersona({
                                             </span>
                                             <span className="flex-1">
                                                 {seccion.label}
+                                                {'opcional' in seccion && (
+                                                    <span className="ml-1.5 text-xs text-foreground/40">
+                                                        (opcional)
+                                                    </span>
+                                                )}
                                             </span>
                                             <ArrowDown
                                                 size={14}

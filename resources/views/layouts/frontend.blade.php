@@ -146,7 +146,6 @@
         .brand-divider { background: rgba(255, 255, 255, 0.28); flex-shrink: 0; height: 32px; width: 1px; }
         .brand-copy { min-width: 0; }
         .brand-name { display: block; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; line-height: 1.1; }
-        .brand-caption { color: rgba(255, 255, 255, 0.72); display: block; font-size: 13px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         .site-header-tools { align-items: center; display: flex; flex-shrink: 0; gap: 6px; margin-left: auto; }
 
@@ -214,6 +213,8 @@
         .site-user-menu-trigger-role { color: rgba(255, 255, 255, 0.68); font-size: 12px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .site-user-avatar { align-items: center; background: #fff; border-radius: 50%; color: var(--brand-dark); display: flex; flex-shrink: 0; font-size: 13px; font-weight: 700; height: 36px; justify-content: center; width: 36px; }
         .site-user-avatar-image { object-fit: cover; }
+        .site-user-avatar-wrap { display: flex; flex-shrink: 0; position: relative; }
+        .site-user-avatar-wrap .site-count-badge { border: 2px solid var(--nav-bg); position: absolute; right: -7px; top: -5px; }
         .site-user-menu-chevron { color: rgba(255, 255, 255, 0.62); font-size: 11px; transition: transform 150ms ease; }
         .site-user-menu[open] .site-user-menu-chevron { transform: rotate(180deg); }
 
@@ -231,6 +232,10 @@
 
         .site-popover[hidden] { display: none; }
         .site-user-menu-panel { padding: 6px; width: 240px; }
+        .site-user-menu-panel.is-showing-avisos { padding: 0; width: 360px; }
+        .site-user-menu-panel.is-showing-avisos .site-user-menu-main { display: none; }
+        .site-user-menu-section { border-bottom: 1px solid #edf1ef; margin-bottom: 4px; padding-bottom: 4px; }
+        .site-user-menu-label { flex: 1; }
         .site-user-menu-header { border-bottom: 1px solid #edf1ef; margin-bottom: 4px; padding: 8px 10px 10px; }
         .site-user-menu-header strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .site-user-menu-header span { color: #71828a; display: block; font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -243,10 +248,11 @@
 
         /* ---------- Notificaciones ---------- */
 
-        .site-notifications { position: relative; }
-        .site-avisos-popover { width: 360px; }
-        .site-avisos-head { align-items: center; border-bottom: 1px solid #edf1ef; display: flex; gap: 8px; justify-content: space-between; padding: 10px 12px 10px 14px; }
-        .site-avisos-head h2 { font-size: 14px; font-weight: 700; margin: 0; }
+        .site-avisos-panel[hidden] { display: none; }
+        .site-avisos-head { align-items: center; border-bottom: 1px solid #edf1ef; display: flex; gap: 6px; padding: 8px 12px 8px 6px; }
+        .site-avisos-head h2 { flex: 1; font-size: 14px; font-weight: 700; margin: 0; }
+        .site-avisos-back { align-items: center; background: transparent; border: 0; border-radius: 6px; color: #2c4a5e; cursor: pointer; display: inline-flex; height: 32px; justify-content: center; width: 32px; }
+        .site-avisos-back:hover, .site-avisos-back:focus-visible { background: #f2f6f4; outline: none; }
         .site-avisos-all { background: transparent; border: 0; border-radius: 6px; color: #397461; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; padding: 6px 8px; }
         .site-avisos-all:hover, .site-avisos-all:focus-visible { background: #eef6f1; outline: none; }
         .site-avisos-all[hidden] { display: none; }
@@ -261,12 +267,12 @@
         .site-avisos-empty { color: #71828a; font-size: 13px; padding: 14px 10px; text-align: center; }
 
         .dark .site-popover { background: #152532; border-color: #294252; color: #edf6fb; }
-        .dark .site-user-menu-header, .dark .site-avisos-head, .dark .site-user-menu-logout-form { border-color: #294252; }
+        .dark .site-user-menu-header, .dark .site-user-menu-section, .dark .site-avisos-head, .dark .site-user-menu-logout-form { border-color: #294252; }
         .dark .site-user-menu-header span, .dark .site-user-menu-link i, .dark .site-aviso-text,
         .dark .site-aviso:not(.is-unread) .site-aviso-title, .dark .site-avisos-empty, .dark .site-aviso-time { color: #93a8b3; }
-        .dark .site-user-menu-link, .dark .site-aviso { color: #dbe7ee; }
+        .dark .site-user-menu-link, .dark .site-aviso, .dark .site-avisos-back { color: #dbe7ee; }
         .dark .site-user-menu-link:hover, .dark .site-user-menu-link:focus-visible,
-        .dark .site-aviso:hover, .dark .site-aviso:focus-visible, .dark .site-avisos-all:hover { background: #1c3544; }
+        .dark .site-aviso:hover, .dark .site-aviso:focus-visible, .dark .site-avisos-all:hover, .dark .site-avisos-back:hover { background: #1c3544; }
         .dark .site-avisos-all { color: #9ccfb2; }
         .dark .site-user-menu-logout, .dark .site-user-menu-logout i { color: #e8a3ae; }
         .dark .site-user-menu-logout:hover { background: #2a2228; }
@@ -347,11 +353,11 @@
 
         @media (max-width: 920px) {
             .site-header-inner { gap: 8px; padding: 8px 12px; }
-            .brand-caption, .site-user-menu-identity, .site-user-menu-chevron { display: none; }
+            .site-user-menu-identity, .site-user-menu-chevron { display: none; }
             .site-user-menu-trigger { padding: 4px; }
             .site-popover { position: fixed; right: 12px; top: calc(var(--site-header-height) + 4px); }
-            .site-avisos-popover { width: min(360px, calc(100vw - 24px)); }
             .site-user-menu-panel { width: min(260px, calc(100vw - 24px)); }
+            .site-user-menu-panel.is-showing-avisos { width: min(360px, calc(100vw - 24px)); }
         }
 
         /* ---------- Celular: barra inferior y hoja "Más" ---------- */
@@ -523,8 +529,6 @@
                 ['label' => 'Tareas', 'route' => 'tareas.index', 'icon' => 'bi-check2-square', 'active' => ['tareas.*'], 'visible' => $puede($rolesOperativos)],
             ]],
             ['label' => 'Comunicación', 'items' => [
-                ['label' => 'Agenda', 'route' => 'agenda.index', 'icon' => 'bi-calendar3', 'active' => ['agenda.*'], 'visible' => $puede(['admin', 'coordinador', 'profesional', 'administrativo'])],
-                ['label' => 'Mensajes', 'route' => 'comunicacion.index', 'icon' => 'bi-chat-left-text', 'active' => ['comunicacion.*'], 'visible' => $puede($rolesConsulta), 'badge' => $mensajesSinLeer],
                 ['label' => 'Correo institucional', 'route' => 'mailbox.index', 'icon' => 'bi-envelope', 'active' => ['mailbox.*'], 'visible' => $puede(['admin', 'oficios', 'coordinador'])],
             ]],
             ['label' => 'Análisis', 'items' => [
@@ -542,11 +546,15 @@
             ->filter(fn (array $grupo): bool => $grupo['items'] !== [])
             ->values();
 
-        $municipio = config('institucion.municipio', 'Municipalidad de San Nicolás de los Arroyos');
+        /* Mensajes, notificaciones y agenda viven en el menú de usuario de la derecha. */
+        $menuUsuarioMensajes = $puede($rolesConsulta) && Route::has('comunicacion.index');
+        $menuUsuarioAgenda = $puede(['admin', 'coordinador', 'profesional', 'administrativo']) && Route::has('agenda.index');
+        $menuUsuarioNotificaciones = Route::has('notificaciones.index');
+        $pendientesUsuario = ($menuUsuarioNotificaciones ? $avisosSinLeer : 0) + ($menuUsuarioMensajes ? $mensajesSinLeer : 0);
 
         /* Celular: los 4 accesos más usados van en la barra inferior; el resto, en la hoja "Más". */
         $itemsVisibles = $navegacion->flatMap(fn (array $grupo): array => $grupo['items'])->keyBy('route');
-        $barraInferior = collect(['home', 'legajos.index', 'agenda.index', 'comunicacion.index', 'tareas.index', 'actas.index'])
+        $barraInferior = collect(['home', 'legajos.index', 'tareas.index', 'actas.index', 'estadisticas'])
             ->filter(fn (string $ruta): bool => $itemsVisibles->has($ruta))
             ->take(4)
             ->map(fn (string $ruta): array => $itemsVisibles[$ruta])
@@ -623,7 +631,6 @@
                     <span class="brand-divider" aria-hidden="true"></span>
                     <span class="brand-copy">
                         <span class="brand-name">PRODENYA</span>
-                        <span class="brand-caption">{{ $municipio }} · Promoción y Protección de Derechos</span>
                     </span>
                 @auth
                         <i class="bi bi-chevron-left brand-toggle-indicator" aria-hidden="true"></i>
@@ -650,31 +657,7 @@
                             $headerRole = $headerUser->rol?->nombre;
                         @endphp
 
-                        @if (Route::has('notificaciones.index'))
-                            <div class="site-notifications" data-notifications>
-                                <button type="button" class="site-header-icon" data-avisos-toggle aria-expanded="false" aria-controls="site-avisos" aria-label="Notificaciones" title="Notificaciones">
-                                    <i class="bi bi-bell" aria-hidden="true"></i>
-                                    <span class="site-count-badge" data-unread-avisos @if (! $avisosSinLeer) hidden @endif>{{ $avisosSinLeer > 99 ? '99+' : $avisosSinLeer }}</span>
-                                </button>
-                                <div
-                                    id="site-avisos"
-                                    class="site-popover site-avisos-popover"
-                                    data-avisos-panel
-                                    data-endpoint="{{ route('notificaciones.index') }}"
-                                    data-leer-url="{{ route('notificaciones.leer', '__ID__') }}"
-                                    data-leer-todas-url="{{ route('notificaciones.leer-todas') }}"
-                                    hidden
-                                >
-                                    <div class="site-avisos-head">
-                                        <h2>Notificaciones</h2>
-                                        <button type="button" class="site-avisos-all" data-avisos-read-all hidden>Marcar todas como leídas</button>
-                                    </div>
-                                    <ul class="site-avisos-list" data-avisos-list aria-live="polite"></ul>
-                                </div>
-                            </div>
-                        @endif
-
-                        <details class="site-user-menu" data-disclosure>
+                        <details class="site-user-menu" data-disclosure data-notifications>
                             <summary class="site-user-menu-trigger" aria-label="Abrir el menú de {{ $headerUser->name }}" aria-expanded="false">
                                 <span class="site-user-menu-identity">
                                     <span class="site-user-menu-trigger-name">{{ $headerUser->name }}</span>
@@ -682,27 +665,76 @@
                                         <span class="site-user-menu-trigger-role">{{ ucfirst($headerRole) }}</span>
                                     @endif
                                 </span>
-                                @if ($headerUser->avatar)
-                                    <img src="{{ $headerUser->avatar }}" class="site-user-avatar site-user-avatar-image" alt="">
-                                @else
-                                    <span class="site-user-avatar" aria-hidden="true">{{ $headerInitials }}</span>
-                                @endif
+                                <span class="site-user-avatar-wrap">
+                                    @if ($headerUser->avatar)
+                                        <img src="{{ $headerUser->avatar }}" class="site-user-avatar site-user-avatar-image" alt="">
+                                    @else
+                                        <span class="site-user-avatar" aria-hidden="true">{{ $headerInitials }}</span>
+                                    @endif
+                                    <span class="site-count-badge" data-unread-total data-include-avisos="{{ $menuUsuarioNotificaciones ? '1' : '0' }}" data-include-messages="{{ $menuUsuarioMensajes ? '1' : '0' }}" @if (! $pendientesUsuario) hidden @endif>{{ $pendientesUsuario > 99 ? '99+' : $pendientesUsuario }}</span>
+                                </span>
                                 <i class="bi bi-chevron-down site-user-menu-chevron" aria-hidden="true"></i>
                             </summary>
-                            <div class="site-popover site-user-menu-panel">
-                                <div class="site-user-menu-header">
-                                    <strong>{{ $headerUser->name }}</strong>
-                                    <span>{{ $headerUser->email }}</span>
-                                </div>
-                                <nav aria-label="Opciones de la cuenta">
-                                    @if (Route::has('profile.edit'))
-                                        <a href="{{ route('profile.edit') }}" class="site-user-menu-link"><i class="bi bi-person" aria-hidden="true"></i>Mi perfil</a>
+                            <div class="site-popover site-user-menu-panel" data-user-menu-panel>
+                                <div class="site-user-menu-main">
+                                    <div class="site-user-menu-header">
+                                        <strong>{{ $headerUser->name }}</strong>
+                                        <span>{{ $headerUser->email }}</span>
+                                    </div>
+                                    @if ($menuUsuarioNotificaciones || $menuUsuarioMensajes || $menuUsuarioAgenda)
+                                        <nav class="site-user-menu-section" aria-label="Comunicación">
+                                            @if ($menuUsuarioNotificaciones)
+                                                <button type="button" class="site-user-menu-link" data-avisos-toggle aria-expanded="false" aria-controls="site-avisos">
+                                                    <i class="bi bi-bell" aria-hidden="true"></i>
+                                                    <span class="site-user-menu-label">Notificaciones</span>
+                                                    <span class="site-count-badge" data-unread-avisos @if (! $avisosSinLeer) hidden @endif>{{ $avisosSinLeer > 99 ? '99+' : $avisosSinLeer }}</span>
+                                                </button>
+                                            @endif
+                                            @if ($menuUsuarioMensajes)
+                                                <a href="{{ route('comunicacion.index') }}" class="site-user-menu-link">
+                                                    <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+                                                    <span class="site-user-menu-label">Mensajes</span>
+                                                    <span class="site-count-badge" data-unread-messages @if (! $mensajesSinLeer) hidden @endif>{{ $mensajesSinLeer > 99 ? '99+' : $mensajesSinLeer }}</span>
+                                                </a>
+                                            @endif
+                                            @if ($menuUsuarioAgenda)
+                                                <a href="{{ route('agenda.index') }}" class="site-user-menu-link">
+                                                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                                    <span class="site-user-menu-label">Agenda</span>
+                                                </a>
+                                            @endif
+                                        </nav>
                                     @endif
-                                </nav>
-                                <form method="POST" action="{{ route('logout') }}" class="site-user-menu-logout-form">
-                                    @csrf
-                                    <button type="submit" class="site-user-menu-link site-user-menu-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Cerrar sesión</button>
-                                </form>
+                                    <nav aria-label="Opciones de la cuenta">
+                                        @if (Route::has('profile.edit'))
+                                            <a href="{{ route('profile.edit') }}" class="site-user-menu-link"><i class="bi bi-person" aria-hidden="true"></i>Mi perfil</a>
+                                        @endif
+                                    </nav>
+                                    <form method="POST" action="{{ route('logout') }}" class="site-user-menu-logout-form">
+                                        @csrf
+                                        <button type="submit" class="site-user-menu-link site-user-menu-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Cerrar sesión</button>
+                                    </form>
+                                </div>
+                                @if ($menuUsuarioNotificaciones)
+                                    <div
+                                        id="site-avisos"
+                                        class="site-avisos-panel"
+                                        data-avisos-panel
+                                        data-endpoint="{{ route('notificaciones.index') }}"
+                                        data-leer-url="{{ route('notificaciones.leer', '__ID__') }}"
+                                        data-leer-todas-url="{{ route('notificaciones.leer-todas') }}"
+                                        hidden
+                                    >
+                                        <div class="site-avisos-head">
+                                            <button type="button" class="site-avisos-back" data-avisos-back aria-label="Volver al menú">
+                                                <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                                            </button>
+                                            <h2>Notificaciones</h2>
+                                            <button type="button" class="site-avisos-all" data-avisos-read-all hidden>Marcar todas como leídas</button>
+                                        </div>
+                                        <ul class="site-avisos-list" data-avisos-list aria-live="polite"></ul>
+                                    </div>
+                                @endif
                             </div>
                         </details>
                     @else
@@ -741,9 +773,6 @@
                 <button type="button" class="site-mobile-bottom-link site-mobile-bottom-link--more" data-sheet-open aria-expanded="false" aria-controls="site-sheet">
                     <i class="bi bi-grid" aria-hidden="true"></i>
                     <span>Más</span>
-                    @unless (in_array('comunicacion.index', $rutasBarra, true))
-                        <span class="site-count-badge" data-unread-messages @if (! $mensajesSinLeer) hidden @endif>{{ $mensajesSinLeer > 99 ? '99+' : $mensajesSinLeer }}</span>
-                    @endunless
                 </button>
             </nav>
 
@@ -977,7 +1006,6 @@
                 }
             });
 
-            /* ---------- Celular: encabezado que se esconde al bajar ---------- */
 
             let lastScroll = window.scrollY;
             let scrollQueued = false;
@@ -1024,9 +1052,7 @@
                 }, 150);
             });
 
-            /* ---------- Cambios de ancho y de página ---------- */
 
-            /** Estadísticas tiene su propio layout, así que el encabezado y el menú institucional se ocultan ahí. */
             const hasOwnMenu = (pathname) => /^\/estadisticas(\/|$)/.test(pathname);
 
             const applyMode = () => {
@@ -1092,6 +1118,12 @@
                 if (typeof avisos === 'number') counts.avisos = avisos;
                 paintBadges('[data-unread-messages]', counts.messages);
                 paintBadges('[data-unread-avisos]', counts.avisos);
+                document.querySelectorAll('[data-unread-total]').forEach((badge) => {
+                    const total = (badge.dataset.includeAvisos === '1' ? counts.avisos : 0)
+                        + (badge.dataset.includeMessages === '1' ? counts.messages : 0);
+                    badge.textContent = total > 99 ? '99+' : String(total);
+                    badge.hidden = total === 0;
+                });
             };
             document.addEventListener('prodenya:avisos-changed', (event) => refreshUnread(undefined, event.detail));
             document.addEventListener('prodenya:mensajes-changed', (event) => refreshUnread(event.detail, undefined));
@@ -1127,6 +1159,8 @@
 
             const list = panel.querySelector('[data-avisos-list]');
             const readAll = panel.querySelector('[data-avisos-read-all]');
+            const back = panel.querySelector('[data-avisos-back]');
+            const menuPanel = container.querySelector('[data-user-menu-panel]');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
             const relative = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
             let loaded = false;
@@ -1194,16 +1228,28 @@
 
             const setOpen = (open) => {
                 panel.hidden = !open;
+                menuPanel?.classList.toggle('is-showing-avisos', open);
                 toggle.setAttribute('aria-expanded', String(open));
                 if (open && !loaded) load();
+                if (open) back?.focus();
             };
 
             toggle.addEventListener('click', () => setOpen(panel.hidden));
+            back?.addEventListener('click', () => {
+                setOpen(false);
+                toggle.focus();
+            });
+            /* Al cerrar el menú de usuario, la próxima vez abre en el menú y no en la lista. */
+            container.addEventListener('toggle', () => {
+                if (!container.open) setOpen(false);
+            });
             document.addEventListener('click', (event) => {
                 if (!panel.hidden && !container.contains(event.target)) setOpen(false);
             });
+            /* Escape primero vuelve al menú; el menú se cierra con un segundo Escape. */
             document.addEventListener('keydown', (event) => {
                 if (event.key !== 'Escape' || panel.hidden) return;
+                event.stopImmediatePropagation();
                 setOpen(false);
                 toggle.focus();
             });

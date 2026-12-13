@@ -1,11 +1,19 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Printer } from 'lucide-react';
+import {
+    ArrowLeft,
+    ExternalLink,
+    FileDown,
+    FileSpreadsheet,
+    Scale,
+    TriangleAlert,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { FONT_BODY, FONT_HEADING } from '@/components/detalle';
 import { BarsChart, TrendChart } from '@/components/estadisticas-chart';
 import type { Intervalo, NombreTotal } from '@/components/estadisticas-types';
 import legajosRoutes from '@/routes/legajos';
+import legalRoutes from '@/routes/legal';
 
 interface Estadisticas {
     resumen: {
@@ -19,7 +27,19 @@ interface Estadisticas {
         derivaciones_pendientes: number;
         firmas: { firmadas: number; total: number; porcentaje: number | null };
     };
+    alertas: { nivel: 'aviso' | 'alerta'; texto: string }[];
     puntos_clave: { tema: string; texto: string }[];
+    problematicas: {
+        vigente: string | null;
+        cambios: number;
+        historial: {
+            fecha: string | null;
+            anterior: string | null;
+            nueva: string;
+            motivo: string | null;
+            registrado_por: string | null;
+        }[];
+    } | null;
     actividad: {
         por_mes: { intervalos: Intervalo[]; valores: number[] };
         por_tipo: NombreTotal[];
@@ -73,6 +93,18 @@ interface Props {
         nivel_riesgo: string | null;
     };
     estadisticas: Estadisticas;
+    marcoNormativo: {
+        leyes: {
+            numero: string;
+            titulo: string;
+            jurisdiccion: string;
+            anio: number;
+            resumen: string;
+            puntos: string[];
+            url: string;
+        }[];
+        leyenda: string;
+    };
 }
 
 const fecha = (valor: string | null): string =>
@@ -232,9 +264,26 @@ function Subtitulo({ children }: { children: ReactNode }) {
     );
 }
 
-export default function LegajoEstadisticas({ legajo, estadisticas }: Props) {
-    const { resumen, actividad, circuito, documentacion, auditoria } =
-        estadisticas;
+/** Estilo de cada nivel de alerta, con la misma paleta que los estados de derivación. */
+const estiloAlerta: Record<'aviso' | 'alerta', string> = {
+    alerta: 'border-[#A8493C]/30 bg-[#A8493C]/8 text-[#8A3A2F] dark:text-[#F0B4AA]',
+    aviso: 'border-[#C98A1B]/30 bg-[#C98A1B]/8 text-[#8A5D10] dark:text-[#F2CD86]',
+};
+
+export default function LegajoEstadisticas({
+    legajo,
+    estadisticas,
+    marcoNormativo,
+}: Props) {
+    const {
+        resumen,
+        actividad,
+        circuito,
+        documentacion,
+        auditoria,
+        alertas,
+        problematicas,
+    } = estadisticas;
     const total = resumen.intervenciones;
     const cerrado = legajo.estado === 'Cerrado';
     const datosLegajo = [
@@ -256,7 +305,7 @@ export default function LegajoEstadisticas({ legajo, estadisticas }: Props) {
         <>
             <Head title={`Estadísticas · ${legajo.numero_legajo}`} />
             <main
-                className="stats-module-shell min-h-screen px-4 py-6 sm:px-6 sm:py-10 lg:px-8 print:p-0"
+                className="stats-module-shell legajo-stats-print min-h-screen px-4 py-6 sm:px-6 sm:py-10 lg:px-8 print:p-0"
                 style={{ fontFamily: FONT_BODY }}
             >
                 <div className="mx-auto max-w-5xl space-y-6">
@@ -268,15 +317,33 @@ export default function LegajoEstadisticas({ legajo, estadisticas }: Props) {
                             <ArrowLeft size={14} />
                             Volver al legajo
                         </Link>
-                        <button
-                            type="button"
-                            onClick={() => window.print()}
-                            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition hover:bg-accent"
-                        >
-                            <Printer size={14} />
-                            Imprimir
-                        </button>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                            <a
+                                href={legajosRoutes.estadisticas.exportar.url(
+                                    legajo.id,
+                                )}
+                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition hover:bg-accent"
+                            >
+                                <FileSpreadsheet size={14} />
+                                Descargar Excel
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => window.print()}
+                                title="Abre la impresión: elegí «Guardar como PDF» como destino."
+                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition hover:bg-accent"
+                            >
+                                <FileDown size={14} />
+                                Descargar PDF
+                            </button>
+                        </div>
                     </div>
+
+                    <p className="stats-print-only text-xs text-muted-foreground">
+                        PRODENYA · Servicio Local de Promoción y Protección de
+                        Derechos · Legajo N° {legajo.numero_legajo} · Emitido el{' '}
+                        {new Intl.DateTimeFormat('es-AR').format(new Date())}
+                    </p>
 
                     <header className="pt-2 pb-2">
                         <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -336,6 +403,34 @@ export default function LegajoEstadisticas({ legajo, estadisticas }: Props) {
                         />
                     </div>
 
+                    {alertas.length > 0 && (
+                        <section
+                            className="break-inside-avoid space-y-2"
+                            aria-label="Alertas de seguimiento"
+                        >
+                            {alertas.map((alerta) => (
+                                <p
+                                    key={alerta.texto}
+                                    className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-6 ${estiloAlerta[alerta.nivel]}`}
+                                >
+                                    <TriangleAlert
+                                        size={16}
+                                        className="mt-1 shrink-0"
+                                        aria-hidden
+                                    />
+                                    <span>
+                                        <span className="font-semibold">
+                                            {alerta.nivel === 'alerta'
+                                                ? 'Alerta: '
+                                                : 'Aviso: '}
+                                        </span>
+                                        {alerta.texto}
+                                    </span>
+                                </p>
+                            ))}
+                        </section>
+                    )}
+
                     {estadisticas.puntos_clave.length > 0 && (
                         <section className="break-inside-avoid rounded-2xl bg-surface-soft px-5 py-5 sm:px-6">
                             <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -382,6 +477,70 @@ export default function LegajoEstadisticas({ legajo, estadisticas }: Props) {
                             </div>
                         )}
                     </Tarjeta>
+
+                    {problematicas && (
+                        <Tarjeta
+                            titulo="Problemáticas"
+                            meta={
+                                problematicas.cambios > 0
+                                    ? `${problematicas.cambios} ${problematicas.cambios === 1 ? 'cambio' : 'cambios'}`
+                                    : undefined
+                            }
+                        >
+                            <dl>
+                                <Fila label="Vigente">
+                                    {problematicas.vigente ?? 'Sin cargar'}
+                                </Fila>
+                            </dl>
+                            {problematicas.historial.length > 0 ? (
+                                <div className="mt-5 border-t border-border pt-5">
+                                    <Subtitulo>Historial de cambios</Subtitulo>
+                                    <ol className="space-y-4 border-l border-border pl-5">
+                                        {problematicas.historial.map(
+                                            (cambio, indice) => (
+                                                <li
+                                                    key={`${cambio.fecha}-${indice}`}
+                                                    className="relative text-sm"
+                                                >
+                                                    <span className="absolute top-1.5 -left-[25px] size-2 rounded-full bg-[#39795B]" />
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {fecha(cambio.fecha)}
+                                                        {cambio.registrado_por &&
+                                                            ` · ${cambio.registrado_por}`}
+                                                    </p>
+                                                    <p className="mt-1 text-foreground">
+                                                        {cambio.anterior && (
+                                                            <>
+                                                                <span className="text-muted-foreground line-through decoration-muted-foreground/40">
+                                                                    {
+                                                                        cambio.anterior
+                                                                    }
+                                                                </span>
+                                                                {' → '}
+                                                            </>
+                                                        )}
+                                                        <span className="font-medium">
+                                                            {cambio.nueva}
+                                                        </span>
+                                                    </p>
+                                                    {cambio.motivo && (
+                                                        <p className="mt-1 text-muted-foreground">
+                                                            {cambio.motivo}
+                                                        </p>
+                                                    )}
+                                                </li>
+                                            ),
+                                        )}
+                                    </ol>
+                                </div>
+                            ) : (
+                                <p className="mt-4 text-sm text-muted-foreground">
+                                    La problemática no cambió desde que se
+                                    cargó.
+                                </p>
+                            )}
+                        </Tarjeta>
+                    )}
 
                     <div className="grid gap-6 lg:grid-cols-2">
                         <Tarjeta
@@ -542,6 +701,74 @@ export default function LegajoEstadisticas({ legajo, estadisticas }: Props) {
                                 )}
                         </Tarjeta>
                     </div>
+
+                    <section
+                        className="legajo-stats-legal break-inside-avoid rounded-2xl border border-border bg-surface-soft p-5 sm:p-6"
+                        aria-labelledby="marco-normativo-titulo"
+                    >
+                        <div className="flex items-center gap-2">
+                            <Scale
+                                size={16}
+                                className="text-[#39795B]"
+                                aria-hidden
+                            />
+                            <h2
+                                id="marco-normativo-titulo"
+                                className="text-base font-semibold text-foreground"
+                                style={{ fontFamily: FONT_HEADING }}
+                            >
+                                Marco normativo y uso de la información
+                            </h2>
+                        </div>
+                        <div className="mt-5 grid gap-6 md:grid-cols-2">
+                            {marcoNormativo.leyes.map((ley) => (
+                                <article key={ley.numero}>
+                                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                        {ley.jurisdiccion} · {ley.anio}
+                                    </p>
+                                    <h3 className="mt-1 text-sm font-semibold text-foreground">
+                                        Ley {ley.numero}: {ley.titulo}
+                                    </h3>
+                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                        {ley.resumen}
+                                    </p>
+                                    <ul className="mt-2 space-y-1.5">
+                                        {ley.puntos.map((punto) => (
+                                            <li
+                                                key={punto}
+                                                className="flex gap-2.5 text-sm leading-6 text-foreground/90"
+                                            >
+                                                <span className="mt-2.5 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
+                                                {punto}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <a
+                                        href={ley.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#39795B] hover:underline print:hidden"
+                                    >
+                                        Texto oficial de la ley
+                                        <ExternalLink size={12} aria-hidden />
+                                    </a>
+                                    <p className="stats-print-only mt-2 text-xs break-all text-muted-foreground">
+                                        {ley.url}
+                                    </p>
+                                </article>
+                            ))}
+                        </div>
+                        <p className="mt-6 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
+                            {marcoNormativo.leyenda}{' '}
+                            <a
+                                href={legalRoutes.terminos.url()}
+                                className="font-medium text-[#39795B] hover:underline print:no-underline"
+                            >
+                                Términos y condiciones de uso
+                            </a>
+                            .
+                        </p>
+                    </section>
                 </div>
             </main>
         </>

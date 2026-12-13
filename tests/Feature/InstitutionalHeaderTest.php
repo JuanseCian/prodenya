@@ -43,11 +43,56 @@ test('the institutional footer shows official contact information', function () 
     $this->actingAs($admin)
         ->get(route('profile.edit'))
         ->assertOk()
-        ->assertSee('Sistema de Promoción y Protección de los Derechos', false)
         ->assertSee('Alte. Brown y José Luis Lazarte')
-        ->assertSee('prodenya.sn@gmail.com')
+        ->assertSee('mailto:prodenya.sn@gmail.com', false)
         ->assertSee('08:00 a 14:00')
-        ->assertSee(route('legal.privacidad'), false);
+        ->assertSee(route('legal.privacidad'), false)
+        ->assertSeeInOrder([route('legal.terminos').'"', 'Términos y condiciones', 'Leyes 26.061 y 13.298'], false)
+        ->assertDontSee('type="email"', false);
+});
+
+test('the terms page cites the national and provincial child protection laws with their official texts', function () {
+    $this->get(route('legal.terminos'))
+        ->assertOk()
+        ->assertSee('Marco normativo')
+        ->assertSee('Ley N.º 26.061')
+        ->assertSee('Ley N.º 13.298')
+        ->assertSee('https://normas.gba.gob.ar/ar-b/ley/2005/13298/3569', false)
+        ->assertSee('https://www.argentina.gob.ar/normativa/nacional/ley-26061-110778/texto', false);
+});
+
+test('the terms page sends guests back to the login and signed-in users back home', function () {
+    $this->get(route('legal.terminos'))
+        ->assertOk()
+        ->assertSee('Última actualización: 11 de diciembre de 2026')
+        ->assertSee('href="'.route('login').'"', false)
+        ->assertSee('Volver al inicio de sesión');
+
+    $this->actingAs(User::factory()->create(['rol_id' => 1]))
+        ->get(route('legal.terminos'))
+        ->assertOk()
+        ->assertSee('Volver al inicio')
+        ->assertDontSee('Volver al inicio de sesión');
+});
+
+test('each legal page shares the institutional design, marks itself in the navigation and shows its key content', function (string $routeName, array $contenido) {
+    $response = $this->get(route($routeName))
+        ->assertOk()
+        ->assertSee('Última actualización: 11 de diciembre de 2026')
+        ->assertSeeInOrder($contenido);
+
+    expect($response->getContent())->toMatch('#href="'.preg_quote(route($routeName), '#').'"\s+aria-current="page"#');
+})->with([
+    'privacy' => ['legal.privacidad', ['Privacidad y tratamiento de datos', 'Ley 25.326', 'diez años después de que la persona cumpla 18 años', 'Agencia de Acceso a la Información Pública']],
+    'accessibility' => ['legal.accesibilidad', ['Accesibilidad', 'WCAG', 'Limitaciones conocidas', 'Ley 26.653']],
+    'contact' => ['legal.contacto', ['Contacto institucional', 'Alte. Brown y José Luis Lazarte', 'prodenya.sn@gmail.com', 'Línea 102']],
+]);
+
+test('the footer includes the institutional contact details', function () {
+    $this->actingAs(User::factory()->create(['rol_id' => 1]))
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSeeInOrder(['aria-label="Contacto institucional"', 'Alte. Brown y José Luis Lazarte', 'Lunes a viernes de 08:00 a 14:00', 'prodenya.sn@gmail.com'], false);
 });
 
 test('institutional information routes are available', function () {
@@ -59,7 +104,7 @@ test('institutional information routes are available', function () {
         ->assertRedirectContains('google.com/maps/search');
 });
 
-test('the sidebar shows the unread internal messages count next to Mensajes', function () {
+test('the user menu shows the unread internal messages count next to Mensajes and the total on the avatar', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
     $remitente = User::factory()->create(['rol_id' => 1]);
     $conversacionId = DB::table('conversaciones')->insertGetId([
@@ -86,22 +131,24 @@ test('the sidebar shows the unread internal messages count next to Mensajes', fu
         ->get(route('profile.edit'))
         ->assertOk()
         ->assertSee('site-user-menu', false)
-        ->assertSeeInOrder(['Mensajes', 'data-unread-messages >3</span>'], false)
-        ->assertSee('Cerrar sesión');
+        ->assertSeeInOrder(['data-unread-total', '>3</span>', 'Notificaciones', 'Mensajes', 'data-unread-messages >3</span>', 'Cerrar sesión'], false);
 });
 
 test('the sidebar groups the modules by task and only shows administration to administrators', function () {
     DB::table('roles')->insert(['id' => 5, 'nombre' => 'profesional', 'descripcion' => 'Intervenciones', 'creado_en' => now()]);
     $profesional = User::factory()->create(['rol_id' => 5]);
+    $sidebar = fn (string $html): string => Str::betweenFirst($html, 'class="site-sidebar-nav"', '</nav>');
 
-    $this->actingAs($profesional)
+    $html = $this->actingAs($profesional)
         ->get(route('profile.edit'))
         ->assertOk()
-        ->assertSeeInOrder(['Casos', 'Legajos', 'Actas', 'Tareas', 'Comunicación', 'Agenda', 'Mensajes', 'Análisis', 'Estadísticas'])
-        ->assertSee(route('agenda.index'), false)
-        ->assertSee(route('comunicacion.index'), false)
+        ->assertSeeInOrder(['Casos', 'Legajos', 'Actas', 'Tareas', 'Análisis', 'Estadísticas'])
         ->assertDontSee('Correo institucional')
-        ->assertDontSee('Panel administrativo');
+        ->assertDontSee('Panel administrativo')
+        ->getContent();
+
+    expect($sidebar($html))->not->toContain(route('agenda.index').'"')
+        ->not->toContain(route('comunicacion.index').'"');
 
     $admin = User::factory()->create(['rol_id' => 1]);
 
@@ -122,14 +169,36 @@ test('the mobile bottom bar shows the four main modules of each role and the res
     $html = $this->actingAs(User::factory()->create(['rol_id' => 5]))->get(route('profile.edit'))->getContent();
 
     expect($barra($html))
-        ->toContain(route('home').'"', route('legajos.index').'"', route('agenda.index').'"', route('comunicacion.index').'"', 'data-unread-messages', 'data-sheet-open')
-        ->not->toContain(route('tareas.index').'"')
-        ->and($hoja($html))->toContain(route('tareas.index').'"', route('actas.index').'"');
+        ->toContain(route('home').'"', route('legajos.index').'"', route('tareas.index').'"', route('actas.index').'"', 'data-sheet-open')
+        ->not->toContain(route('agenda.index').'"')
+        ->not->toContain(route('comunicacion.index').'"')
+        ->and($hoja($html))->toContain(route('estadisticas').'"')
+        ->not->toContain(route('agenda.index').'"')
+        ->not->toContain(route('comunicacion.index').'"');
 
     $html = $this->actingAs(User::factory()->create(['rol_id' => 2]))->get(route('profile.edit'))->getContent();
 
     expect($barra($html))
-        ->toContain(route('comunicacion.index').'"', route('tareas.index').'"')
+        ->toContain(route('tareas.index').'"', route('actas.index').'"')
+        ->not->toContain(route('comunicacion.index').'"');
+});
+
+test('the user menu holds notifications, messages and agenda according to the role', function () {
+    DB::table('roles')->insert([
+        ['id' => 2, 'nombre' => 'operador', 'descripcion' => 'Carga', 'creado_en' => now()],
+        ['id' => 5, 'nombre' => 'profesional', 'descripcion' => 'Intervenciones', 'creado_en' => now()],
+    ]);
+    $menu = fn (string $html): string => Str::betweenFirst($html, 'class="site-user-menu"', '</details>');
+
+    $html = $this->actingAs(User::factory()->create(['rol_id' => 5]))->get(route('profile.edit'))->getContent();
+
+    expect($menu($html))
+        ->toContain('data-avisos-toggle', 'data-avisos-panel', route('notificaciones.index'), route('comunicacion.index').'"', route('agenda.index').'"');
+
+    $html = $this->actingAs(User::factory()->create(['rol_id' => 2]))->get(route('profile.edit'))->getContent();
+
+    expect($menu($html))
+        ->toContain('data-avisos-toggle', route('comunicacion.index').'"')
         ->not->toContain(route('agenda.index').'"');
 });
 

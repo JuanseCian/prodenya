@@ -25,9 +25,11 @@ use App\Models\VinculoFamiliar;
 use App\Services\AuhPlanillaService;
 use App\Services\CoberturaSaludService;
 use App\Services\EntramadosLookupService;
+use App\Services\LegajoEstadisticasExcelService;
 use App\Services\LegajoEstadisticasService;
 use App\Services\LegajoWordExportService;
 use App\Support\Barrios;
+use App\Support\MarcoNormativo;
 use App\Support\ValidacionProblematica;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -154,6 +156,7 @@ class LegajoController extends Controller
             'modoLegajo' => true,
             'dniInicial' => mb_substr(preg_replace('/\D/', '', (string) $request->query('dni')), 0, 10),
             'problematicaOtrosId' => Problematica::idOtros(),
+            'motivosSinDni' => Persona::MOTIVOS_SIN_DNI,
             'provincias' => Provincia::orderBy('nombre')->get(['id', 'nombre']),
             'problematicas' => ValidacionProblematica::catalogo(),
             'requiereResponsable' => $request->user()->tieneRol('administrativo'),
@@ -206,27 +209,69 @@ class LegajoController extends Controller
             'message' => "El legajo {$legajo->numero_legajo} quedó abierto y listo para trabajar.",
         ]);
 
-        return redirect()->route('legajos.index');
+        return redirect()->route('legajos.show', $legajo);
     }
 
     public function estadisticas(Request $request, Legajo $legajo, LegajoEstadisticasService $estadisticas): Response
     {
         $usuario = $request->user();
-        abort_unless($usuario->puedeVerSeccionLegajo('estadisticas'), 403, 'No tenés permiso para ver las estadísticas de este legajo.');
-
-        $legajo->load('persona');
-        $puedeVerPersona = $usuario->puedeVerSeccionLegajo('persona');
+        $this->autorizarEstadisticas($usuario);
 
         return Inertia::render('legajos/estadisticas', [
-            'legajo' => [
-                'id' => $legajo->id,
-                'numero_legajo' => $legajo->numero_legajo,
-                'nombre' => $puedeVerPersona && $legajo->persona ? "{$legajo->persona->apellido}, {$legajo->persona->nombre}" : null,
-                'estado' => $legajo->estado,
-                'nivel_riesgo' => $usuario->puedeVerSeccionLegajo('situacion') ? $legajo->nivel_riesgo : null,
-            ],
+            'legajo' => $this->datosLegajoEstadisticas($legajo, $usuario),
             'estadisticas' => $estadisticas->calcular($legajo, $usuario),
+            'marcoNormativo' => [
+                'leyes' => MarcoNormativo::leyes(),
+                'leyenda' => MarcoNormativo::leyendaConfidencialidad(),
+            ],
         ]);
+    }
+
+    /**
+     * Descarga las estadísticas del legajo en Excel y deja registrada la descarga en la auditoría del legajo.
+     */
+    public function exportarEstadisticas(
+        Request $request,
+        Legajo $legajo,
+        LegajoEstadisticasService $estadisticas,
+        LegajoEstadisticasExcelService $excel,
+    ): BinaryFileResponse {
+        $usuario = $request->user();
+        $this->autorizarEstadisticas($usuario);
+
+        $ruta = $excel->generar(
+            $this->datosLegajoEstadisticas($legajo, $usuario),
+            $estadisticas->calcular($legajo, $usuario),
+        );
+        $legajo->registrarAcceso($usuario, 'Descarga');
+
+        return response()
+            ->download($ruta, "estadisticas-legajo-{$legajo->numero_legajo}.xlsx", [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend();
+    }
+
+    private function autorizarEstadisticas(User $usuario): void
+    {
+        abort_unless($usuario->puedeVerSeccionLegajo('estadisticas'), 403, 'No tenés permiso para ver las estadísticas de este legajo.');
+    }
+
+    /**
+     * @return array{id: int, numero_legajo: string, nombre: ?string, estado: string, nivel_riesgo: ?string}
+     */
+    private function datosLegajoEstadisticas(Legajo $legajo, User $usuario): array
+    {
+        $legajo->loadMissing('persona');
+        $puedeVerPersona = $usuario->puedeVerSeccionLegajo('persona');
+
+        return [
+            'id' => $legajo->id,
+            'numero_legajo' => $legajo->numero_legajo,
+            'nombre' => $puedeVerPersona && $legajo->persona ? "{$legajo->persona->apellido}, {$legajo->persona->nombre}" : null,
+            'estado' => $legajo->estado,
+            'nivel_riesgo' => $usuario->puedeVerSeccionLegajo('situacion') ? $legajo->nivel_riesgo : null,
+        ];
     }
 
     public function show(
@@ -264,14 +309,6 @@ class LegajoController extends Controller
             'estadisticas' => $usuario->puedeVerSeccionLegajo('estadisticas'),
         ];
         $puedeVerVinculos = $secciones['vinculos'];
-        $puedeGestionarDerivaciones = $secciones['derivaciones'] && $usuario->tieneRol(
-            'admin',
-            'operador',
-            'oficios',
-            'coordinador',
-            'profesional',
-            'administrativo',
-        );
         $puedeIniciarDerivaciones = $secciones['derivaciones'] && (
             $usuario->tieneRol('admin', 'coordinador')
             || ($usuario->tieneRol('profesional') && (int) $legajo->profesional_id === (int) $usuario->id)
@@ -376,6 +413,7 @@ class LegajoController extends Controller
                     'id' => $legajo->persona->id,
                     'nombre_completo' => "{$legajo->persona->apellido}, {$legajo->persona->nombre}",
                     'dni' => $legajo->persona->dni,
+                    'motivo_sin_dni' => Persona::MOTIVOS_SIN_DNI[$legajo->persona->motivo_sin_dni] ?? null,
                     'edad' => $legajo->persona->fecha_nacimiento?->age,
                     'ubicacion' => [
                         'provincia_id' => $legajo->persona->localidad?->provincia_id,
@@ -450,7 +488,6 @@ class LegajoController extends Controller
             'usuarioActualId' => $request->user()->id,
             'usuarioActualNombre' => $request->user()->name,
             'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol('admin', 'operador'),
-            'puedeGestionarDerivaciones' => $puedeGestionarDerivaciones,
             'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
             'puedeEditarLegajo' => $puedeEditarLegajo,
             'problematicasDisponibles' => $puedeEditarLegajo ? ValidacionProblematica::catalogo() : [],
@@ -505,6 +542,7 @@ class LegajoController extends Controller
                 'motivo' => $derivacion->motivo,
                 'detalle' => $derivacion->detalle,
                 'fecha_limite' => $derivacion->fecha_limite?->toDateString(),
+                'creada_en' => $derivacion->created_at?->toIso8601String(),
                 'destinatario_id' => $derivacion->destinatario_id,
                 'destinatario' => $derivacion->destinatario?->name,
                 'solicitante' => $derivacion->solicitante?->name,
@@ -566,6 +604,10 @@ class LegajoController extends Controller
                     'origen_derivacion' => $datos['origen_derivacion'],
                     'observaciones' => $datos['observaciones'] ?? null,
                 ]);
+
+                if (filled($datos['dni'] ?? null) && $legajo->persona) {
+                    $legajo->persona->update(['dni' => $datos['dni'], 'motivo_sin_dni' => null]);
+                }
 
                 if (array_key_exists('localidad_id', $datos) && $legajo->persona) {
                     $legajo->persona->update([
@@ -747,7 +789,8 @@ class LegajoController extends Controller
         return [
             'nombre' => $datos['nombre'],
             'apellido' => $datos['apellido'],
-            'dni' => $datos['dni'],
+            'dni' => ! empty($datos['sin_dni']) ? null : $datos['dni'],
+            'motivo_sin_dni' => ! empty($datos['sin_dni']) ? $datos['motivo_sin_dni'] : null,
             'fecha_nacimiento' => $datos['fecha_nacimiento'],
             'genero' => $datos['genero'],
             'direccion_calle' => $datos['direccion_calle'] ?? null,

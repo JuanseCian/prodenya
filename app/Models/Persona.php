@@ -19,10 +19,23 @@ class Persona extends Model
 
     const UPDATED_AT = 'actualizado_en';
 
+    /**
+     * Motivos por los que una persona puede registrarse sin DNI.
+     *
+     * @var array<string, string>
+     */
+    public const MOTIVOS_SIN_DNI = [
+        'recien_nacido' => 'Recién nacido/a, sin documento',
+        'en_tramite' => 'DNI en trámite',
+        'extranjero' => 'Documento extranjero',
+        'desconocido' => 'Se desconoce',
+    ];
+
     protected $fillable = [
         'nombre',
         'apellido',
         'dni',
+        'motivo_sin_dni',
         'fecha_nacimiento',
         'genero',
         'direccion_calle',

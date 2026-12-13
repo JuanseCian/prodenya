@@ -38,6 +38,7 @@ test('it notifies solicitante and destinatario when a pending derivation is abou
             ->where('type', DerivacionVencimientoNotification::class)
             ->where('data->derivacion_id', $derivacion->id)
             ->where('data->dias_restantes', 1)
+            ->where('data->url', route('legajos.show', ['legajo' => $derivacion->legajo_id, 'derivacion' => $derivacion->id]))
             ->exists())->toBeTrue();
     }
 });

@@ -365,6 +365,33 @@
     .stats-print-only {
         display: block !important;
     }
+
+    /* Estadísticas de un legajo: solo el contenido, en claro, sin el marco del sitio. */
+    body:has(.legajo-stats-print) :is(.site-header, .site-sidebar, .site-sidebar-backdrop, .site-mobile-bottom-nav, .site-sheet, .site-sheet-backdrop, [data-site-footer], [data-site-header-extras]) {
+        display: none !important;
+    }
+
+    body:has(.legajo-stats-print) :is(.site-page, .site-main) {
+        margin-left: 0 !important;
+        min-height: 0 !important;
+    }
+
+    .dark .legajo-stats-print {
+        --background: #ffffff;
+        --foreground: #203846;
+        --surface-soft: #f7faf8;
+        --card: #ffffff;
+        --card-foreground: #203846;
+        --muted: #edf2f0;
+        --muted-foreground: #667a83;
+        --border: #dce7ed;
+        color-scheme: light;
+    }
+
+    .legajo-stats-print section,
+    .legajo-stats-print article {
+        break-inside: avoid;
+    }
 }
 
 .stats-map-popup {
