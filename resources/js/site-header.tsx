@@ -1,8 +1,12 @@
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
-import { toast } from 'sonner';
 import PasskeyOnboardingModal from '@/components/passkey-onboarding-modal';
 import { Toaster } from '@/components/ui/sonner';
+import {
+    avisarNotificacionesPendientes,
+    marcarNotificacionesAvisadas,
+    mostrarNotificacionBurbuja,
+} from '@/lib/notificaciones-burbujas';
 import {
     REALTIME_NOTIFICATION_EVENT,
     isMensajeEntregado,
@@ -11,11 +15,19 @@ import {
 } from '@/lib/realtime';
 import type { RealtimeNotification } from '@/lib/realtime';
 
+const currentUserId = document.querySelector<HTMLMetaElement>(
+    'meta[name="prodenya-user-id"]',
+)?.content;
+
 document.addEventListener(REALTIME_NOTIFICATION_EVENT, (event) => {
     const notification = (event as CustomEvent<RealtimeNotification>).detail;
 
     if (isMensajeEntregado(notification)) {
         return;
+    }
+
+    if (currentUserId) {
+        marcarNotificacionesAvisadas(currentUserId, [notification.id]);
     }
 
     const url = notification.url ?? null;
@@ -28,15 +40,14 @@ document.addEventListener(REALTIME_NOTIFICATION_EVENT, (event) => {
         return;
     }
 
-    toast(notification.titulo ?? 'Nueva notificación', {
-        description: notification.mensaje,
-        action: url
-            ? { label: 'Ver', onClick: () => window.location.assign(url) }
-            : undefined,
-    });
+    mostrarNotificacionBurbuja(notification);
 });
 
 startRealtimeNotifications();
+
+if (currentUserId) {
+    void avisarNotificacionesPendientes(currentUserId);
+}
 
 type ReactMount = HTMLElement & {
     __prodenyaRoot?: Root;

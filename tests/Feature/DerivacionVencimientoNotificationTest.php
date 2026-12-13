@@ -43,6 +43,19 @@ test('it notifies solicitante and destinatario when a pending derivation is abou
     }
 });
 
+test('expiring derivation notifications are also broadcast in real time', function () {
+    $notification = new DerivacionVencimientoNotification(
+        titulo: 'Derivación por vencer',
+        mensaje: 'La derivación vence mañana.',
+        url: 'https://prodenya.test/legajos/1',
+        legajoId: 1,
+        derivacionId: 1,
+        diasRestantes: 1,
+    );
+
+    expect($notification->via(User::factory()->make()))->toContain('broadcast');
+});
+
 test('it does not notify a derivation that is not within an alert threshold', function () {
     $coordinador = User::factory()->create(['rol_id' => 4]);
     $profesional = User::factory()->create(['rol_id' => 5]);
