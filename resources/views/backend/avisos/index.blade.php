@@ -7,28 +7,26 @@
 @push('styles')
     <style>
         .catalog-page { color: #162b3a; }
-        .catalog-page .catalog-hero { background: rgba(255, 255, 255, 0.9); border-color: #dce8e3; box-shadow: 0 10px 28px rgba(21, 52, 72, 0.045); }
-        .catalog-page .catalog-kicker { color: #397461; }
+        .catalog-page .catalog-hero { background: rgba(255, 255, 255, 0.9); border-color: #dce8e3; }
         .catalog-page h2 { color: #162b3a; }
         .catalog-page input:focus, .catalog-page select:focus { border-color: #7db493 !important; box-shadow: 0 0 0 3px rgba(125, 180, 147, 0.18) !important; }
         .catalog-page .catalog-primary { background: #397461; }
         .catalog-page .catalog-primary:hover { background: #286047; }
-        .catalog-page .catalog-table { border-color: #dce8e3; box-shadow: 0 10px 28px rgba(21, 52, 72, 0.045); }
+        .catalog-page .catalog-table { border-color: #dce8e3; }
         .catalog-page .catalog-table thead { background: #f3f8f5; border-bottom: 1px solid #dce8e3; }
         .catalog-page .catalog-table thead th { color: #3b6a57; letter-spacing: 0.09em; }
         .catalog-page .catalog-table tbody tr:nth-child(even) { background: #fafcfb; }
         .catalog-page .catalog-table tbody tr:hover { background: #f1f8f4; }
 
         .catalog-action-edit { background: rgba(57, 116, 97, 0.06); border-color: rgba(57, 116, 97, 0.22); color: #397461; }
-        .catalog-action-edit:hover { background: rgba(57, 116, 97, 0.14); border-color: rgba(57, 116, 97, 0.4); box-shadow: 0 4px 10px rgba(57, 116, 97, 0.14); color: #286047; }
+        .catalog-action-edit:hover { background: rgba(57, 116, 97, 0.14); border-color: rgba(57, 116, 97, 0.4); color: #286047; }
         .catalog-action-delete { background: rgba(185, 58, 77, 0.055); border-color: rgba(185, 58, 77, 0.2); color: #b33a4d; }
-        .catalog-action-delete:hover { background: rgba(185, 58, 77, 0.12); border-color: rgba(185, 58, 77, 0.38); box-shadow: 0 4px 10px rgba(185, 58, 77, 0.14); color: #962f40; }
+        .catalog-action-delete:hover { background: rgba(185, 58, 77, 0.12); border-color: rgba(185, 58, 77, 0.38); color: #962f40; }
         .catalog-action-restore { background: rgba(57, 116, 97, 0.06); border-color: rgba(57, 116, 97, 0.22); color: #397461; }
-        .catalog-action-restore:hover { background: rgba(57, 116, 97, 0.14); border-color: rgba(57, 116, 97, 0.4); box-shadow: 0 4px 10px rgba(57, 116, 97, 0.14); color: #286047; }
+        .catalog-action-restore:hover { background: rgba(57, 116, 97, 0.14); border-color: rgba(57, 116, 97, 0.4); color: #286047; }
 
         html.dark .catalog-page { color: var(--admin-ink); }
         html.dark .catalog-page .catalog-hero { background: var(--admin-soft); border-color: var(--admin-line); }
-        html.dark .catalog-page .catalog-kicker { color: #8bc39a; }
         html.dark .catalog-page h2 { color: var(--admin-ink); }
         html.dark .catalog-page input:focus, html.dark .catalog-page select:focus { border-color: #4a916f !important; box-shadow: 0 0 0 3px rgba(139, 195, 154, 0.18) !important; }
         html.dark .catalog-page .catalog-primary { background: #2f6350; }
@@ -55,14 +53,12 @@
             </div>
         @endif
 
-        <section class="catalog-hero rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-            <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <section class="catalog-hero rounded-lg border border-slate-200 bg-white p-5 md:p-6">
+            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
-                    <p class="catalog-kicker text-xs font-bold tracking-[0.15em] text-indigo-500 uppercase">Comunicación</p>
-                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-900">Avisos</h2>
-                    <p class="mt-1 text-sm text-slate-500">{{ $avisos->total() }} {{ $avisos->total() === 1 ? 'aviso publicado' : 'avisos publicados' }}.</p>
+                    <p class="text-sm text-slate-500">{{ $avisos->total() }} {{ $avisos->total() === 1 ? 'aviso publicado' : 'avisos publicados' }}.</p>
                 </div>
-                <a href="{{ route('admin.avisos.create') }}" class="catalog-primary inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
+                <a href="{{ route('admin.avisos.create') }}" class="catalog-primary inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
                     <i class="bi bi-megaphone"></i>
                     Nuevo aviso
                 </a>
@@ -86,7 +82,7 @@
             </form>
         </section>
 
-        <section class="catalog-table overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section class="catalog-table overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-100 text-left">
                     <thead class="bg-slate-50">
@@ -94,7 +90,7 @@
                             <th class="whitespace-nowrap px-5 py-3 text-xs font-bold tracking-wide text-slate-500 uppercase">Título</th>
                             <th class="whitespace-nowrap px-5 py-3 text-xs font-bold tracking-wide text-slate-500 uppercase">Mensaje</th>
                             <th class="whitespace-nowrap px-5 py-3 text-xs font-bold tracking-wide text-slate-500 uppercase">Publicado por</th>
-                            <th class="whitespace-nowrap px-5 py-3 text-xs font-bold tracking-wide text-slate-500 uppercase">Fecha</th>
+                            <th class="whitespace-nowrap px-5 py-3 text-xs font-bold tracking-wide text-slate-500 uppercase">En agenda</th>
                             <th class="whitespace-nowrap px-5 py-3 text-xs font-bold tracking-wide text-slate-500 uppercase">Estado</th>
                             <th class="px-5 py-3 text-right text-xs font-bold tracking-wide text-slate-500 uppercase">Acciones</th>
                         </tr>
@@ -107,7 +103,7 @@
                                     <span class="line-clamp-2">{{ $aviso->mensaje }}</span>
                                 </td>
                                 <td class="px-5 py-4 text-sm text-slate-600">{{ $aviso->creadoPor?->name ?? '—' }}</td>
-                                <td class="px-5 py-4 text-sm text-slate-600">{{ $aviso->created_at?->format('d/m/Y H:i') }}</td>
+                                <td class="px-5 py-4 text-sm text-slate-600">{{ ($aviso->fecha_agenda ?? $aviso->created_at)?->format('d/m/Y H:i') }}</td>
                                 <td class="px-5 py-4">
                                     <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold {{ $aviso->activo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
                                         {{ $aviso->activo ? 'Activo' : 'Inactivo' }}

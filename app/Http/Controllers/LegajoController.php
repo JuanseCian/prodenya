@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CambiarProblematicaRequest;
 use App\Http\Requests\CerrarLegajoRequest;
 use App\Http\Requests\StorePersonaRequest;
 use App\Http\Requests\UpdateLegajoRequest;
@@ -13,10 +14,12 @@ use App\Models\CoberturaSalud;
 use App\Models\CudArchivo;
 use App\Models\Intervencion;
 use App\Models\Legajo;
+use App\Models\LegajoProblematicaCambio;
 use App\Models\MedidaAbrigo;
 use App\Models\Persona;
 use App\Models\Problematica;
 use App\Models\Provincia;
+use App\Models\SubProblematica;
 use App\Models\User;
 use App\Models\VinculoFamiliar;
 use App\Services\AuhPlanillaService;
@@ -25,7 +28,10 @@ use App\Services\EntramadosLookupService;
 use App\Services\LegajoEstadisticasService;
 use App\Services\LegajoWordExportService;
 use App\Support\Barrios;
+use App\Support\ValidacionProblematica;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -149,7 +155,7 @@ class LegajoController extends Controller
             'dniInicial' => mb_substr(preg_replace('/\D/', '', (string) $request->query('dni')), 0, 10),
             'problematicaOtrosId' => Problematica::idOtros(),
             'provincias' => Provincia::orderBy('nombre')->get(['id', 'nombre']),
-            'problematicas' => Problematica::orderBy('nombre')->get(['id', 'nombre']),
+            'problematicas' => ValidacionProblematica::catalogo(),
             'requiereResponsable' => $request->user()->tieneRol('administrativo'),
             'responsables' => $request->user()->tieneRol('administrativo')
                 ? $this->responsablesActivos()
@@ -168,11 +174,10 @@ class LegajoController extends Controller
                     ? (int) $datos['legajo_profesional_id']
                     : $request->user()->id;
                 $legajo = Legajo::crearConNumeroUnico($persona, $this->datosLegajo($datos, $profesionalId));
-                $idOtros = Problematica::idOtros();
-                $legajo->problematicas()->sync(
-                    collect($datos['legajo_problematicas'])->mapWithKeys(fn ($id) => [
-                        (int) $id => ['detalle' => (int) $id === $idOtros ? ($datos['legajo_problematica_otros'] ?? null) : null],
-                    ])->all(),
+                $legajo->asignarProblematica(
+                    (int) $datos['legajo_problematica_id'],
+                    isset($datos['legajo_sub_problematica_id']) ? (int) $datos['legajo_sub_problematica_id'] : null,
+                    $datos['legajo_problematica_otros'] ?? null,
                 );
                 CasoResponsable::create([
                     'legajo_id' => $legajo->id,
@@ -364,6 +369,8 @@ class LegajoController extends Controller
                 'problematicas' => $secciones['situacion']
                     ? $legajo->problematicas->map(fn (Problematica $problematica) => $problematica->etiquetaEnLegajo())->values()
                     : [],
+                'problematica' => $secciones['situacion'] ? $this->problematicaVigente($legajo) : null,
+                'historial_problematica' => $secciones['situacion'] ? $this->historialProblematica($legajo) : [],
                 'tiene_penal_juvenil' => $tienePenalJuvenil,
                 'persona' => $secciones['persona'] ? [
                     'id' => $legajo->persona->id,
@@ -446,12 +453,8 @@ class LegajoController extends Controller
             'puedeGestionarDerivaciones' => $puedeGestionarDerivaciones,
             'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
             'puedeEditarLegajo' => $puedeEditarLegajo,
-            'problematicasDisponibles' => $puedeEditarLegajo
-                ? Problematica::orderBy('nombre')->get(['id', 'nombre'])
-                : [],
-            'problematicasSeleccionadas' => $puedeEditarLegajo
-                ? $legajo->problematicas->pluck('id')->values()->all()
-                : [],
+            'problematicasDisponibles' => $puedeEditarLegajo ? ValidacionProblematica::catalogo() : [],
+            'problematicaOtrosId' => $puedeEditarLegajo ? Problematica::idOtros() : null,
             'causasPenales' => $causasPenales,
             'puedeCambiarEstado' => $request->user()->tieneRol('admin', 'operador', 'coordinador', 'administrativo')
                 && $secciones['seguimiento'],
@@ -547,9 +550,8 @@ class LegajoController extends Controller
                 'nivel_riesgo' => $legajo->nivel_riesgo,
                 'origen_derivacion' => $legajo->origen_derivacion,
                 'observaciones' => $legajo->observaciones,
-                'problematicas' => $legajo->problematicas->pluck('id')->values(),
+                'problematica' => $legajo->problematicaVigente()?->etiquetaEnLegajo(),
             ],
-            'problematicas' => Problematica::orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }
 
@@ -564,8 +566,6 @@ class LegajoController extends Controller
                     'origen_derivacion' => $datos['origen_derivacion'],
                     'observaciones' => $datos['observaciones'] ?? null,
                 ]);
-
-                $legajo->problematicas()->sync($datos['problematicas']);
 
                 if (array_key_exists('localidad_id', $datos) && $legajo->persona) {
                     $legajo->persona->update([
@@ -589,6 +589,70 @@ class LegajoController extends Controller
 
         return redirect()->route('legajos.show', $legajo)
             ->with('status', 'El legajo se actualizó correctamente.');
+    }
+
+    /**
+     * Problemática vigente del legajo, con su subproblemática y la especificación de «Otros».
+     *
+     * @return array{id: int, nombre: string, sub_problematica_id: int|null, sub_problematica: string|null, detalle: string|null, etiqueta: string}|null
+     */
+    private function problematicaVigente(Legajo $legajo): ?array
+    {
+        $problematica = $legajo->problematicaVigente();
+
+        if ($problematica === null) {
+            return null;
+        }
+
+        $subId = $problematica->pivot->sub_problematica_id;
+
+        return [
+            'id' => $problematica->id,
+            'nombre' => $problematica->nombre,
+            'sub_problematica_id' => $subId,
+            'sub_problematica' => $subId ? SubProblematica::withTrashed()->find($subId)?->nombre : null,
+            'detalle' => $problematica->pivot->detalle,
+            'etiqueta' => $problematica->etiquetaEnLegajo(),
+        ];
+    }
+
+    /**
+     * @return array<int, array{id: int, fecha: string|null, anterior: string|null, nueva: string, motivo: string, registrado_por: string|null}>
+     */
+    private function historialProblematica(Legajo $legajo): array
+    {
+        return $legajo->cambiosProblematica()
+            ->with(['problematicaAnterior', 'subProblematicaAnterior', 'problematicaNueva', 'subProblematicaNueva', 'registradoPor'])
+            ->get()
+            ->map(fn (LegajoProblematicaCambio $cambio): array => [
+                'id' => $cambio->id,
+                'fecha' => $cambio->fecha_cambio?->format('d/m/Y'),
+                'anterior' => $cambio->etiquetaAnterior(),
+                'nueva' => $cambio->etiquetaNueva(),
+                'motivo' => $cambio->motivo,
+                'registrado_por' => $cambio->registradoPor?->name,
+            ])
+            ->all();
+    }
+
+    /**
+     * Cambia la problemática vigente y deja el cambio registrado en el historial del legajo.
+     */
+    public function cambiarProblematica(CambiarProblematicaRequest $request, Legajo $legajo): RedirectResponse
+    {
+        $datos = $request->validated();
+
+        DB::transaction(fn () => $legajo->cambiarProblematica(
+            (int) $datos['problematica_id'],
+            isset($datos['sub_problematica_id']) ? (int) $datos['sub_problematica_id'] : null,
+            $datos['problematica_otros'] ?? null,
+            $datos['motivo'],
+            Carbon::parse($datos['fecha_cambio']),
+            $request->user(),
+        ));
+
+        return redirect()->route('legajos.show', $legajo)
+            ->with('status', 'La problemática del legajo se actualizó y el cambio quedó registrado.');
     }
 
     public function cerrar(CerrarLegajoRequest $request, Legajo $legajo)

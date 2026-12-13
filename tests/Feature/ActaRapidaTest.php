@@ -231,6 +231,70 @@ test('a signed quick acta already linked to a legajo can be vinculated to a seco
             ->where('intervenciones.0.acta.etiqueta', 'Acta inicial'));
 });
 
+test('a new quick acta can be saved in several legajos at once, each with its own signed copy and intervention', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+    $hermana = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
+    $hermano = crearLegajoParaActa($admin, 'Leo', 'Pérez', '45111224');
+
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), [
+        'legajo_id' => $legajo->id,
+        'legajos_adicionales' => [$hermana->id, $hermano->id, $legajo->id],
+        'fecha' => '2026-11-20',
+        'compareciente_nombre' => 'Pérez, Marta',
+        'relato' => 'Visita conjunta por los tres hermanos.',
+        'firmas' => [
+            'compareciente' => ['nombre' => 'Marta Pérez', 'dibujo' => firmaActaDePrueba()],
+            'equipo' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
+        ],
+    ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', fn (string $status): bool => str_contains($status, "los legajos {$legajo->numero_legajo}, {$hermana->numero_legajo} y {$hermano->numero_legajo}"));
+
+    expect(Acta::count())->toBe(3)
+        ->and(Acta::pluck('legajo_id')->sort()->values()->all())->toBe([$legajo->id, $hermana->id, $hermano->id]);
+
+    foreach ([$hermana, $hermano] as $adicional) {
+        $copia = Acta::where('legajo_id', $adicional->id)->sole();
+
+        expect($copia->firmado)->toBeTrue()
+            ->and(documentoDeActa($copia)[1])->toBe(2)
+            ->and($copia->intervencion->legajo_id)->toBe($adicional->id);
+    }
+});
+
+test('a new AUH form can be saved in several legajos without duplicating the Acta row', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+    $hermano = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
+
+    $this->actingAs($admin)->post(route('actas.store', 'auh_declaracion_jurada'), [
+        'legajo_id' => $legajo->id,
+        'legajos_adicionales' => [$hermano->id],
+        'responsable' => ['nombre' => 'Pérez, Ana'],
+        'firmas' => [
+            'mds' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
+            'responsable' => ['dibujo' => firmaActaDePrueba()],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $acta = Acta::sole();
+
+    expect($acta->estaVinculadaA($legajo->id))->toBeTrue()
+        ->and($acta->estaVinculadaA($hermano->id))->toBeTrue()
+        ->and(AuhArchivo::count())->toBe(2);
+});
+
+test('the additional legajos of a quick acta must exist', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)
+        ->post(route('actas.store', 'inicial'), ['legajos_adicionales' => [999999]])
+        ->assertSessionHasErrors(['legajos_adicionales.0' => 'Uno de los legajos elegidos no existe.']);
+
+    expect(Acta::count())->toBe(0);
+});
+
 test('an unsigned AUH form is linked but does not count as signed in the legajo AUH', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
     $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');

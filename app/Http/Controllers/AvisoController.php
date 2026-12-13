@@ -51,10 +51,11 @@ class AvisoController extends Controller
             'creado_por' => $request->user()->id,
         ]);
 
-        AuditoriaEvento::registrar('aviso_publicado', $aviso, null, $aviso->only(['titulo', 'mensaje', 'url']));
+        $aviso->sincronizarAgenda();
+        AuditoriaEvento::registrar('aviso_publicado', $aviso, null, $aviso->only(['titulo', 'mensaje', 'url', 'fecha_agenda']));
         $this->notificarUsuarios($aviso, $request->user());
 
-        return redirect()->route('admin.avisos.index')->with('success', 'Aviso publicado y notificado a los usuarios.');
+        return redirect()->route('admin.avisos.index')->with('success', 'Aviso publicado en la agenda y notificado a los usuarios.');
     }
 
     public function edit(Aviso $aviso): View
@@ -65,10 +66,11 @@ class AvisoController extends Controller
     public function update(Request $request, Aviso $aviso): RedirectResponse
     {
         $datos = $request->validate($this->rules());
-        $antes = $aviso->only(['titulo', 'mensaje', 'url']);
+        $antes = $aviso->only(['titulo', 'mensaje', 'url', 'fecha_agenda']);
 
         $aviso->update($datos);
-        AuditoriaEvento::registrar('aviso_actualizado', $aviso, $antes, $aviso->only(['titulo', 'mensaje', 'url']));
+        $aviso->sincronizarAgenda();
+        AuditoriaEvento::registrar('aviso_actualizado', $aviso, $antes, $aviso->only(['titulo', 'mensaje', 'url', 'fecha_agenda']));
 
         return redirect()->route('admin.avisos.index')->with('success', 'Aviso actualizado correctamente.');
     }
@@ -76,6 +78,7 @@ class AvisoController extends Controller
     public function desactivar(Aviso $aviso): RedirectResponse
     {
         $aviso->update(['activo' => false]);
+        $aviso->sincronizarAgenda();
         AuditoriaEvento::registrar('aviso_desactivado', $aviso);
 
         return back()->with('success', 'Aviso desactivado correctamente.');
@@ -84,6 +87,7 @@ class AvisoController extends Controller
     public function reactivar(Aviso $aviso): RedirectResponse
     {
         $aviso->update(['activo' => true]);
+        $aviso->sincronizarAgenda();
         AuditoriaEvento::registrar('aviso_reactivado', $aviso);
 
         return back()->with('success', 'Aviso reactivado correctamente.');
@@ -96,6 +100,7 @@ class AvisoController extends Controller
             'titulo' => ['required', 'string', 'max:190'],
             'mensaje' => ['required', 'string', 'max:2000'],
             'url' => ['nullable', 'url', 'max:255'],
+            'fecha_agenda' => ['required', 'date'],
         ];
     }
 

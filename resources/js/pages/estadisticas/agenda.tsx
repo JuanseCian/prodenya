@@ -1,16 +1,16 @@
 import { Head } from '@inertiajs/react';
 import { CalendarCheck, CalendarClock, CalendarDays } from 'lucide-react';
 
+import { useFiltroCruzado } from '@/components/estadisticas-filtros';
 import {
-    BarsChart,
-    CATEGORICAL_COLORS,
-    CHART_COLORS,
-    colorPorEstado,
-    DonutChart,
+    BI_COLORES,
+    colorCategorico,
+    colorDeEstado,
     etiquetaEstado,
-    TrendChart,
-} from '@/components/estadisticas-chart';
-import EstadisticasFiltros from '@/components/estadisticas-filtros';
+    GraficoBarras,
+    GraficoDona,
+    GraficoTendencia,
+} from '@/components/estadisticas-graficos';
 import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
@@ -18,6 +18,7 @@ import type { EstadisticasData } from '@/components/estadisticas-types';
 
 export default function EstadisticasAgenda(props: EstadisticasData) {
     const { delta, label: deltaLabel } = crearComparador(props);
+    const { alternar, esActivo } = useFiltroCruzado(props.filtros);
     const totalPorEstado = (estado: string): number =>
         props.agendaPorEstado.find((item) => item.nombre === estado)?.total ??
         0;
@@ -30,25 +31,21 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                 title="Agenda"
                 periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
+                filtros={{
+                    datos: props,
+                    campos: ['agenda_estado', 'responsable'],
+                }}
             >
                 <StatsPage>
-                    <EstadisticasFiltros
-                        filtros={props.filtros}
-                        rango={props.rango}
-                        problematicas={props.problematicas}
-                        catalogos={props.catalogos}
-                        campos={['agenda_estado', 'responsable']}
-                    />
-
-                    <section className="grid gap-3 sm:grid-cols-3">
+                    <section className="grid gap-4 sm:grid-cols-3">
                         <EstadisticaKpi
                             label="Eventos"
                             value={props.kpis.agenda}
                             detail="Visibles para tu rol"
                             icon={CalendarDays}
-                            tone="blue"
                             delta={delta('agenda')}
                             deltaLabel={deltaLabel}
+                            serie={props.agendaPorPeriodo}
                         />
                         <EstadisticaKpi
                             label="Realizados"
@@ -66,50 +63,53 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                         />
                     </section>
 
-                    <section className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+                    <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
                         <StatsPanel
                             title="Evolución"
                             description="Eventos por fecha de inicio"
                         >
-                            <TrendChart
-                                intervals={props.intervalos}
-                                values={props.agendaPorPeriodo}
-                                label="Evolución de agenda"
+                            <GraficoTendencia
+                                titulo="Evolución de agenda"
+                                intervalos={props.intervalos}
                                 series={[
                                     {
                                         label: 'Eventos',
                                         values: props.agendaPorPeriodo,
-                                        color: CHART_COLORS.primario,
+                                        color: BI_COLORES.azul,
                                     },
                                 ]}
                             />
                         </StatsPanel>
-                        <StatsPanel title="Por estado">
-                            <BarsChart
+                        <StatsPanel
+                            title="Por estado"
+                            description="Clic en un estado para filtrar"
+                        >
+                            <GraficoDona
+                                titulo="Eventos por estado"
                                 items={props.agendaPorEstado}
-                                colorFor={(item, index) =>
-                                    colorPorEstado(item.nombre, index)
+                                centro="eventos"
+                                onSelect={(item) =>
+                                    alternar('agenda_estado', item.nombre)
                                 }
-                                formatLabel={etiquetaEstado}
+                                esActivo={(item) =>
+                                    esActivo('agenda_estado', item.nombre)
+                                }
                             />
                         </StatsPanel>
                     </section>
 
-                    <section className="grid gap-5 lg:grid-cols-[1fr_1.6fr]">
+                    <section className="grid gap-6 lg:grid-cols-[1fr_1.6fr]">
                         <StatsPanel title="Por tipo">
-                            <DonutChart
+                            <GraficoBarras
+                                titulo="Eventos por tipo"
                                 items={props.agendaPorTipo}
-                                colorFor={(_, index) =>
-                                    CATEGORICAL_COLORS[
-                                        index % CATEGORICAL_COLORS.length
-                                    ]
-                                }
-                                centerLabel="eventos"
+                                colorPor={(_, index) => colorCategorico(index)}
+                                formatear={etiquetaEstado}
                             />
                         </StatsPanel>
                         <StatsPanel title="Próximos y recientes">
                             {props.agendaTimeline.length === 0 ? (
-                                <p className="py-10 text-center text-sm text-muted-foreground">
+                                <p className="py-10 text-center text-sm text-[var(--bi-muted)]">
                                     No hay eventos en el período.
                                 </p>
                             ) : (
@@ -120,23 +120,22 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                                             className="flex items-start gap-3"
                                         >
                                             <span
-                                                className="mt-1.5 size-1.5 shrink-0 rounded-full"
+                                                className="mt-1.5 size-2 shrink-0 rounded-full"
                                                 style={{
                                                     backgroundColor:
-                                                        colorPorEstado(
+                                                        colorDeEstado(
                                                             String(
                                                                 item.estado ??
                                                                     '',
                                                             ),
-                                                            0,
                                                         ),
                                                 }}
                                             />
                                             <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm text-foreground">
+                                                <p className="truncate text-sm font-medium">
                                                     {item.titulo}
                                                 </p>
-                                                <p className="text-xs text-muted-foreground">
+                                                <p className="text-xs text-[var(--bi-muted)]">
                                                     {etiquetaEstado(
                                                         String(item.tipo ?? ''),
                                                     )}

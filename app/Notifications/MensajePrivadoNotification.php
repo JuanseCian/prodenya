@@ -33,6 +33,7 @@ class MensajePrivadoNotification extends Notification
         return [
             'evento' => 'mensaje_privado',
             'titulo' => "Nuevo mensaje de {$this->remitente}",
+            'remitente' => $this->remitente,
             'mensaje' => $this->mensaje,
             'url' => route('comunicacion.show', $this->conversacionId),
             'conversacion_id' => $this->conversacionId,

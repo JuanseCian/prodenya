@@ -2,7 +2,6 @@ import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 
-
 import { CATEGORICAL_COLORS } from '@/components/estadisticas-chart';
 import type {
     EstadisticasData,

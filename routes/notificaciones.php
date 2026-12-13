@@ -9,6 +9,7 @@ Route::middleware(['auth', 'verified', 'rol:admin,operador,consulta,oficios,coor
     ->controller(NotificacionController::class)
     ->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/pendientes', 'pendientes')->name('pendientes');
         Route::patch('/{notification}/leer', 'marcarLeida')->name('leer');
         Route::patch('/leer-todas', 'marcarTodasLeidas')->name('leer-todas');
     });

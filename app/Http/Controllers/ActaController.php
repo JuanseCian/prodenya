@@ -149,20 +149,31 @@ class ActaController extends Controller
 
     public function store(StoreActaRequest $request, string $tipo, ActaService $actas): RedirectResponse
     {
-        $legajo = $request->filled('legajo_id') ? Legajo::find($request->integer('legajo_id')) : null;
+        $legajoIds = $request->legajoIds();
+        $legajos = Legajo::query()->findMany($legajoIds)
+            ->sortBy(fn (Legajo $legajo): int => array_search($legajo->id, $legajoIds, true))
+            ->values();
+        $legajo = $legajos->first();
         $rutas = [];
 
         try {
-            $acta = DB::transaction(fn () => $actas->registrar(
-                $tipo,
-                $request->datos(),
-                $request->firmas(),
-                $request->user(),
-                $legajo,
-                $request->integer('persona_id') ?: null,
-                null,
-                $rutas,
-            ));
+            $acta = DB::transaction(function () use ($actas, $tipo, $request, $legajos, $legajo, &$rutas): Acta {
+                $acta = $actas->registrar(
+                    $tipo,
+                    $request->datos(),
+                    $request->firmas(),
+                    $request->user(),
+                    $legajo,
+                    $request->integer('persona_id') ?: null,
+                    null,
+                    $rutas,
+                );
+
+                // El mismo acta se suma a los demás legajos (hermanos, grupo familiar): cada uno recibe su copia.
+                $legajos->skip(1)->each(fn (Legajo $adicional) => $actas->vincular($acta->refresh(), $adicional, $request->user(), $rutas));
+
+                return $acta;
+            });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($rutas);
             report($exception);
@@ -170,12 +181,15 @@ class ActaController extends Controller
             return back()->withErrors(['acta' => 'No se pudo guardar el acta. Intentá nuevamente.']);
         }
 
+        $numeros = $legajos->pluck('numero_legajo')->join(', ', ' y ');
+        $enLegajos = $legajos->count() > 1 ? "los legajos {$numeros}" : "el legajo {$numeros}";
+
         return redirect()->route('actas.index')->with(
             'status',
             match (true) {
                 $legajo === null => "Se guardó «{$acta->etiqueta()}». Podés vincularla a un legajo cuando corresponda.",
-                Acta::esAuh($tipo) => "Se guardó «{$acta->etiqueta()}» en el legajo {$legajo->numero_legajo}.",
-                default => "Se guardó «{$acta->etiqueta()}» y quedó registrada como intervención en el legajo {$legajo->numero_legajo}.",
+                Acta::esAuh($tipo) => "Se guardó «{$acta->etiqueta()}» en {$enLegajos}.",
+                default => "Se guardó «{$acta->etiqueta()}» y quedó registrada como intervención en {$enLegajos}.",
             },
         );
     }

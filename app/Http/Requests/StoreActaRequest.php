@@ -31,6 +31,8 @@ class StoreActaRequest extends FormRequest
     {
         return [
             'legajo_id' => ['nullable', 'integer', 'exists:legajos,id'],
+            'legajos_adicionales' => ['nullable', 'array', 'max:20'],
+            'legajos_adicionales.*' => ['integer', 'distinct', 'exists:legajos,id'],
             'persona_id' => ['nullable', 'integer', 'exists:personas,id'],
         ] + ValidacionActa::reglas($this->tipo());
     }
@@ -40,7 +42,12 @@ class StoreActaRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['legajo_id.exists' => 'El legajo elegido no existe.'] + ValidacionActa::mensajes($this->tipo());
+        return [
+            'legajo_id.exists' => 'El legajo elegido no existe.',
+            'legajos_adicionales.max' => 'Podés vincular el acta a 20 legajos como máximo.',
+            'legajos_adicionales.*.exists' => 'Uno de los legajos elegidos no existe.',
+            'legajos_adicionales.*.distinct' => 'Elegiste el mismo legajo dos veces.',
+        ] + ValidacionActa::mensajes($this->tipo());
     }
 
     /**
@@ -62,6 +69,21 @@ class StoreActaRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    /**
+     * Legajos donde se guarda el acta: el principal primero y luego los adicionales, sin repetir.
+     *
+     * @return array<int, int>
+     */
+    public function legajoIds(): array
+    {
+        return collect([$this->input('legajo_id'), ...(array) $this->input('legajos_adicionales', [])])
+            ->filter(fn (mixed $id): bool => filled($id))
+            ->map(fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function tipo(): string

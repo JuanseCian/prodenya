@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     DB::table('roles')->insert([
@@ -58,7 +59,7 @@ test('institutional information routes are available', function () {
         ->assertRedirectContains('google.com/maps/search');
 });
 
-test('the header account menu shows the unread internal messages count', function () {
+test('the sidebar shows the unread internal messages count next to Mensajes', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
     $remitente = User::factory()->create(['rol_id' => 1]);
     $conversacionId = DB::table('conversaciones')->insertGetId([
@@ -85,8 +86,51 @@ test('the header account menu shows the unread internal messages count', functio
         ->get(route('profile.edit'))
         ->assertOk()
         ->assertSee('site-user-menu', false)
-        ->assertSee('data-unread-messages >3</span>', false)
+        ->assertSeeInOrder(['Mensajes', 'data-unread-messages >3</span>'], false)
         ->assertSee('Cerrar sesión');
+});
+
+test('the sidebar groups the modules by task and only shows administration to administrators', function () {
+    DB::table('roles')->insert(['id' => 5, 'nombre' => 'profesional', 'descripcion' => 'Intervenciones', 'creado_en' => now()]);
+    $profesional = User::factory()->create(['rol_id' => 5]);
+
+    $this->actingAs($profesional)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSeeInOrder(['Casos', 'Legajos', 'Actas', 'Tareas', 'Comunicación', 'Agenda', 'Mensajes', 'Análisis', 'Estadísticas'])
+        ->assertSee(route('agenda.index'), false)
+        ->assertSee(route('comunicacion.index'), false)
+        ->assertDontSee('Correo institucional')
+        ->assertDontSee('Panel administrativo');
+
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSeeInOrder(['Correo institucional', 'Administración', 'Panel administrativo', 'Auditoría']);
+});
+
+test('the mobile bottom bar shows the four main modules of each role and the rest go to the sheet', function () {
+    DB::table('roles')->insert([
+        ['id' => 2, 'nombre' => 'operador', 'descripcion' => 'Carga', 'creado_en' => now()],
+        ['id' => 5, 'nombre' => 'profesional', 'descripcion' => 'Intervenciones', 'creado_en' => now()],
+    ]);
+    $barra = fn (string $html): string => Str::between($html, 'class="site-mobile-bottom-nav"', '</nav>');
+    $hoja = fn (string $html): string => Str::between($html, 'class="site-sheet-body"', 'class="site-sheet-account"');
+
+    $html = $this->actingAs(User::factory()->create(['rol_id' => 5]))->get(route('profile.edit'))->getContent();
+
+    expect($barra($html))
+        ->toContain(route('home').'"', route('legajos.index').'"', route('agenda.index').'"', route('comunicacion.index').'"', 'data-unread-messages', 'data-sheet-open')
+        ->not->toContain(route('tareas.index').'"')
+        ->and($hoja($html))->toContain(route('tareas.index').'"', route('actas.index').'"');
+
+    $html = $this->actingAs(User::factory()->create(['rol_id' => 2]))->get(route('profile.edit'))->getContent();
+
+    expect($barra($html))
+        ->toContain(route('comunicacion.index').'"', route('tareas.index').'"')
+        ->not->toContain(route('agenda.index').'"');
 });
 
 test('statistics pages keep their own layout without the institutional header and sidebar', function () {

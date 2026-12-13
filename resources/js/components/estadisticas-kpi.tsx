@@ -1,16 +1,18 @@
 import { Link } from '@inertiajs/react';
-import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 import type { LucideIcon } from 'lucide-react';
 
+import { BI_COLORES, Sparkline } from '@/components/estadisticas-graficos';
 import type { EstadisticasData } from '@/components/estadisticas-types';
 
+/** Tono del ícono y de la mini tendencia de cada tarjeta. */
 const tones = {
-    blue: 'bg-[color-mix(in_srgb,var(--chart-1)_12%,transparent)] text-[var(--chart-1)]',
-    green: 'bg-[color-mix(in_srgb,var(--chart-2)_14%,transparent)] text-[var(--chart-2)]',
-    orange: 'bg-[color-mix(in_srgb,var(--chart-4)_14%,transparent)] text-[var(--chart-4)]',
-    red: 'bg-[color-mix(in_srgb,var(--chart-5)_14%,transparent)] text-[var(--chart-5)]',
-    neutral: 'bg-muted text-muted-foreground',
+    blue: BI_COLORES.azul,
+    green: BI_COLORES.verde,
+    orange: BI_COLORES.ambar,
+    red: BI_COLORES.rojo,
+    neutral: BI_COLORES.gris,
 };
 
 export type KpiTone = keyof typeof tones;
@@ -50,14 +52,19 @@ export function crearComparador(
     };
 }
 
+/**
+ * Tarjeta KPI estilo Comunidad: título, valor, ícono, variación frente al
+ * período comparado y mini tendencia del período (solo para indicadores de flujo).
+ */
 export function EstadisticaKpi({
     label,
     value,
     detail,
     icon: Icon,
-    tone = 'neutral',
+    tone = 'blue',
     delta,
     deltaLabel = 'vs. período anterior',
+    serie,
     href,
 }: {
     label: string;
@@ -67,57 +74,65 @@ export function EstadisticaKpi({
     tone?: KpiTone;
     delta?: number | null;
     deltaLabel?: string;
+    serie?: number[];
     href?: string;
 }) {
+    const color = tones[tone];
     const content = (
         <>
             <div className="flex items-start justify-between gap-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                    {label}
-                </p>
+                <div className="min-w-0">
+                    <p className="truncate text-[0.72rem] font-bold tracking-wider text-[var(--bi-muted)] uppercase">
+                        {label}
+                    </p>
+                    <p className="mt-1.5 text-[1.85rem] leading-none font-bold tracking-tight text-[var(--bi-ink)] tabular-nums">
+                        {value.toLocaleString('es-AR')}
+                    </p>
+                </div>
                 <span
-                    className={`grid size-8 shrink-0 place-items-center rounded-lg ${tones[tone]}`}
+                    className="grid size-12 shrink-0 place-items-center rounded-2xl"
+                    style={{
+                        color,
+                        backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
+                    }}
                 >
-                    <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+                    <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
                 </span>
             </div>
-            <p className="mt-1 text-3xl leading-none font-semibold tracking-tight text-foreground tabular-nums">
-                {value.toLocaleString('es-AR')}
-            </p>
-            <div className="mt-3 flex min-h-4 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+
+            <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bi-muted)]">
                 {delta !== undefined && delta !== null && (
                     <span
-                        className={`inline-flex items-center gap-0.5 font-semibold ${delta >= 0 ? 'text-[var(--chart-2)]' : 'text-[var(--chart-5)]'}`}
+                        className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold ${delta >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-red-500/10 text-red-600 dark:text-red-400'}`}
                         title={deltaLabel}
                     >
                         {delta >= 0 ? (
-                            <ArrowUpRight size={13} aria-hidden="true" />
+                            <ArrowUpRight size={12} aria-hidden="true" />
                         ) : (
-                            <ArrowDownRight size={13} aria-hidden="true" />
+                            <ArrowDownRight size={12} aria-hidden="true" />
                         )}
                         {delta > 0 ? '+' : ''}
-                        {delta}%<span className="sr-only">{deltaLabel}</span>
+                        {delta}%<span className="sr-only"> {deltaLabel}</span>
                     </span>
                 )}
                 {detail && <span className="truncate">{detail}</span>}
-                {href && (
-                    <ArrowRight
-                        size={13}
-                        className="ml-auto opacity-0 transition group-hover:opacity-100"
-                        aria-hidden="true"
-                    />
-                )}
             </div>
+
+            {serie && serie.some((valor) => valor > 0) && (
+                <div className="mt-2 -mb-1">
+                    <Sparkline valores={serie} color={color} />
+                </div>
+            )}
         </>
     );
 
-    const className = 'stats-glass group block min-w-0 px-4 py-4';
+    const className = 'stats-card block min-w-0 p-5';
 
     if (href) {
         return (
             <Link
                 href={href}
-                className={`${className} transition hover:border-primary/40`}
+                className={`${className} transition hover:-translate-y-0.5 hover:shadow-md`}
             >
                 {content}
             </Link>

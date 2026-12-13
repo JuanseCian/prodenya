@@ -14,6 +14,10 @@ Schedule::command('medidas-abrigo:avisar-vencimientos')
     ->daily()
     ->description('Avisar vencimientos próximos de medidas de abrigo');
 
+Schedule::command('derivaciones:avisar-vencimientos')
+    ->daily()
+    ->description('Avisar vencimientos próximos de derivaciones pendientes');
+
 Schedule::command('mailbox:gmail-sync')
     ->everyFiveMinutes()
     ->withoutOverlapping()

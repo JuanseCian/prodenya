@@ -6,6 +6,7 @@ use App\Models\Legajo;
 use App\Models\Persona;
 use App\Models\TipoIntervencion;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -279,6 +280,19 @@ test('the new intervention form knows which types open an acta, pre-filled for t
             ->where('actas.inicial.datos.nino_nombre', 'Pérez, Luz')
             ->where('actas.inicial.firmantes', ['compareciente' => 'Compareciente', 'equipo' => 'Equipo técnico'])
             ->missing('actas.auh_nota_elevacion'));
+});
+
+test('the new intervention and its acta are pre-filled with the date and time of Argentina', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-25 01:30:00', 'UTC'));
+
+    $this->actingAs($this->admin)
+        ->get(route('legajos.intervenciones.create', $this->legajo))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('hoy', '2026-11-24')
+            ->where('horaAhora', '22:30')
+            ->where('actas.inicial.datos.fecha', '2026-11-24')
+            ->where('actas.inicial.datos.hora', '22:30'));
 });
 
 function crearLegajoParaIntervencionConActa(User $usuario): Legajo

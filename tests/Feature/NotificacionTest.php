@@ -82,3 +82,36 @@ test('the notices inbox leaves private messages to their own counter', function 
     expect($usuario->avisosSinLeer())->toBe(0)
         ->and($usuario->unreadNotifications()->count())->toBe(1);
 });
+
+test('pending notifications group unread messages by conversation and list the rest one by one, newest first', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    $otroUsuario = User::factory()->create(['rol_id' => 1]);
+
+    $usuario->notify(new MensajePrivadoNotification(5, 'Ana', 'Hola'));
+    $this->travel(1)->minutes();
+    $usuario->notify(new MensajePrivadoNotification(5, 'Ana', '¿Estás?'));
+    $this->travel(1)->minutes();
+    $aviso = crearNotificacionPara($usuario);
+    $leida = crearNotificacionPara($usuario);
+    $leida->markAsRead();
+    crearNotificacionPara($otroUsuario);
+
+    $this->actingAs($usuario)
+        ->getJson(route('notificaciones.pendientes'))
+        ->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.id', $aviso->id)
+        ->assertJsonPath('0.ids', [$aviso->id])
+        ->assertJsonPath('0.titulo', 'Nueva derivación')
+        ->assertJsonPath('0.url', '/legajos/1')
+        ->assertJsonPath('1.evento', 'mensaje_privado')
+        ->assertJsonCount(2, '1.ids')
+        ->assertJsonPath('1.titulo', '2 mensajes nuevos de Ana')
+        ->assertJsonPath('1.mensaje', '¿Estás?')
+        ->assertJsonPath('1.url', route('comunicacion.show', 5));
+});
+
+test('guests cannot read pending notifications', function () {
+    $this->get(route('notificaciones.pendientes'))
+        ->assertRedirect(route('login'));
+});

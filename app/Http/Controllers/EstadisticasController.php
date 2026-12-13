@@ -4,13 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\AgendaEvento;
 use App\Models\AuditoriaEvento;
+use App\Models\Barrio;
 use App\Models\Intervencion;
 use App\Models\Legajo;
+use App\Models\MedidaAbrigo;
 use App\Models\Persona;
 use App\Models\Problematica;
+use App\Models\SubProblematica;
 use App\Models\Tarea;
 use App\Models\TipoIntervencion;
 use App\Models\User;
+use App\Services\EstadisticasExcelService;
 use App\Services\MapboxGeocodingService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -20,6 +24,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EstadisticasController extends Controller
@@ -56,9 +61,23 @@ class EstadisticasController extends Controller
         return Inertia::render('estadisticas/agenda', $this->datos($request));
     }
 
-    public function exportar(Request $request): StreamedResponse
+    /**
+     * Exporta las estadísticas filtradas a Excel (por defecto) o a CSV (?formato=csv).
+     */
+    public function exportar(Request $request, EstadisticasExcelService $excel): StreamedResponse|BinaryFileResponse
     {
         $datos = $this->datos($request);
+
+        if ($request->query('formato') !== 'csv') {
+            return response()
+                ->download(
+                    $excel->generar($datos),
+                    'estadisticas-'.today()->toDateString().'.xlsx',
+                    ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+                )
+                ->deleteFileAfterSend();
+        }
+
         $filas = [
             ['Indicador', 'Valor'],
             ['Personas dadas de alta', $datos['kpis']['personasAltas']],
@@ -167,6 +186,8 @@ class EstadisticasController extends Controller
                         ->orWhereIn('id', Intervencion::query()->select('tipo_intervencion_id')->distinct()))
                     ->orderBy('nombre')
                     ->get(['id', 'nombre']),
+                'barrios' => Barrio::query()->orderBy('nombre')->get(['id', 'nombre']),
+                'subProblematicas' => SubProblematica::query()->orderBy('nombre')->get(['id', 'nombre', 'problematica_id']),
                 'generos' => [
                     ['value' => 'M', 'label' => 'Masculino'],
                     ['value' => 'F', 'label' => 'Femenino'],
@@ -232,16 +253,18 @@ class EstadisticasController extends Controller
             ? $this->agendaQuery($desde, $hasta, $filtros, $request)
             : AgendaEvento::query()->whereRaw('1 = 0');
 
-        // En la página de problemáticas la selección no debe alterar el ranking.
-        $legajosParaRanking = $request->routeIs('estadisticas.problematicas')
-            ? $this->legajosQuery($desde, $hasta, ['problematica' => null] + $filtros)
-            : $legajos;
+        // Problemáticas: legajos activos en el período (abiertos o cerrados) e intervenciones del período,
+        // separados por el estado actual del legajo. En la página de problemáticas la selección no altera el ranking.
+        $filtrosRanking = $request->routeIs('estadisticas.problematicas')
+            ? ['problematica' => null, 'sub_problematica' => null] + $filtros
+            : $filtros;
+        $legajosActivos = $this->legajosActivosQuery($desde, $hasta, $filtrosRanking);
+        $intervencionesRanking = $this->intervencionesQuery($desde, $hasta, $filtrosRanking);
 
-        $conteosPorProblematica = DB::table('legajo_problematica')
-            ->whereIn('legajo_id', (clone $legajosParaRanking)->select('legajos.id'))
-            ->selectRaw('problematica_id, COUNT(DISTINCT legajo_id) as total')
-            ->groupBy('problematica_id')
-            ->pluck('total', 'problematica_id');
+        $legajosPorProblematica = $this->desglosePorEstado($legajosActivos, 'legajos', 'problematica_id');
+        $intervencionesPorProblematica = $this->desglosePorEstado($intervencionesRanking, 'intervenciones', 'problematica_id');
+        $legajosPorSub = $this->desglosePorEstado($legajosActivos, 'legajos', 'sub_problematica_id');
+        $intervencionesPorSub = $this->desglosePorEstado($intervencionesRanking, 'intervenciones', 'sub_problematica_id');
 
         $problematicas = Problematica::query()
             ->whereNull('deleted_at')
@@ -250,10 +273,47 @@ class EstadisticasController extends Controller
             ->map(fn (Problematica $problematica): array => [
                 'id' => $problematica->id,
                 'nombre' => $problematica->nombre,
-                'total' => (int) ($conteosPorProblematica->get($problematica->id) ?? 0),
+                ...$this->filaDesglose($legajosPorProblematica->get($problematica->id), $intervencionesPorProblematica->get($problematica->id)),
             ])
             ->sortByDesc('total')
             ->values();
+
+        $subProblematicas = SubProblematica::query()
+            ->whereKey($legajosPorSub->keys()->merge($intervencionesPorSub->keys())->unique()->values())
+            ->with('problematica:id,nombre')
+            ->get(['id', 'nombre', 'problematica_id'])
+            ->map(fn (SubProblematica $sub): array => [
+                'id' => $sub->id,
+                'nombre' => $sub->nombre,
+                'problematica_id' => $sub->problematica_id,
+                'problematica' => $sub->problematica?->nombre,
+                ...$this->filaDesglose($legajosPorSub->get($sub->id), $intervencionesPorSub->get($sub->id)),
+            ])
+            ->sortByDesc('total')
+            ->values();
+
+        $legajosPorPoblacion = collect(['menores', 'mayores18'])
+            ->mapWithKeys(function (string $poblacion) use ($desde, $hasta, $filtros): array {
+                $activos = $this->legajosActivosQuery($desde, $hasta, ['poblacion' => $poblacion] + $filtros);
+                $total = (clone $activos)->count();
+                $abiertos = (clone $activos)->where('estado', 'Abierto')->count();
+
+                return [$poblacion => ['total' => $total, 'abiertos' => $abiertos, 'cerrados' => $total - $abiertos]];
+            })
+            ->all();
+
+        $totalLegajos = (clone $legajosActivos)->count();
+        $legajosAbiertos = (clone $legajosActivos)->where('estado', 'Abierto')->count();
+        $totalIntervenciones = (clone $intervencionesRanking)->count();
+        $intervencionesAbiertos = (clone $intervencionesRanking)->whereHas('legajo', fn ($legajo) => $legajo->where('estado', 'Abierto'))->count();
+        $totalesProblematicas = [
+            'legajos' => $totalLegajos,
+            'abiertos' => $legajosAbiertos,
+            'cerrados' => $totalLegajos - $legajosAbiertos,
+            'intervenciones' => $totalIntervenciones,
+            'intervencionesAbiertos' => $intervencionesAbiertos,
+            'intervencionesCerrados' => $totalIntervenciones - $intervencionesAbiertos,
+        ];
 
         $personasAltas = (clone $personas)->count();
         $aperturas = (clone $legajos)->count();
@@ -308,6 +368,10 @@ class EstadisticasController extends Controller
             'agendaPorPeriodo' => $this->agruparFechas((clone $agenda)->pluck('fecha_inicio'), $intervalos),
             'problematicas' => $problematicas->all(),
             'problematicaSeleccionada' => $this->problematicaSeleccionada($filtros['problematica']),
+            'subProblematicas' => $subProblematicas->all(),
+            'totalesProblematicas' => $totalesProblematicas,
+            'legajosPorPoblacion' => $legajosPorPoblacion,
+            'medidasAbrigo' => $this->medidasAbrigo($desde, $hasta, $filtros, $intervalos),
             'intervencionesPorTipo' => $this->agrupacionIntervenciones(clone $intervenciones),
             'intervencionesPorProfesional' => $this->agrupacionIntervencionesPorProfesional(clone $intervenciones),
             'tareasPorEstado' => $this->agrupacion($tareas, 'estado'),
@@ -334,6 +398,102 @@ class EstadisticasController extends Controller
         ];
     }
 
+    /**
+     * Legajos activos en algún momento del período: abiertos antes de que termine y
+     * no cerrados antes de que empiece. Incluye los que hoy están cerrados o archivados.
+     */
+    private function legajosActivosQuery(CarbonInterface $desde, CarbonInterface $hasta, array $filtros): Builder
+    {
+        return $this->legajosBaseQuery($filtros)
+            ->whereDate('legajos.fecha_apertura', '<=', $hasta->toDateString())
+            ->where(fn (Builder $query) => $query
+                ->whereNull('legajos.fecha_cierre')
+                ->orWhereDate('legajos.fecha_cierre', '>=', $desde->toDateString()));
+    }
+
+    /**
+     * Cuenta legajos o intervenciones por problemática (o subproblemática) vigente del legajo,
+     * separando los de legajos abiertos del resto (cerrados y archivados).
+     *
+     * @param  'legajos'|'intervenciones'  $tipo
+     * @return Collection<int|string, object{clave: int, total: int, abiertos: int}>
+     */
+    private function desglosePorEstado(Builder $consulta, string $tipo, string $agrupar): Collection
+    {
+        $query = DB::table('legajo_problematica as lp')->join('legajos as l', 'l.id', '=', 'lp.legajo_id');
+
+        if ($tipo === 'intervenciones') {
+            $query->join('intervenciones as i', 'i.legajo_id', '=', 'lp.legajo_id')
+                ->whereIn('i.id', (clone $consulta)->select('intervenciones.id'));
+            $contar = 'i.id';
+        } else {
+            $query->whereIn('lp.legajo_id', (clone $consulta)->select('legajos.id'));
+            $contar = 'lp.legajo_id';
+        }
+
+        return $query
+            ->whereNotNull("lp.{$agrupar}")
+            ->selectRaw("lp.{$agrupar} as clave, COUNT(DISTINCT {$contar}) as total, COUNT(DISTINCT CASE WHEN l.estado = 'Abierto' THEN {$contar} END) as abiertos")
+            ->groupBy("lp.{$agrupar}")
+            ->get()
+            ->keyBy('clave');
+    }
+
+    /**
+     * @return array{total: int, abiertos: int, cerrados: int, intervenciones: int, intervencionesAbiertos: int, intervencionesCerrados: int}
+     */
+    private function filaDesglose(?object $legajos, ?object $intervenciones): array
+    {
+        $total = (int) ($legajos->total ?? 0);
+        $abiertos = (int) ($legajos->abiertos ?? 0);
+        $totalIntervenciones = (int) ($intervenciones->total ?? 0);
+        $intervencionesAbiertos = (int) ($intervenciones->abiertos ?? 0);
+
+        return [
+            'total' => $total,
+            'abiertos' => $abiertos,
+            'cerrados' => $total - $abiertos,
+            'intervenciones' => $totalIntervenciones,
+            'intervencionesAbiertos' => $intervencionesAbiertos,
+            'intervencionesCerrados' => $totalIntervenciones - $intervencionesAbiertos,
+        ];
+    }
+
+    /**
+     * Medidas de abrigo de los legajos filtrados: vigentes hoy e iniciadas en el período,
+     * por ubicación (institución o familia ampliada) y por duración.
+     *
+     * @return array{vigentes: array<string, int>, iniciadas: array<string, int>, porDuracion: array<int, array{nombre: string, total: int}>, porPeriodo: array<string, array<int, int>>}
+     */
+    private function medidasAbrigo(CarbonInterface $desde, CarbonInterface $hasta, array $filtros, array $intervalos): array
+    {
+        $base = MedidaAbrigo::query()->whereIn('legajo_id', $this->legajosBaseQuery($filtros)->select('legajos.id'));
+        $hoy = today()->toDateString();
+        $porUbicacion = fn (Builder $query): array => collect(MedidaAbrigo::UBICACIONES)
+            ->mapWithKeys(fn (string $ubicacion): array => [$ubicacion => (int) ((clone $query)->where('ubicacion', $ubicacion)->count())])
+            ->all();
+        $iniciadas = (clone $base)
+            ->whereDate('fecha_inicio', '>=', $desde->toDateString())
+            ->whereDate('fecha_inicio', '<=', $hasta->toDateString());
+
+        return [
+            'vigentes' => $porUbicacion((clone $base)->whereDate('fecha_inicio', '<=', $hoy)->whereDate('fecha_fin', '>=', $hoy)),
+            'iniciadas' => $porUbicacion($iniciadas),
+            'porDuracion' => (clone $iniciadas)
+                ->selectRaw('duracion_dias, COUNT(*) as total')
+                ->groupBy('duracion_dias')
+                ->orderBy('duracion_dias')
+                ->get()
+                ->map(fn ($fila): array => ['nombre' => "{$fila->duracion_dias} días", 'total' => (int) $fila->total])
+                ->all(),
+            'porPeriodo' => collect(MedidaAbrigo::UBICACIONES)
+                ->mapWithKeys(fn (string $ubicacion): array => [
+                    $ubicacion => $this->agruparFechas((clone $iniciadas)->where('ubicacion', $ubicacion)->pluck('fecha_inicio'), $intervalos),
+                ])
+                ->all(),
+        ];
+    }
+
     private function personasQuery(CarbonInterface $desde, CarbonInterface $hasta, array $filtros): Builder
     {
         return $this->personasBaseQuery($filtros)
@@ -352,9 +512,12 @@ class EstadisticasController extends Controller
         return Persona::query()
             ->when($filtros['estado'], fn (Builder $query, string $estado) => $query->whereHas('legajos', fn ($legajo) => $legajo->where('estado', $estado)))
             ->when($filtros['problematica'], fn (Builder $query, int $id) => $query->whereHas('legajos.problematicas', fn ($relation) => $relation->whereKey($id)))
+            ->when($filtros['sub_problematica'], fn (Builder $query, int $id) => $query->whereHas('legajos.problematicas', fn ($relation) => $relation->where('legajo_problematica.sub_problematica_id', $id)))
             ->when($filtros['profesional'], fn (Builder $query, int $id) => $query->whereHas('legajos', fn ($legajo) => $legajo->where('profesional_id', $id)))
             ->when($filtros['genero'], fn (Builder $query, string $genero) => $query->where('genero', $genero))
-            ->when($filtros['edad'], fn (Builder $query, string $edad) => $this->aplicarEdad($query, $edad));
+            ->when($filtros['edad'], fn (Builder $query, string $edad) => $this->aplicarEdad($query, $edad))
+            ->when($filtros['barrio'], fn (Builder $query, int $id) => $query->where('barrio_id', $id))
+            ->when($filtros['poblacion'], fn (Builder $query, string $poblacion) => $this->aplicarPoblacion($query, $poblacion));
     }
 
     private function legajosBaseQuery(array $filtros): Builder
@@ -362,8 +525,9 @@ class EstadisticasController extends Controller
         return Legajo::query()
             ->when($filtros['estado'], fn (Builder $query, string $estado) => $query->where('estado', $estado))
             ->when($filtros['problematica'], fn (Builder $query, int $id) => $query->whereHas('problematicas', fn ($relation) => $relation->whereKey($id)))
+            ->when($filtros['sub_problematica'], fn (Builder $query, int $id) => $query->whereHas('problematicas', fn ($relation) => $relation->where('legajo_problematica.sub_problematica_id', $id)))
             ->when($filtros['profesional'], fn (Builder $query, int $id) => $query->where('profesional_id', $id))
-            ->when($filtros['genero'] || $filtros['edad'], fn (Builder $query) => $query->whereHas('persona', function ($persona) use ($filtros) {
+            ->when($filtros['genero'] || $filtros['edad'] || $filtros['barrio'] || $filtros['poblacion'], fn (Builder $query) => $query->whereHas('persona', function ($persona) use ($filtros) {
                 $this->aplicarAtributosPersona($persona, $filtros);
             }));
     }
@@ -371,12 +535,14 @@ class EstadisticasController extends Controller
     private function intervencionesQuery(CarbonInterface $desde, CarbonInterface $hasta, array $filtros): Builder
     {
         return Intervencion::query()
-            ->whereBetween('fecha_intervencion', [$desde->toDateString(), $hasta->toDateString()])
+            ->whereDate('fecha_intervencion', '>=', $desde->toDateString())
+            ->whereDate('fecha_intervencion', '<=', $hasta->toDateString())
             ->when($filtros['tipo_intervencion'], fn (Builder $query, int $id) => $query->where('tipo_intervencion_id', $id))
             ->when($filtros['profesional'], fn (Builder $query, int $id) => $query->where('profesional_id', $id))
             ->when($filtros['problematica'], fn (Builder $query, int $id) => $query->whereHas('legajo.problematicas', fn ($relation) => $relation->whereKey($id)))
+            ->when($filtros['sub_problematica'], fn (Builder $query, int $id) => $query->whereHas('legajo.problematicas', fn ($relation) => $relation->where('legajo_problematica.sub_problematica_id', $id)))
             ->when($filtros['estado'], fn (Builder $query, string $estado) => $query->whereHas('legajo', fn ($legajo) => $legajo->where('estado', $estado)))
-            ->when($filtros['genero'] || $filtros['edad'], fn (Builder $query) => $query->whereHas('legajo.persona', function ($persona) use ($filtros) {
+            ->when($filtros['genero'] || $filtros['edad'] || $filtros['barrio'] || $filtros['poblacion'], fn (Builder $query) => $query->whereHas('legajo.persona', function ($persona) use ($filtros) {
                 $this->aplicarAtributosPersona($persona, $filtros);
             }));
     }
@@ -388,12 +554,16 @@ class EstadisticasController extends Controller
             ->when($filtros['tarea_estado'], fn (Builder $query, string $estado) => $query->where('estado', $estado))
             ->when($filtros['responsable'], fn (Builder $query, int $id) => $query->where('asignado_a', $id))
             ->when($filtros['problematica'], fn (Builder $query, int $id) => $query->whereHas('legajo.problematicas', fn ($relation) => $relation->whereKey($id)))
-            ->when($filtros['profesional'], fn (Builder $query, int $id) => $query->whereHas('legajo', fn ($legajo) => $legajo->where('profesional_id', $id)));
+            ->when($filtros['sub_problematica'], fn (Builder $query, int $id) => $query->whereHas('legajo.problematicas', fn ($relation) => $relation->where('legajo_problematica.sub_problematica_id', $id)))
+            ->when($filtros['profesional'], fn (Builder $query, int $id) => $query->whereHas('legajo', fn ($legajo) => $legajo->where('profesional_id', $id)))
+            ->when($filtros['barrio'], fn (Builder $query, int $id) => $query->whereHas('legajo.persona', fn ($persona) => $persona->where('barrio_id', $id)))
+            ->when($filtros['poblacion'], fn (Builder $query, string $poblacion) => $query->whereHas('legajo.persona', fn ($persona) => $this->aplicarPoblacion($persona, $poblacion)));
     }
 
     private function agendaQuery(CarbonInterface $desde, CarbonInterface $hasta, array $filtros, Request $request): Builder
     {
         return AgendaEvento::query()
+            ->whereNull('aviso_id')
             ->whereBetween('fecha_inicio', [$desde->startOfDay(), $hasta->endOfDay()])
             ->where(function (Builder $query) use ($request) {
                 $query->where('visibilidad', 'general')
@@ -407,6 +577,19 @@ class EstadisticasController extends Controller
     {
         $query->when($filtros['genero'], fn ($relation, string $genero) => $relation->where('genero', $genero));
         $query->when($filtros['edad'], fn ($relation, string $edad) => $this->aplicarEdad($relation, $edad));
+        $query->when($filtros['barrio'], fn ($relation, int $id) => $relation->where('barrio_id', $id));
+        $query->when($filtros['poblacion'], fn ($relation, string $poblacion) => $this->aplicarPoblacion($relation, $poblacion));
+    }
+
+    /**
+     * Menores de 18 o mayores de 18 (como el listado «+18»), según la fecha de nacimiento.
+     */
+    private function aplicarPoblacion($query, string $poblacion)
+    {
+        $limite = today()->subYears(18)->toDateString();
+
+        return $query->whereNotNull('fecha_nacimiento')
+            ->whereDate('fecha_nacimiento', $poblacion === 'mayores18' ? '<=' : '>', $limite);
     }
 
     private function aplicarEdad($query, string $edad)
@@ -706,11 +889,14 @@ class EstadisticasController extends Controller
             'mes' => (int) $request->query('mes', today()->month),
             'estado' => in_array($request->query('estado'), ['Abierto', 'Cerrado', 'Archivado'], true) ? $request->query('estado') : null,
             'problematica' => $entero('problematica'),
+            'sub_problematica' => $entero('sub_problematica'),
             'profesional' => $entero('profesional'),
             'responsable' => $entero('responsable'),
             'edad' => array_key_exists($edad, ['0-5' => true, '6-12' => true, '13-17' => true, '18-21' => true, '22+' => true]) ? $edad : null,
             'genero' => in_array($request->query('genero'), ['M', 'F', 'X', 'NO_ESPECIFICA'], true) ? $request->query('genero') : null,
             'tipo_intervencion' => $entero('tipo_intervencion'),
+            'barrio' => $entero('barrio'),
+            'poblacion' => in_array($request->query('poblacion'), ['menores', 'mayores18'], true) ? $request->query('poblacion') : null,
             'tarea_estado' => in_array($request->query('tarea_estado'), ['pendiente', 'en_progreso', 'completada', 'cancelada'], true) ? $request->query('tarea_estado') : null,
             'agenda_estado' => in_array($request->query('agenda_estado'), ['programado', 'realizado', 'cancelado'], true) ? $request->query('agenda_estado') : null,
         ];

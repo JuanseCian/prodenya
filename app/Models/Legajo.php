@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\RegistraAutor;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -92,7 +93,74 @@ class Legajo extends Model
             'legajo_problematica',
             'legajo_id',
             'problematica_id',
-        )->withPivot('detalle');
+        )->withPivot('detalle', 'sub_problematica_id');
+    }
+
+    /**
+     * Problemática vigente: cada legajo tiene una sola (con su subproblemática).
+     */
+    public function problematicaVigente(): ?Problematica
+    {
+        return $this->problematicas->first();
+    }
+
+    /**
+     * Deja como vigente una sola problemática, con su subproblemática y la especificación de «Otros».
+     */
+    public function asignarProblematica(int $problematicaId, ?int $subProblematicaId = null, ?string $detalle = null): void
+    {
+        $this->problematicas()->sync([
+            $problematicaId => [
+                'sub_problematica_id' => $subProblematicaId,
+                'detalle' => $problematicaId === Problematica::idOtros() && filled($detalle) ? $detalle : null,
+            ],
+        ]);
+        $this->unsetRelation('problematicas');
+    }
+
+    /**
+     * Cambia la problemática vigente y deja registrado qué tenía antes, cuándo, por qué y quién lo hizo.
+     */
+    public function cambiarProblematica(
+        int $problematicaId,
+        ?int $subProblematicaId,
+        ?string $detalle,
+        string $motivo,
+        CarbonInterface $fecha,
+        User $usuario,
+    ): LegajoProblematicaCambio {
+        $anterior = $this->problematicas()->first();
+        $this->asignarProblematica($problematicaId, $subProblematicaId, $detalle);
+        $nueva = $this->problematicas()->first();
+
+        $cambio = $this->cambiosProblematica()->create([
+            'problematica_anterior_id' => $anterior?->id,
+            'sub_problematica_anterior_id' => $anterior?->pivot->sub_problematica_id,
+            'detalle_anterior' => $anterior?->pivot->detalle,
+            'problematica_nueva_id' => $nueva->id,
+            'sub_problematica_nueva_id' => $nueva->pivot->sub_problematica_id,
+            'detalle_nuevo' => $nueva->pivot->detalle,
+            'fecha_cambio' => $fecha->toDateString(),
+            'motivo' => $motivo,
+            'registrado_por' => $usuario->id,
+        ]);
+
+        AuditoriaEvento::registrar(
+            'legajo.problematica_cambiada',
+            $this,
+            ['problematica' => $anterior?->etiquetaEnLegajo()],
+            ['problematica' => $nueva->etiquetaEnLegajo(), 'motivo' => $motivo, 'fecha' => $fecha->toDateString()],
+        );
+
+        return $cambio;
+    }
+
+    /**
+     * Historial de cambios de problemática, del más reciente al más antiguo.
+     */
+    public function cambiosProblematica(): HasMany
+    {
+        return $this->hasMany(LegajoProblematicaCambio::class)->latest('fecha_cambio')->latest('id');
     }
 
     public function mailMessages(): BelongsToMany

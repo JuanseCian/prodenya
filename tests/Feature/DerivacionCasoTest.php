@@ -68,7 +68,12 @@ test('a professional can accept a legajo derivation and become responsible', fun
     $derivacion = DerivacionCaso::firstOrFail();
     expect($derivacion->estado)->toBe(DerivacionCaso::ESTADO_PENDIENTE);
     expect($legajo->fresh()->profesional_id)->toBeNull();
-    Notification::assertSentTo($profesional, DerivacionCasoNotification::class, fn ($notification) => $notification->evento === 'derivacion_recibida');
+    Notification::assertSentTo(
+        $profesional,
+        DerivacionCasoNotification::class,
+        fn ($notification) => $notification->evento === 'derivacion_recibida'
+            && $notification->url === route('legajos.show', [$legajo, 'derivacion' => $derivacion->id]),
+    );
 
     $conversacion = $derivacion->conversaciones()->firstOrFail();
     expect($conversacion->usuarios()->whereKey($coordinador->id)->exists())->toBeTrue()
@@ -201,7 +206,7 @@ test('a non-administrative user cannot choose a different responsible', function
             'provincia_id' => $provincia,
             'localidad_id' => $localidad,
             'abrir_legajo' => true,
-            'legajo_problematicas' => [$problematica->id],
+            'legajo_problematica_id' => $problematica->id,
             'legajo_nivel_riesgo' => 'Bajo',
             'legajo_origen_derivacion' => 'Institución',
             'legajo_profesional_id' => $profesional->id,
@@ -231,7 +236,7 @@ test('a professional is assigned as the responsible when creating a legajo', fun
             'provincia_id' => $provincia,
             'localidad_id' => $localidad,
             'abrir_legajo' => true,
-            'legajo_problematicas' => [$problematica->id],
+            'legajo_problematica_id' => $problematica->id,
             'legajo_nivel_riesgo' => 'Bajo',
             'legajo_origen_derivacion' => 'Institución',
         ])
@@ -263,7 +268,7 @@ test('an administrative user must select a responsible before creating a legajo'
             'provincia_id' => $provincia,
             'localidad_id' => $localidad,
             'abrir_legajo' => true,
-            'legajo_problematicas' => [$problematica->id],
+            'legajo_problematica_id' => $problematica->id,
             'legajo_nivel_riesgo' => 'Bajo',
             'legajo_origen_derivacion' => 'Institución',
         ])
@@ -293,7 +298,7 @@ test('an administrative user can create a legajo for a selected responsible', fu
             'provincia_id' => $provincia,
             'localidad_id' => $localidad,
             'abrir_legajo' => true,
-            'legajo_problematicas' => [$problematica->id],
+            'legajo_problematica_id' => $problematica->id,
             'legajo_nivel_riesgo' => 'Bajo',
             'legajo_origen_derivacion' => 'Institución',
             'legajo_profesional_id' => $profesional->id,

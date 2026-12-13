@@ -75,9 +75,10 @@ test('admin and administrativo can edit a legajo from its detail page', function
         ->put(route('legajos.update', $legajo), datosActualizacionLegajo($problematica))
         ->assertRedirect();
 
+    // La problemática no se cambia al editar: se cambia desde la ficha, con su motivo.
     expect($legajo->refresh()->nivel_riesgo)->toBe('Medio')
         ->and($legajo->observaciones)->toBe('Observación actualizada.')
-        ->and($legajo->problematicas()->whereKey($problematica->id)->exists())->toBeTrue();
+        ->and($legajo->problematicas()->whereKey($problematica->id)->exists())->toBeFalse();
 })->with([1, 7]);
 
 test('other roles cannot edit a legajo from its detail page', function (int $rolId) {

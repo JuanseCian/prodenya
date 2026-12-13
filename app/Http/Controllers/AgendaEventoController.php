@@ -43,14 +43,16 @@ class AgendaEventoController extends Controller
                 'lugar' => $evento->lugar,
                 'enlace' => $evento->enlace,
                 'estado' => $evento->estado,
+                'notas' => $evento->aviso_id ? $evento->notas : null,
+                'es_aviso' => $evento->aviso_id !== null,
                 'creador' => $evento->creador ? [
                     'id' => $evento->creador->id,
                     'nombre' => $evento->creador->name,
                     'avatar' => $evento->creador->avatar,
                 ] : null,
-                'puede_editar' => $usuario->esAdmin()
+                'puede_editar' => $evento->aviso_id === null && ($usuario->esAdmin()
                     || $usuario->tieneRol('coordinador')
-                    || $evento->creado_por === $usuario->id,
+                    || $evento->creado_por === $usuario->id),
                 'legajos' => $evento->legajos->map(fn (Legajo $legajo) => [
                     'id' => $legajo->id,
                     'numero_legajo' => $legajo->numero_legajo,
@@ -91,6 +93,7 @@ class AgendaEventoController extends Controller
 
     public function update(Request $request, AgendaEvento $agendaEvento): RedirectResponse
     {
+        abort_if($agendaEvento->aviso_id !== null, 403, 'Los avisos se gestionan desde el panel de administración.');
         abort_unless(
             $request->user()->esAdmin()
                 || $request->user()->tieneRol('coordinador')
@@ -120,6 +123,7 @@ class AgendaEventoController extends Controller
 
     public function destroy(Request $request, AgendaEvento $agendaEvento): RedirectResponse
     {
+        abort_if($agendaEvento->aviso_id !== null, 403, 'Los avisos se gestionan desde el panel de administración.');
         abort_unless(
             $request->user()->esAdmin()
                 || $request->user()->tieneRol('coordinador')
