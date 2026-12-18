@@ -57,6 +57,7 @@ class Legajo extends Model
         'observaciones',
         'creado_por',
         'entramados_legajo_id',
+        'entramados_notificado_en',
     ];
 
     protected function casts(): array
@@ -64,6 +65,7 @@ class Legajo extends Model
         return [
             'fecha_apertura' => 'date',
             'fecha_cierre' => 'date',
+            'entramados_notificado_en' => 'datetime',
             'retencion_hasta' => 'date',
             'archivado_legal_en' => 'datetime',
             'eliminacion_autorizada_en' => 'datetime',

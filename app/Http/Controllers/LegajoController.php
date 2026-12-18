@@ -360,7 +360,7 @@ class LegajoController extends Controller
         return $nuevos;
     }
 
-    public function store(StorePersonaRequest $request)
+    public function store(StorePersonaRequest $request, EntramadosLookupService $entramados)
     {
         $datos = $request->validated();
 
@@ -412,15 +412,125 @@ class LegajoController extends Controller
             ]);
         }
 
+        $vinculoEntramados = filled($datos['entramados_legajo_id'] ?? null)
+            ? $this->vincularAlCrear($legajo, (int) $datos['entramados_legajo_id'], $entramados)
+            : null;
+
         Inertia::flash('toast', [
-            'type' => 'success',
+            'type' => $vinculoEntramados === false ? 'warning' : 'success',
             'title' => 'Legajo creado',
-            'message' => filled($datos['persona_id'] ?? null)
-                ? "El legajo {$legajo->numero_legajo} quedó abierto y conserva su red familiar."
-                : "El legajo {$legajo->numero_legajo} quedó abierto y listo para trabajar.",
+            'message' => collect([
+                filled($datos['persona_id'] ?? null)
+                    ? "El legajo {$legajo->numero_legajo} quedó abierto y conserva su red familiar."
+                    : "El legajo {$legajo->numero_legajo} quedó abierto y listo para trabajar.",
+                match ($vinculoEntramados) {
+                    true => 'Quedó vinculado con su legajo de Entramados.',
+                    false => 'No se pudo vincular con Entramados: podés hacerlo desde el legajo.',
+                    null => null,
+                },
+            ])->filter()->join(' '),
         ]);
 
         return redirect()->route('legajos.show', $legajo);
+    }
+
+    /**
+     * Vincula el legajo recién creado con el de Entramados elegido en el alta, verificando
+     * en Entramados que sea de la misma persona (mismo DNI).
+     */
+    private function vincularAlCrear(Legajo $legajo, int $entramadosLegajoId, EntramadosLookupService $entramados): bool
+    {
+        $legajo->loadMissing('persona');
+        $resultado = $entramados->buscarPorDni((string) $legajo->persona?->dni);
+
+        if ($resultado['estado'] !== EntramadosLookupService::ESTADO_ENCONTRADO
+            || (int) $resultado['legajo']['id'] !== $entramadosLegajoId) {
+            return false;
+        }
+
+        $entramados->vincular($legajo, $resultado['legajo']);
+
+        return true;
+    }
+
+    /**
+     * Al crear un legajo: ¿este DNI ya tiene legajo en Entramados? Devuelve lo necesario para
+     * avisar y precargar (datos personales y problemática), sin causas ni intervenciones.
+     */
+    public function entramadosPorDni(Request $request, EntramadosLookupService $entramados): JsonResponse
+    {
+        $usuario = $request->user();
+
+        if (! $usuario->puedeVerSeccionLegajo('persona') || ! $usuario->puedeVerSeccionLegajo('situacion')) {
+            return response()->json(['estado' => EntramadosLookupService::ESTADO_SIN_LEGAJO]);
+        }
+
+        $dni = $request->validate(['dni' => ['required', 'string', 'regex:/^[\d.\s]{7,12}$/']])['dni'];
+        $resultado = $entramados->buscarPorDni($dni);
+        $legajo = $resultado['legajo'];
+
+        return response()->json([
+            'estado' => $resultado['estado'],
+            'legajo' => $legajo === null ? null : collect($legajo)->only([
+                'id', 'numero', 'url', 'organismo', 'archivado', 'nombre', 'apellido',
+                'fecha_nacimiento', 'telefono', 'direccion', 'problematica', 'sub_problematica',
+            ]),
+        ]);
+    }
+
+    /**
+     * Copia en Prodenya la problemática que tiene el legajo en Entramados (se consulta de nuevo,
+     * no se confía en lo que manda el navegador). Queda en el historial de problemáticas.
+     */
+    public function problematicaDesdeEntramados(Request $request, Legajo $legajo, EntramadosLookupService $entramados): RedirectResponse
+    {
+        abort_unless($request->user()->puedeVerSeccionLegajo('situacion') && $legajo->entramados_legajo_id !== null, 403);
+
+        $resumen = $entramados->resumenPenal($legajo);
+        $problematicaId = $resumen['legajo']['problematica']['id'] ?? null;
+        $subId = $resumen['legajo']['sub_problematica']['id'] ?? null;
+
+        if ($resumen['estado'] !== EntramadosLookupService::ESTADO_ENCONTRADO || $problematicaId === null) {
+            return back()->withErrors(['entramados' => 'No se pudo obtener la problemática de Entramados. Intentá de nuevo en unos minutos.']);
+        }
+
+        if (! Problematica::query()->whereKey($problematicaId)->exists()) {
+            return back()->withErrors(['entramados' => 'La problemática de Entramados no existe en Prodenya.']);
+        }
+
+        $subValida = $subId !== null && SubProblematica::query()->whereKey($subId)->where('problematica_id', $problematicaId)->exists();
+
+        DB::transaction(fn () => $legajo->cambiarProblematica(
+            (int) $problematicaId,
+            $subValida ? (int) $subId : null,
+            null,
+            'Actualizada para coincidir con Entramados.',
+            today(),
+            $request->user(),
+        ));
+
+        return back()->with('status', 'Problemática actualizada con la de Entramados.');
+    }
+
+    /**
+     * ¿La problemática vigente en Prodenya es distinta de la del legajo de Entramados?
+     *
+     * @param  array<string, mixed>  $resumen
+     */
+    private function problematicaDistintaDeEntramados(Legajo $legajo, array $resumen): bool
+    {
+        $enEntramados = $resumen['legajo']['problematica']['id'] ?? null;
+
+        if ($resumen['estado'] !== EntramadosLookupService::ESTADO_ENCONTRADO || $enEntramados === null) {
+            return false;
+        }
+
+        $vigente = $legajo->problematicaVigente();
+        $subEnEntramados = $resumen['legajo']['sub_problematica']['id'] ?? null;
+
+        return $vigente === null
+            || (int) $vigente->id !== (int) $enEntramados
+            || ($subEnEntramados !== null && (int) $vigente->pivot->sub_problematica_id !== (int) $subEnEntramados);
     }
 
     public function estadisticas(Request $request, Legajo $legajo, LegajoEstadisticasService $estadisticas): Response
@@ -514,7 +624,7 @@ class LegajoController extends Controller
             }]);
         }
 
-        $legajo->forceFill(['entramados_legajo_id' => $resultado['legajo']['id']])->save();
+        $entramados->vincular($legajo, $resultado['legajo']);
 
         return back()->with('status', "Legajo vinculado con Entramados ({$resultado['legajo']['numero']}).");
     }
@@ -630,9 +740,14 @@ class LegajoController extends Controller
 
         $tienePenalJuvenil = $secciones['situacion']
             && $legajo->problematicas->contains('nombre', Problematica::NOMBRE_PENAL_JUVENIL);
-        $entramados = $tienePenalJuvenil && $legajo->persona
+        $muestraEntramados = $secciones['situacion'] && ($tienePenalJuvenil || $legajo->entramados_legajo_id !== null);
+        $entramados = $muestraEntramados && $legajo->persona
             ? $entramadosLookupService->resumenPenal($legajo)
             : null;
+
+        if ($entramados !== null) {
+            $entramados['problematica_distinta'] = $this->problematicaDistintaDeEntramados($legajo, $entramados);
+        }
 
         return Inertia::render('legajos/show', [
             'legajo' => [
@@ -735,7 +850,7 @@ class LegajoController extends Controller
             'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol('admin', 'operador'),
             'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
             'puedeEditarLegajo' => $puedeEditarLegajo,
-            'puedeVincularEntramados' => $tienePenalJuvenil && $request->user()->tieneRol('admin', 'administrativo'),
+            'puedeVincularEntramados' => $muestraEntramados && $request->user()->tieneRol('admin', 'administrativo'),
             'problematicasDisponibles' => $puedeEditarLegajo ? ValidacionProblematica::catalogo() : [],
             'problematicaOtrosId' => $puedeEditarLegajo ? Problematica::idOtros() : null,
             'entramados' => $entramados,

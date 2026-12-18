@@ -49,6 +49,8 @@ class StorePersonaRequest extends FormRequest
                     }
                 },
             ],
+            // Legajo de Entramados con el que se vincula al crear (se verifica contra Entramados).
+            'entramados_legajo_id' => ['nullable', 'integer', 'min:1'],
             'sin_dni' => ['nullable', 'boolean'],
             'dni' => $sinDni
                 ? ['prohibited']

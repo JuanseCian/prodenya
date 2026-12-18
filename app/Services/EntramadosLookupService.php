@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Legajo;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -57,11 +58,90 @@ class EntramadosLookupService
             Cache::forget('entramados:penal:'.http_build_query($parametros));
         }
 
-        if ($resumen['estado'] === self::ESTADO_ENCONTRADO && $legajo->entramados_legajo_id === null) {
-            $legajo->forceFill(['entramados_legajo_id' => $resumen['legajo']['id']])->saveQuietly();
+        if ($resumen['estado'] === self::ESTADO_ENCONTRADO) {
+            if ($legajo->entramados_legajo_id === null) {
+                $legajo->forceFill(['entramados_legajo_id' => $resumen['legajo']['id'], 'entramados_notificado_en' => null])->saveQuietly();
+            }
+
+            // Si todavía no se le pudo avisar a Entramados, se reintenta.
+            if ($legajo->entramados_notificado_en === null) {
+                $this->notificarVinculo($legajo);
+            }
         }
 
         return $resumen;
+    }
+
+    /**
+     * Legajo de Entramados para un DNI (aviso al crear un legajo en Prodenya).
+     *
+     * @return array{estado: string, consultado_en: string, legajo: ?array<string, mixed>, causas: list<array<string, mixed>>, intervenciones: list<array<string, mixed>>}
+     */
+    public function buscarPorDni(string $dni): array
+    {
+        $dni = preg_replace('/\D/', '', $dni);
+
+        if (blank(config('services.entramados.url')) || blank(config('services.entramados.key'))) {
+            return $this->resultado(self::ESTADO_SIN_CONFIGURAR);
+        }
+
+        return $dni === '' ? $this->resultado(self::ESTADO_SIN_LEGAJO) : $this->consultar(['dni' => $dni]);
+    }
+
+    /**
+     * Vincula el legajo de Prodenya con uno de Entramados ya consultado y se lo informa a Entramados.
+     *
+     * @param  array<string, mixed>  $legajoEntramados
+     */
+    public function vincular(Legajo $legajo, array $legajoEntramados): void
+    {
+        $legajo->forceFill([
+            'entramados_legajo_id' => $legajoEntramados['id'],
+            'entramados_notificado_en' => null,
+        ])->save();
+
+        $this->notificarVinculo($legajo);
+    }
+
+    /**
+     * Le informa a Entramados a qué legajo de Prodenya quedó vinculado. Si falla, queda
+     * pendiente (`entramados_notificado_en` vacío) y se reintenta en la próxima consulta.
+     */
+    public function notificarVinculo(Legajo $legajo): bool
+    {
+        if ($legajo->entramados_legajo_id === null || blank(config('services.entramados.url')) || blank(config('services.entramados.key'))) {
+            return false;
+        }
+
+        try {
+            $respuesta = $this->cliente()->post("/penal/{$legajo->entramados_legajo_id}/prodenya", [
+                'numero' => $legajo->numero_legajo,
+                'url' => route('legajos.show', $legajo),
+            ]);
+
+            if (! $respuesta->successful()) {
+                report(new \RuntimeException("Entramados respondió {$respuesta->status()} al vincular el legajo {$legajo->id}."));
+
+                return false;
+            }
+
+            $legajo->forceFill(['entramados_notificado_en' => now()])->saveQuietly();
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    private function cliente(): PendingRequest
+    {
+        return Http::baseUrl(rtrim((string) config('services.entramados.url'), '/'))
+            ->withHeaders(['API-KEY' => (string) config('services.entramados.key')])
+            ->acceptJson()
+            ->timeout((int) config('services.entramados.timeout', 3))
+            ->connectTimeout(2);
     }
 
     /**
@@ -85,12 +165,7 @@ class EntramadosLookupService
     private function consultar(array $parametros): array
     {
         try {
-            $respuesta = Http::baseUrl(rtrim((string) config('services.entramados.url'), '/'))
-                ->withHeaders(['API-KEY' => (string) config('services.entramados.key')])
-                ->acceptJson()
-                ->timeout((int) config('services.entramados.timeout', 3))
-                ->connectTimeout(2)
-                ->get('/penal', $parametros);
+            $respuesta = $this->cliente()->get('/penal', $parametros);
 
             if (! $respuesta->successful()) {
                 report(new \RuntimeException("Entramados respondió {$respuesta->status()} en /penal."));

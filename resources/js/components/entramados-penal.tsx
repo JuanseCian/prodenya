@@ -1,5 +1,11 @@
-import { useForm } from '@inertiajs/react';
-import { AlertTriangle, Link2, Scale } from 'lucide-react';
+import { router, useForm } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    ExternalLink,
+    Link2,
+    RefreshCw,
+    Scale,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';
@@ -10,9 +16,14 @@ import legajosRoutes from '@/routes/legajos';
 export interface ResumenEntramados {
     estado: 'encontrado' | 'sin_legajo' | 'sin_configurar' | 'error';
     consultado_en: string;
+    /** La problemática vigente en Prodenya no es la del legajo de Entramados. */
+    problematica_distinta?: boolean;
     legajo: {
         id: number;
         numero: string | null;
+        url?: string | null;
+        problematica?: { id: number; nombre: string } | null;
+        sub_problematica?: { id: number; nombre: string } | null;
         fecha_ingreso: string | null;
         organismo: string | null;
         detenido: boolean | null;
@@ -172,6 +183,47 @@ export default function EntramadosPenal({
                     </p>
                 )}
 
+                {legajo && resumen.problematica_distinta && (
+                    <div
+                        role="status"
+                        className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-[#E7D3A6] bg-[#FFF8E6] px-3 py-2.5 text-sm text-[#5F4310]"
+                    >
+                        <p className="min-w-0 flex-1">
+                            En Entramados la problemática es{' '}
+                            <strong>
+                                {legajo.problematica?.nombre}
+                                {legajo.sub_problematica &&
+                                    ` · ${legajo.sub_problematica.nombre}`}
+                            </strong>
+                            , distinta de la de este legajo.
+                        </p>
+                        {puedeVincular && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (
+                                        window.confirm(
+                                            '¿Actualizar la problemática de este legajo con la de Entramados? Queda en el historial.',
+                                        )
+                                    ) {
+                                        router.post(
+                                            legajosRoutes.entramados.problematica.url(
+                                                legajoId,
+                                            ),
+                                            {},
+                                            { preserveScroll: true },
+                                        );
+                                    }
+                                }}
+                                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#8A5D10] px-3 text-xs font-semibold text-white hover:bg-[#6F4A0C]"
+                            >
+                                <RefreshCw size={13} />
+                                Usar la de Entramados
+                            </button>
+                        )}
+                    </div>
+                )}
+
                 {legajo && (
                     <>
                         <dl className="grid gap-3 sm:grid-cols-3">
@@ -187,7 +239,30 @@ export default function EntramadosPenal({
                                 etiqueta="Organismo"
                                 valor={legajo.organismo ?? '—'}
                             />
+                            {legajo.problematica && (
+                                <div className="sm:col-span-3">
+                                    <Dato
+                                        etiqueta="Problemática en Entramados"
+                                        valor={`${legajo.problematica.nombre}${
+                                            legajo.sub_problematica
+                                                ? ` · ${legajo.sub_problematica.nombre}`
+                                                : ''
+                                        }`}
+                                    />
+                                </div>
+                            )}
                         </dl>
+                        {legajo.url && (
+                            <a
+                                href={legajo.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
+                            >
+                                Ver el legajo en Entramados
+                                <ExternalLink size={13} />
+                            </a>
+                        )}
                         <div className="flex flex-wrap gap-2">
                             <Badge
                                 className={`border-0 ${legajo.archivado ? 'bg-[#F1F3F2] text-[#5F6B66]' : 'bg-[#EDF6F0] text-[#2F6B4F]'}`}

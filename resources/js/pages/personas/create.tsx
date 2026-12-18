@@ -8,9 +8,13 @@ import {
     ShieldCheck,
     UserRound,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEventHandler, ReactNode } from 'react';
 
+import {
+    AvisoLegajoEntramados,
+    useLegajoEntramados,
+} from '@/components/entramados-alta';
 import {
     AvisoPersonaExistente,
     SugerenciaPersonaExistente,
@@ -182,8 +186,47 @@ export default function CreatePersona({
         legajo_observaciones: '',
         legajo_profesional_id: '',
         persona_id: '',
+        entramados_legajo_id: '',
         ...(personaExistente ? datosDesdePersona(personaExistente) : {}),
     });
+
+    /** Legajos de Entramados que ya precargaron el formulario (una sola vez cada uno). */
+    const precargadosEntramados = useRef<number[]>([]);
+    const legajoEntramados = useLegajoEntramados(
+        data.sin_dni ? '' : data.dni,
+        (legajo) => {
+            if (precargadosEntramados.current.includes(legajo.id)) {
+                return;
+            }
+
+            precargadosEntramados.current.push(legajo.id);
+            const problematica = problematicas.find(
+                (opcion) => opcion.id === legajo.problematica?.id,
+            );
+            const sub = problematica?.sub_problematicas.find(
+                (opcion) => opcion.id === legajo.sub_problematica?.id,
+            );
+
+            // Solo se completan los datos vacíos; la problemática se toma de Entramados.
+            setData((previo) => ({
+                ...previo,
+                entramados_legajo_id: String(legajo.id),
+                nombre: previo.nombre || legajo.nombre || '',
+                apellido: previo.apellido || legajo.apellido || '',
+                fecha_nacimiento:
+                    previo.fecha_nacimiento || legajo.fecha_nacimiento || '',
+                telefono: previo.telefono || legajo.telefono || '',
+                direccion_calle:
+                    previo.direccion_calle || legajo.direccion || '',
+                ...(problematica
+                    ? {
+                          legajo_problematica_id: problematica.id,
+                          legajo_sub_problematica_id: sub?.id ?? null,
+                      }
+                    : {}),
+            }));
+        },
+    );
 
     /** Persona ya registrada sobre la que se abre el legajo (conserva su red familiar). */
     const personaElegida = personaExistente;
@@ -433,6 +476,25 @@ export default function CreatePersona({
                                         >
                                             {avisoPersona}
                                         </p>
+                                    )}
+                                    {legajoEntramados && (
+                                        <AvisoLegajoEntramados
+                                            legajo={legajoEntramados}
+                                            vincular={
+                                                data.entramados_legajo_id ===
+                                                String(legajoEntramados.id)
+                                            }
+                                            onVincularChange={(vincular) =>
+                                                setData(
+                                                    'entramados_legajo_id',
+                                                    vincular
+                                                        ? String(
+                                                              legajoEntramados.id,
+                                                          )
+                                                        : '',
+                                                )
+                                            }
+                                        />
                                     )}
                                     {personaElegida ? (
                                         <div className="sm:col-span-2">
