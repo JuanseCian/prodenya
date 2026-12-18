@@ -56,6 +56,7 @@ class Legajo extends Model
         'estado',
         'observaciones',
         'creado_por',
+        'entramados_legajo_id',
     ];
 
     protected function casts(): array

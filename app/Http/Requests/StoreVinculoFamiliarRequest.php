@@ -80,7 +80,7 @@ class StoreVinculoFamiliarRequest extends FormRequest
             "{$prefijo}apellido.required" => 'Ingresá el apellido del familiar.',
             "{$prefijo}nombre.required" => 'Ingresá el nombre del familiar.',
             "{$prefijo}dni.regex" => 'El DNI debe tener 7 u 8 números, sin puntos.',
-            "{$prefijo}dni.unique" => 'Ya hay una persona registrada con ese DNI: usala desde «Ya está en el sistema».',
+            "{$prefijo}dni.unique" => 'Ya hay una persona registrada con ese DNI: buscala en «Buscar en el sistema».',
             "{$prefijo}fecha_nacimiento.date" => 'La fecha de nacimiento no es válida.',
             "{$prefijo}fecha_nacimiento.before" => 'La fecha de nacimiento tiene que ser anterior a hoy.',
             "{$prefijo}barrio.in" => 'Elegí un barrio de la lista.',

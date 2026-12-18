@@ -82,7 +82,7 @@ class LegajoWordExportService
                 }
 
                 return [
-                    'tipo' => $vinculo->tipo_vinculo,
+                    'tipo' => $vinculo->tipoDesde($legajo->persona_id),
                     'persona' => "{$otraPersona->apellido}, {$otraPersona->nombre}",
                 ];
             })
@@ -395,7 +395,7 @@ class LegajoWordExportService
                 return null;
             }
 
-            return [$vinculo->tipo_vinculo, "{$otraPersona->apellido}, {$otraPersona->nombre}"];
+            return [$vinculo->tipoDesde($legajo->persona_id), "{$otraPersona->apellido}, {$otraPersona->nombre}"];
         })->filter()->values();
 
         if ($filas->isEmpty()) {

@@ -20,6 +20,9 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('rol:admin,operador,coordinador,profesional,administrativo')->group(function () {
         Route::get('personas/nueva', fn () => redirect()->route('legajos.create'))->name('personas.create');
         Route::get('legajos/create', [LegajoController::class, 'create'])->name('legajos.create');
+        Route::get('legajos/create/coincidencias', [LegajoController::class, 'coincidencias'])
+            ->middleware('throttle:coincidencias-legajo')
+            ->name('legajos.coincidencias');
         Route::post('legajos', [LegajoController::class, 'store'])->name('legajos.store');
         Route::patch('/legajos/{legajo}/cerrar', [LegajoController::class, 'cerrar'])->name('legajos.cerrar')->whereNumber('legajo');
         Route::patch('/legajos/{legajo}/reabrir', [LegajoController::class, 'reabrir'])->name('legajos.reabrir')->whereNumber('legajo');
@@ -29,6 +32,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/legajos/{legajo}/edit', [LegajoController::class, 'edit'])->name('legajos.edit')->whereNumber('legajo');
         Route::put('/legajos/{legajo}', [LegajoController::class, 'update'])->name('legajos.update')->whereNumber('legajo');
         Route::post('/legajos/{legajo}/problematica', [LegajoController::class, 'cambiarProblematica'])->name('legajos.problematica.cambiar')->whereNumber('legajo');
+        Route::post('/legajos/{legajo}/entramados', [LegajoController::class, 'vincularEntramados'])->name('legajos.entramados.vincular')->whereNumber('legajo');
     });
 
     Route::middleware('rol:admin,coordinador')->group(function () {

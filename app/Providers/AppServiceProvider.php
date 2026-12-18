@@ -4,9 +4,12 @@ namespace App\Providers;
 
 use App\Notifications\Channels\ResilientBroadcastChannel;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\Channels\BroadcastChannel;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -29,6 +32,17 @@ class AppServiceProvider extends ServiceProvider
         Vite::useHotFile(storage_path('framework/vite.hot'));
 
         $this->configureDefaults();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Límites propios por ruta: un throttle sin nombre comparte el contador del usuario con
+     * otras rutas (por ejemplo, el cambio de contraseña, limitado a 6 por minuto).
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('coincidencias-legajo', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by('coincidencias-legajo|'.($request->user()?->id ?: $request->ip())));
     }
 
     /**

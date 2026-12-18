@@ -31,10 +31,13 @@ use App\Services\LegajoWordExportService;
 use App\Support\Barrios;
 use App\Support\MarcoNormativo;
 use App\Support\ValidacionProblematica;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -152,18 +155,209 @@ class LegajoController extends Controller
 
     public function create(Request $request): Response
     {
+        $usuario = $request->user();
+        $personaPedida = $request->filled('persona');
+        // Solo quien ve los datos personales de un legajo puede precargar los de una persona registrada.
+        $personaExistente = $personaPedida && $usuario->puedeVerSeccionLegajo('persona')
+            ? Persona::query()->sinLegajo()->where('activo', true)->find($request->integer('persona'))
+            : null;
+        $dniInicial = $request->query('dni');
+
         return Inertia::render('personas/create', [
             'modoLegajo' => true,
-            'dniInicial' => mb_substr(preg_replace('/\D/', '', (string) $request->query('dni')), 0, 10),
+            'personaExistente' => $personaExistente ? $this->datosPersonaExistente($personaExistente, $usuario) : null,
+            'avisoPersona' => $personaPedida && $personaExistente === null
+                ? 'La persona elegida no está disponible: puede que ya tenga un legajo. Completá los datos o buscala desde Legajos.'
+                : null,
+            'dniInicial' => is_string($dniInicial) ? mb_substr(preg_replace('/\D/', '', $dniInicial), 0, 10) : '',
             'problematicaOtrosId' => Problematica::idOtros(),
             'motivosSinDni' => Persona::MOTIVOS_SIN_DNI,
             'provincias' => Provincia::orderBy('nombre')->get(['id', 'nombre']),
             'problematicas' => ValidacionProblematica::catalogo(),
-            'requiereResponsable' => $request->user()->tieneRol('administrativo'),
-            'responsables' => $request->user()->tieneRol('administrativo')
+            'requiereResponsable' => $usuario->tieneRol('administrativo'),
+            'responsables' => $usuario->tieneRol('administrativo')
                 ? $this->responsablesActivos()
                 : [],
         ]);
+    }
+
+    /**
+     * Personas registradas sin legajo (por ejemplo, un familiar cargado en la red de otro legajo)
+     * que coinciden con lo que se está escribiendo al crear un legajo: por DNI, o por apellido y
+     * nombre (y fecha de nacimiento, si las dos la tienen).
+     *
+     * Devuelve lo mínimo para reconocerla; los datos completos se cargan recién al elegirla.
+     */
+    public function coincidencias(Request $request): JsonResponse
+    {
+        $usuario = $request->user();
+
+        if (! $usuario->puedeVerSeccionLegajo('persona')) {
+            return response()->json([]);
+        }
+
+        $filtros = $request->validate([
+            'dni' => ['nullable', 'string', 'max:20'],
+            'apellido' => ['nullable', 'string', 'max:100'],
+            'nombre' => ['nullable', 'string', 'max:100'],
+            'fecha_nacimiento' => ['nullable', 'date'],
+        ]);
+        $dni = preg_replace('/\D/', '', $filtros['dni'] ?? '');
+        $apellido = trim($filtros['apellido'] ?? '');
+        $nombre = trim($filtros['nombre'] ?? '');
+        $fechaNacimiento = $filtros['fecha_nacimiento'] ?? null;
+        $porDni = strlen($dni) >= 7;
+        $porNombre = mb_strlen($apellido) >= 2 && mb_strlen($nombre) >= 2;
+
+        if (! $porDni && ! $porNombre) {
+            return response()->json([]);
+        }
+
+        $personas = Persona::query()
+            ->sinLegajo()
+            ->where('activo', true)
+            ->where(function ($query) use ($porDni, $dni, $porNombre, $apellido, $nombre, $fechaNacimiento) {
+                if ($porDni) {
+                    $query->orWhere('dni', $dni);
+                }
+
+                if ($porNombre) {
+                    $query->orWhere(fn ($porNombreYFecha) => $porNombreYFecha
+                        ->where('apellido', $apellido)
+                        ->where('nombre', $nombre)
+                        // Un homónimo con otro DNI no es la misma persona.
+                        ->when($porDni, fn ($conDni) => $conDni->whereNull('dni'))
+                        ->when($fechaNacimiento, fn ($conFecha) => $conFecha->where(fn ($fecha) => $fecha
+                            ->whereNull('fecha_nacimiento')
+                            ->orWhereDate('fecha_nacimiento', $fechaNacimiento))));
+                }
+            })
+            ->limit(5)
+            ->get();
+        $redes = $this->puedeVerVinculos($usuario) ? $this->redesFamiliares($personas) : [];
+
+        return response()->json($personas->map(fn (Persona $persona): array => [
+            'id' => $persona->id,
+            'nombre' => $persona->nombre,
+            'apellido' => $persona->apellido,
+            // Solo los últimos dígitos: alcanza para reconocerla sin exponer el documento completo.
+            'dni' => $persona->dni ? '…'.substr($persona->dni, -3) : '',
+            'edad' => $persona->edad,
+            'red_familiar' => $redes[$persona->id] ?? [],
+        ])->values());
+    }
+
+    /**
+     * La red familiar solo la ven los roles que ven la sección de vínculos de un legajo.
+     */
+    private function puedeVerVinculos(User $usuario): bool
+    {
+        return $usuario->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
+            && $usuario->puedeVerSeccionLegajo('vinculos');
+    }
+
+    /**
+     * Vínculos activos de cada persona, vistos desde ella, en una sola consulta.
+     *
+     * @param  Collection<int, Persona>  $personas
+     * @return array<int, list<array{tipo: string, persona: string, numero_legajo: ?string}>>
+     */
+    private function redesFamiliares(Collection $personas): array
+    {
+        $ids = $personas->map(fn (Persona $persona): int => (int) $persona->getKey())->all();
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $redes = [];
+
+        VinculoFamiliar::query()
+            ->with(['persona.legajos', 'personaRelacionada.legajos'])
+            ->whereNull('desvinculado_en')
+            ->where(fn ($query) => $query->whereIn('persona_id', $ids)->orWhereIn('persona_relacionada_id', $ids))
+            ->get()
+            ->each(function (VinculoFamiliar $vinculo) use ($ids, &$redes): void {
+                foreach ([(int) $vinculo->persona_id, (int) $vinculo->persona_relacionada_id] as $personaId) {
+                    if (! in_array($personaId, $ids, true)) {
+                        continue;
+                    }
+
+                    $otraPersona = $vinculo->persona_id === $personaId ? $vinculo->personaRelacionada : $vinculo->persona;
+
+                    if ($otraPersona !== null) {
+                        $redes[$personaId][] = [
+                            'tipo' => $vinculo->tipoDesde($personaId),
+                            'persona' => "{$otraPersona->apellido}, {$otraPersona->nombre}",
+                            'numero_legajo' => $otraPersona->legajos->first()?->numero_legajo,
+                        ];
+                    }
+                }
+            });
+
+        return $redes;
+    }
+
+    /**
+     * Datos de una persona ya registrada para precargar el alta de su legajo, con la red
+     * familiar de la que ya forma parte (vista desde ella) si el usuario puede verla.
+     *
+     * @return array<string, mixed>
+     */
+    private function datosPersonaExistente(Persona $persona, User $usuario): array
+    {
+        $persona->loadMissing('localidad', 'barrio');
+        // Contacto y observaciones de un familiar solo los ve quien ve la red familiar en el legajo.
+        $veFamilia = $this->puedeVerVinculos($usuario);
+
+        return [
+            'id' => $persona->id,
+            'nombre' => $persona->nombre,
+            'apellido' => $persona->apellido,
+            'dni' => (string) ($persona->dni ?? ''),
+            'motivo_sin_dni' => (string) ($persona->motivo_sin_dni ?? ''),
+            'fecha_nacimiento' => $persona->fecha_nacimiento?->toDateString() ?? '',
+            'edad' => $persona->edad,
+            'genero' => $persona->genero ?? 'NO_ESPECIFICA',
+            'telefono' => (string) ($persona->telefono ?? ''),
+            'email' => $veFamilia ? (string) ($persona->email ?? '') : '',
+            'direccion_calle' => (string) ($persona->direccion_calle ?? ''),
+            'direccion_numero' => (string) ($persona->direccion_numero ?? ''),
+            'direccion_piso_depto' => (string) ($persona->direccion_piso_depto ?? ''),
+            'provincia_id' => $persona->localidad?->provincia_id ? (string) $persona->localidad->provincia_id : '',
+            'localidad_id' => $persona->localidad_id ? (string) $persona->localidad_id : '',
+            'barrio_id' => $persona->barrio_id ? (string) $persona->barrio_id : '',
+            'observaciones' => $veFamilia ? (string) ($persona->observaciones ?? '') : '',
+            'red_familiar' => $veFamilia
+                ? ($this->redesFamiliares(collect([$persona]))[$persona->id] ?? [])
+                : [],
+        ];
+    }
+
+    /**
+     * Datos para abrir el legajo sobre una persona ya registrada: la identidad (nombre, apellido y,
+     * si ya los tenía, DNI y fecha de nacimiento) no cambia, y un dato vacío no borra uno cargado.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array<string, mixed>
+     */
+    private function datosPersonaReutilizada(Persona $persona, array $datos): array
+    {
+        $nuevos = array_filter($this->datosPersonales($datos), fn (mixed $valor): bool => filled($valor));
+
+        unset($nuevos['nombre'], $nuevos['apellido']);
+
+        if (filled($persona->dni)) {
+            unset($nuevos['dni'], $nuevos['motivo_sin_dni']);
+        } elseif (filled($nuevos['dni'] ?? null)) {
+            $nuevos['motivo_sin_dni'] = null;
+        }
+
+        if ($persona->fecha_nacimiento !== null) {
+            unset($nuevos['fecha_nacimiento']);
+        }
+
+        return $nuevos;
     }
 
     public function store(StorePersonaRequest $request)
@@ -172,7 +366,20 @@ class LegajoController extends Controller
 
         try {
             $legajo = DB::transaction(function () use ($datos, $request) {
-                $persona = Persona::create($this->datosPersonales($datos));
+                // Si ya estaba registrada (por ejemplo, como familiar en otra red), se usa la misma
+                // persona: así conserva sus vínculos familiares.
+                if (filled($datos['persona_id'] ?? null)) {
+                    // Se bloquea la fila para que dos altas simultáneas no abran dos legajos.
+                    $persona = Persona::query()->lockForUpdate()->findOrFail($datos['persona_id']);
+
+                    if ($persona->legajos()->exists()) {
+                        throw ValidationException::withMessages(['persona_id' => 'Esta persona ya tiene un legajo.']);
+                    }
+
+                    $persona->update($this->datosPersonaReutilizada($persona, $datos));
+                } else {
+                    $persona = Persona::create($this->datosPersonales($datos));
+                }
                 $profesionalId = $request->user()->tieneRol('administrativo')
                     ? (int) $datos['legajo_profesional_id']
                     : $request->user()->id;
@@ -193,6 +400,8 @@ class LegajoController extends Controller
 
                 return $legajo->fresh();
             });
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             report($e);
 
@@ -206,7 +415,9 @@ class LegajoController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'title' => 'Legajo creado',
-            'message' => "El legajo {$legajo->numero_legajo} quedó abierto y listo para trabajar.",
+            'message' => filled($datos['persona_id'] ?? null)
+                ? "El legajo {$legajo->numero_legajo} quedó abierto y conserva su red familiar."
+                : "El legajo {$legajo->numero_legajo} quedó abierto y listo para trabajar.",
         ]);
 
         return redirect()->route('legajos.show', $legajo);
@@ -272,6 +483,40 @@ class LegajoController extends Controller
             'estado' => $legajo->estado,
             'nivel_riesgo' => $usuario->puedeVerSeccionLegajo('situacion') ? $legajo->nivel_riesgo : null,
         ];
+    }
+
+    /**
+     * Vincula a mano el legajo con uno de Entramados por su número (por ejemplo, si la persona
+     * no tiene DNI o el DNI no coincide). Solo para legajos de responsabilidad penal juvenil.
+     */
+    public function vincularEntramados(Request $request, Legajo $legajo, EntramadosLookupService $entramados): RedirectResponse
+    {
+        $usuario = $request->user();
+
+        abort_unless(
+            $usuario->tieneRol('admin', 'administrativo')
+                && $usuario->puedeVerSeccionLegajo('situacion')
+                && $legajo->problematicas()->where('nombre', Problematica::NOMBRE_PENAL_JUVENIL)->exists(),
+            403,
+        );
+
+        $datos = $request->validate(
+            ['numero_entramados' => ['required', 'string', 'max:50']],
+            ['numero_entramados.required' => 'Ingresá el número de legajo de Entramados.'],
+        );
+
+        $resultado = $entramados->buscarPorNumero($datos['numero_entramados']);
+
+        if ($resultado['estado'] !== EntramadosLookupService::ESTADO_ENCONTRADO) {
+            throw ValidationException::withMessages(['numero_entramados' => match ($resultado['estado']) {
+                EntramadosLookupService::ESTADO_SIN_LEGAJO => 'No hay un legajo con ese número en Entramados.',
+                default => 'No se pudo consultar Entramados. Intentá de nuevo en unos minutos.',
+            }]);
+        }
+
+        $legajo->forceFill(['entramados_legajo_id' => $resultado['legajo']['id']])->save();
+
+        return back()->with('status', "Legajo vinculado con Entramados ({$resultado['legajo']['numero']}).");
     }
 
     public function show(
@@ -353,7 +598,7 @@ class LegajoController extends Controller
 
                     return [
                         'id' => $vinculo->id,
-                        'tipo' => $vinculo->tipo_vinculo,
+                        'tipo' => $vinculo->tipoDesde($legajo->persona_id),
                         'grupo' => $vinculo->grupo?->nombre,
                         'persona' => [
                             'id' => $otraPersona->id,
@@ -385,9 +630,9 @@ class LegajoController extends Controller
 
         $tienePenalJuvenil = $secciones['situacion']
             && $legajo->problematicas->contains('nombre', Problematica::NOMBRE_PENAL_JUVENIL);
-        $causasPenales = $tienePenalJuvenil && $legajo->persona
-            ? $entramadosLookupService->causasPenalesPorDni($legajo->persona->dni)->all()
-            : [];
+        $entramados = $tienePenalJuvenil && $legajo->persona
+            ? $entramadosLookupService->resumenPenal($legajo)
+            : null;
 
         return Inertia::render('legajos/show', [
             'legajo' => [
@@ -490,9 +735,10 @@ class LegajoController extends Controller
             'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol('admin', 'operador'),
             'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
             'puedeEditarLegajo' => $puedeEditarLegajo,
+            'puedeVincularEntramados' => $tienePenalJuvenil && $request->user()->tieneRol('admin', 'administrativo'),
             'problematicasDisponibles' => $puedeEditarLegajo ? ValidacionProblematica::catalogo() : [],
             'problematicaOtrosId' => $puedeEditarLegajo ? Problematica::idOtros() : null,
-            'causasPenales' => $causasPenales,
+            'entramados' => $entramados,
             'puedeCambiarEstado' => $request->user()->tieneRol('admin', 'operador', 'coordinador', 'administrativo')
                 && $secciones['seguimiento'],
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')

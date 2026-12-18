@@ -56,7 +56,7 @@
         </address>
 
         <div class="flex flex-col-reverse items-start justify-between gap-3 border-t border-white/10 py-5 text-xs leading-5 text-[#9fb5bd] sm:flex-row sm:items-center">
-            <p>© {{ now()->year }} {{ $institucion['municipio'] }} · Uso institucional y confidencial (Leyes 26.061 y 13.298)</p>
+            <p>© {{ now()->year }} {{ $institucion['municipio'] }} · Uso institucional (Leyes 26.061 y 13.298)</p>
         </div>
     </div>
 </footer>

@@ -2,15 +2,20 @@ import { Link, router, useForm } from '@inertiajs/react';
 import {
     Check,
     ChevronDown,
+    FolderOpen,
+    FolderPlus,
     Link2,
     LoaderCircle,
     Pencil,
     Plus,
+    Search,
     Unlink,
+    UserPlus,
+    UserRound,
     UsersRound,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 
 import type { PersonaEncontrada } from '@/components/buscador-personas';
 import SelectorBarrio from '@/components/selector-barrio';
@@ -26,6 +31,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import actasRoutes from '@/routes/actas';
+import legajosRoutes from '@/routes/legajos';
 import vinculosRoutes from '@/routes/legajos/vinculos';
 
 export interface FamiliarVinculado {
@@ -272,56 +278,174 @@ function CamposFamiliar({
 }
 
 /**
- * Personas del sistema que coinciden con lo que se va escribiendo
- * (por DNI si tiene al menos 5 números; si no, por apellido y nombre).
+ * Personas del sistema que coinciden con un texto (DNI o apellido y nombre).
+ * Devuelve vacío mientras el texto tenga menos de 2 caracteres.
  */
-function useCoincidencias(datos: DatosFamiliar): {
-    coincidencias: PersonaEncontrada[];
+function useBuscarPersonas(termino: string): {
+    personas: PersonaEncontrada[];
     buscando: boolean;
 } {
-    const dni = datos.dni.replace(/\D/g, '');
-    const termino =
-        dni.length >= 5
-            ? dni
-            : datos.apellido.trim().length >= 2
-              ? `${datos.apellido} ${datos.nombre}`.trim()
-              : '';
+    const consulta = termino.trim().length >= 2 ? termino.trim() : '';
     const [resultado, setResultado] = useState<{
-        termino: string;
+        consulta: string;
         personas: PersonaEncontrada[];
-    }>({ termino: '', personas: [] });
+    }>({ consulta: '', personas: [] });
 
     useEffect(() => {
-        if (termino === '') {
+        if (consulta === '') {
             return;
         }
 
         const controller = new AbortController();
         const timeout = setTimeout(() => {
-            fetch(actasRoutes.personas.url({ query: { q: termino } }), {
+            fetch(actasRoutes.personas.url({ query: { q: consulta } }), {
                 headers: { Accept: 'application/json' },
                 signal: controller.signal,
             })
-                .then((response) => response.json())
+                .then((response) => (response.ok ? response.json() : []))
                 .then((personas: PersonaEncontrada[]) =>
-                    setResultado({ termino, personas }),
+                    setResultado({ consulta, personas }),
                 )
-                .catch(() => undefined);
+                .catch((error: unknown) => {
+                    // Si falla, se muestra «sin resultados» en lugar de quedar cargando.
+                    if (!(
+                        error instanceof DOMException &&
+                        error.name === 'AbortError'
+                    )) {
+                        setResultado({ consulta, personas: [] });
+                    }
+                });
         }, 300);
 
         return () => {
             clearTimeout(timeout);
             controller.abort();
         };
-    }, [termino]);
+    }, [consulta]);
 
     return {
-        coincidencias:
-            termino !== '' && resultado.termino === termino
+        personas:
+            consulta !== '' && resultado.consulta === consulta
                 ? resultado.personas
                 : [],
-        buscando: termino !== '' && resultado.termino !== termino,
+        buscando: consulta !== '' && resultado.consulta !== consulta,
     };
+}
+
+/** Término para avisar duplicados al registrar: DNI si tiene 5 números o más; si no, apellido y nombre. */
+const terminoDuplicados = (datos: DatosFamiliar): string => {
+    const dni = datos.dni.replace(/\D/g, '');
+
+    if (dni.length >= 5) {
+        return dni;
+    }
+
+    return datos.apellido.trim().length >= 2
+        ? `${datos.apellido} ${datos.nombre}`.trim()
+        : '';
+};
+
+const edadDesde = (fecha: string): number | null => {
+    if (!fecha) {
+        return null;
+    }
+
+    const nacimiento = new Date(`${fecha}T12:00:00`);
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - nacimiento.getFullYear();
+
+    if (
+        hoy.getMonth() < nacimiento.getMonth() ||
+        (hoy.getMonth() === nacimiento.getMonth() &&
+            hoy.getDate() < nacimiento.getDate())
+    ) {
+        edad--;
+    }
+
+    return edad;
+};
+
+const detallePersona = (persona: PersonaEncontrada): string => {
+    const edad = edadDesde(persona.fecha_nacimiento);
+
+    return [
+        persona.dni && `DNI ${persona.dni}`,
+        edad !== null && `${edad} años`,
+        persona.legajo
+            ? `Legajo ${persona.legajo.numero_legajo}`
+            : 'Externo · sin legajo',
+    ]
+        .filter(Boolean)
+        .join(' · ');
+};
+
+/** Resultado de búsqueda: tarjeta con la acción de vincular (o por qué no se puede). */
+function ResultadoPersona({
+    persona,
+    personaId,
+    vinculadas,
+    resaltar = false,
+    onUsar,
+}: {
+    persona: PersonaEncontrada;
+    personaId: number | null;
+    vinculadas: Set<number>;
+    resaltar?: boolean;
+    onUsar: (persona: PersonaEncontrada) => void;
+}) {
+    const esElLegajo = persona.id === personaId;
+    const yaVinculada = vinculadas.has(persona.id);
+
+    return (
+        <li
+            className={`flex items-center justify-between gap-3 px-4 py-3 ${resaltar ? 'bg-[#FFF8E6]' : ''}`}
+        >
+            <div className="flex min-w-0 items-center gap-3">
+                <span
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        persona.legajo
+                            ? 'bg-[#EDF3EF] text-[#397461]'
+                            : 'bg-[#F2F7FB] text-[#35627A]'
+                    }`}
+                    aria-hidden
+                >
+                    {persona.legajo ? (
+                        <FolderOpen size={16} />
+                    ) : (
+                        <UserRound size={16} />
+                    )}
+                </span>
+                <div className="min-w-0 text-sm">
+                    <p className="truncate font-semibold text-[#173247]">
+                        {persona.nombre}
+                        {resaltar && (
+                            <span className="ml-2 text-xs font-semibold text-[#8A6A35]">
+                                Coincide el DNI
+                            </span>
+                        )}
+                    </p>
+                    <p className="truncate text-xs text-[#697586]">
+                        {detallePersona(persona)}
+                    </p>
+                </div>
+            </div>
+            {esElLegajo || yaVinculada ? (
+                <span className="shrink-0 text-xs text-[#697586]">
+                    {esElLegajo ? 'Es este legajo' : 'Ya vinculada'}
+                </span>
+            ) : (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onUsar(persona)}
+                >
+                    <Link2 size={14} />
+                    Vincular
+                </Button>
+            )}
+        </li>
+    );
 }
 
 function AgregarFamiliar({
@@ -339,6 +463,8 @@ function AgregarFamiliar({
     barrios: string[];
     onClose: () => void;
 }) {
+    const [modo, setModo] = useState<'buscar' | 'registrar'>('buscar');
+    const [busqueda, setBusqueda] = useState('');
     const [elegida, setElegida] = useState<PersonaEncontrada | null>(null);
     const form = useForm({
         tipo_vinculo: '',
@@ -354,11 +480,18 @@ function AgregarFamiliar({
                 mensaje,
             ]),
     );
-    const { coincidencias, buscando } = useCoincidencias(form.data.familiar);
+    const resultados = useBuscarPersonas(modo === 'buscar' ? busqueda : '');
+    const duplicados = useBuscarPersonas(
+        modo === 'registrar' ? terminoDuplicados(form.data.familiar) : '',
+    );
     const dniEscrito = form.data.familiar.dni.replace(/\D/g, '');
     const otrosVinculos = tiposVinculo.filter(
         (tipo) => !VINCULOS_FRECUENTES.includes(tipo),
     );
+    const sinResultados =
+        busqueda.trim().length >= 2 &&
+        !resultados.buscando &&
+        resultados.personas.length === 0;
 
     const usar = (persona: PersonaEncontrada) => {
         setElegida(persona);
@@ -371,16 +504,32 @@ function AgregarFamiliar({
         form.setData('persona_relacionada_id', '');
     };
 
+    /** Pasa a «Registrar externo» con lo que se buscó: DNI si son números; si no, apellido y nombre. */
+    const registrarConBusqueda = () => {
+        const texto = busqueda.trim();
+        const digitos = texto.replace(/\D/g, '');
+        const [apellido = '', ...nombre] = texto.split(/[\s,]+/);
+
+        form.setData('familiar', {
+            ...form.data.familiar,
+            ...(digitos !== '' && digitos === texto.replace(/[\s.]/g, '')
+                ? { dni: digitos }
+                : { apellido, nombre: nombre.join(' ') }),
+        });
+        setModo('registrar');
+    };
+
     const listo =
         form.data.tipo_vinculo !== '' &&
-        (elegida !== null ||
-            (form.data.familiar.apellido.trim() !== '' &&
-                form.data.familiar.nombre.trim() !== ''));
+        (modo === 'buscar'
+            ? elegida !== null
+            : form.data.familiar.apellido.trim() !== '' &&
+              form.data.familiar.nombre.trim() !== '');
 
     const agregar = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         form.transform((datos) =>
-            elegida
+            modo === 'buscar'
                 ? {
                       tipo_vinculo: datos.tipo_vinculo,
                       persona_relacionada_id: datos.persona_relacionada_id,
@@ -417,21 +566,48 @@ function AgregarFamiliar({
         );
     };
 
+    const pestana = (
+        valor: 'buscar' | 'registrar',
+        etiqueta: string,
+        icono: ReactNode,
+    ) => (
+        <button
+            type="button"
+            role="tab"
+            id={`familiar-tab-${valor}`}
+            aria-controls="familiar-panel"
+            aria-selected={modo === valor}
+            onClick={() => {
+                setModo(valor);
+                form.clearErrors();
+            }}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                modo === valor
+                    ? 'bg-white text-[#173247] shadow-sm'
+                    : 'text-[#697586] hover:text-[#2C4A5E]'
+            }`}
+        >
+            {icono}
+            {etiqueta}
+        </button>
+    );
+
     return (
         <Dialog open onOpenChange={(abierto) => !abierto && onClose()}>
             <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Agregar familiar</DialogTitle>
                     <DialogDescription>
-                        Si ya está en el sistema lo vas a ver mientras escribís;
-                        si no, queda registrado para reutilizarlo.
+                        Buscá primero si ya está en el sistema. Si no está,
+                        registralo como externo: si más adelante abre su propio
+                        legajo, se lo reconoce y conserva esta red familiar.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={agregar} className="space-y-6">
                     <fieldset>
                         <legend className="text-sm font-semibold text-[#173247]">
-                            1. ¿Quién es?
+                            1. ¿Qué es para esta persona?
                         </legend>
                         <div className="mt-2 flex flex-wrap gap-2">
                             {VINCULOS_FRECUENTES.filter((tipo) =>
@@ -475,139 +651,210 @@ function AgregarFamiliar({
 
                     <fieldset className="space-y-3">
                         <legend className="text-sm font-semibold text-[#173247]">
-                            2. Datos de la persona
+                            2. ¿Quién es?
                         </legend>
 
-                        {elegida ? (
-                            <div className="flex items-start justify-between gap-3 rounded-xl border border-[#CFE1D4] bg-[#EAF3ED] px-4 py-3">
-                                <div className="min-w-0 text-sm">
-                                    <p className="font-semibold text-[#173247]">
-                                        {elegida.nombre}
-                                    </p>
-                                    <p className="mt-0.5 text-xs text-[#41634A]">
-                                        {[
-                                            elegida.dni && `DNI ${elegida.dni}`,
-                                            elegida.legajo
-                                                ? `Legajo ${elegida.legajo.numero_legajo}`
-                                                : 'Registrada sin legajo',
-                                        ]
-                                            .filter(Boolean)
-                                            .join(' · ')}
-                                    </p>
-                                    <p className="mt-1 text-xs text-[#41634A]/80">
-                                        Se usa la persona que ya está en el
-                                        sistema, con sus datos.
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={cambiarPersona}
-                                    className="shrink-0 text-xs font-semibold text-[#2C4A5E] hover:underline"
-                                >
-                                    Cambiar
-                                </button>
-                            </div>
-                        ) : (
-                            <>
-                                <CamposFamiliar
-                                    datos={form.data.familiar}
-                                    set={(campo, valor) =>
-                                        form.setData('familiar', {
-                                            ...form.data.familiar,
-                                            [campo]: valor,
-                                        })
-                                    }
-                                    errores={erroresFamiliar}
-                                    barrios={barrios}
-                                    prefijoId="familiar-nuevo"
-                                />
+                        <div
+                            role="tablist"
+                            aria-label="Cómo agregar al familiar"
+                            className="flex gap-1 rounded-xl bg-[#EEF2F0] p-1"
+                        >
+                            {pestana(
+                                'buscar',
+                                'Buscar en el sistema',
+                                <Search size={15} />,
+                            )}
+                            {pestana(
+                                'registrar',
+                                'Registrar externo',
+                                <UserPlus size={15} />,
+                            )}
+                        </div>
 
-                                {(buscando || coincidencias.length > 0) && (
-                                    <section
-                                        aria-live="polite"
-                                        className="rounded-xl border border-[#DCE3DF] bg-white"
-                                    >
-                                        <h4 className="flex items-center gap-2 border-b border-[#E4E8E5] px-4 py-2 text-xs font-semibold text-[#2C4A5E]">
-                                            Ya está en el sistema
-                                            {buscando && (
+                        <div
+                            id="familiar-panel"
+                            role="tabpanel"
+                            aria-labelledby={`familiar-tab-${modo}`}
+                            className="space-y-3"
+                        >
+                            {modo === 'buscar' &&
+                                (elegida ? (
+                                    <div className="flex items-start justify-between gap-3 rounded-xl border border-[#CFE1D4] bg-[#EAF3ED] px-4 py-3">
+                                        <div className="min-w-0 text-sm">
+                                            <p className="font-semibold text-[#173247]">
+                                                {elegida.nombre}
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-[#41634A]">
+                                                {detallePersona(elegida)}
+                                            </p>
+                                            <p className="mt-1 text-xs text-[#41634A]/80">
+                                                Se vincula la persona que ya
+                                                está en el sistema, con sus
+                                                datos.
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={cambiarPersona}
+                                            className="shrink-0 text-xs font-semibold text-[#2C4A5E] hover:underline"
+                                        >
+                                            Cambiar
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3">
+                                        <label className="relative block">
+                                            <span className="sr-only">
+                                                Buscar por nombre, apellido o
+                                                DNI
+                                            </span>
+                                            <Search
+                                                size={16}
+                                                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#697586]"
+                                            />
+                                            <input
+                                                type="search"
+                                                value={busqueda}
+                                                onChange={(event) =>
+                                                    setBusqueda(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                placeholder="Apellido, nombre o DNI…"
+                                                className={`${campoClass} mt-0 border-[#D5D1C6] pl-9`}
+                                            />
+                                            {resultados.buscando && (
                                                 <LoaderCircle
-                                                    size={13}
-                                                    className="animate-spin text-[#697586]"
+                                                    size={15}
+                                                    className="absolute top-1/2 right-3 -translate-y-1/2 animate-spin text-[#697586]"
                                                 />
                                             )}
-                                        </h4>
-                                        <ul className="divide-y divide-[#E4E8E5]">
-                                            {coincidencias.map((persona) => {
-                                                const esElLegajo =
-                                                    persona.id === personaId;
-                                                const yaVinculada =
-                                                    vinculadas.has(persona.id);
-                                                const mismoDni =
-                                                    dniEscrito !== '' &&
-                                                    persona.dni === dniEscrito;
+                                        </label>
 
-                                                return (
-                                                    <li
-                                                        key={persona.id}
-                                                        className={`flex items-center justify-between gap-3 px-4 py-2.5 ${mismoDni ? 'bg-[#FFF8E6]' : ''}`}
-                                                    >
-                                                        <div className="min-w-0 text-sm">
-                                                            <p className="truncate font-medium text-[#173247]">
-                                                                {persona.nombre}
-                                                                {mismoDni && (
-                                                                    <span className="ml-2 text-xs font-semibold text-[#8A6A35]">
-                                                                        Coincide
-                                                                        el DNI
-                                                                    </span>
-                                                                )}
-                                                            </p>
-                                                            <p className="text-xs text-[#697586]">
-                                                                {[
-                                                                    persona.dni &&
-                                                                        `DNI ${persona.dni}`,
-                                                                    persona.legajo
-                                                                        ? `Legajo ${persona.legajo.numero_legajo}`
-                                                                        : 'Registrada sin legajo',
-                                                                ]
-                                                                    .filter(
-                                                                        Boolean,
-                                                                    )
-                                                                    .join(
-                                                                        ' · ',
-                                                                    )}
-                                                            </p>
-                                                        </div>
-                                                        {esElLegajo ||
-                                                        yaVinculada ? (
-                                                            <span className="shrink-0 text-xs text-[#697586]">
-                                                                {esElLegajo
-                                                                    ? 'Es este legajo'
-                                                                    : 'Ya vinculada'}
-                                                            </span>
-                                                        ) : (
-                                                            <Button
-                                                                type="button"
-                                                                size="sm"
-                                                                variant="outline"
-                                                                onClick={() =>
-                                                                    usar(
-                                                                        persona,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Usar
-                                                            </Button>
-                                                        )}
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    </section>
-                                )}
-                            </>
-                        )}
+                                        {resultados.personas.length > 0 && (
+                                            <ul
+                                                aria-live="polite"
+                                                className="divide-y divide-[#E4E8E5] overflow-hidden rounded-xl border border-[#DCE3DF] bg-white"
+                                            >
+                                                {resultados.personas.map(
+                                                    (persona) => (
+                                                        <ResultadoPersona
+                                                            key={persona.id}
+                                                            persona={persona}
+                                                            personaId={
+                                                                personaId
+                                                            }
+                                                            vinculadas={
+                                                                vinculadas
+                                                            }
+                                                            onUsar={usar}
+                                                        />
+                                                    ),
+                                                )}
+                                            </ul>
+                                        )}
+
+                                        {sinResultados && (
+                                            <div className="rounded-xl border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-4 text-sm text-[#697586]">
+                                                No encontramos a nadie con «
+                                                {busqueda.trim()}».
+                                                <button
+                                                    type="button"
+                                                    onClick={
+                                                        registrarConBusqueda
+                                                    }
+                                                    className="ml-1 font-semibold text-[#2C4A5E] hover:underline"
+                                                >
+                                                    Registrarlo como externo
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {busqueda.trim().length < 2 && (
+                                            <p className="text-xs text-[#697586]">
+                                                Aparecen personas con legajo y
+                                                familiares externos ya
+                                                registrados en otras redes.
+                                            </p>
+                                        )}
+                                    </div>
+                                ))}
+
+                            {modo === 'registrar' && (
+                                <>
+                                    <CamposFamiliar
+                                        datos={form.data.familiar}
+                                        set={(campo, valor) =>
+                                            form.setData('familiar', {
+                                                ...form.data.familiar,
+                                                [campo]: valor,
+                                            })
+                                        }
+                                        errores={erroresFamiliar}
+                                        barrios={barrios}
+                                        prefijoId="familiar-nuevo"
+                                    />
+                                    <p className="text-xs text-[#697586]">
+                                        Cargá DNI y fecha de nacimiento si los
+                                        tenés: si es menor y después abre su
+                                        propio legajo, con esos datos se lo
+                                        reconoce.
+                                    </p>
+
+                                    {duplicados.personas.length > 0 && (
+                                        <section
+                                            aria-live="polite"
+                                            className="overflow-hidden rounded-xl border border-[#E7D3A6] bg-white"
+                                        >
+                                            <h4 className="border-b border-[#F0E3C2] bg-[#FFF8E6] px-4 py-2 text-xs font-semibold text-[#8A5D10]">
+                                                Puede que ya esté en el sistema:
+                                                vinculalo en lugar de
+                                                registrarlo de nuevo
+                                            </h4>
+                                            <ul className="divide-y divide-[#E4E8E5]">
+                                                {duplicados.personas.map(
+                                                    (persona) => (
+                                                        <ResultadoPersona
+                                                            key={persona.id}
+                                                            persona={persona}
+                                                            personaId={
+                                                                personaId
+                                                            }
+                                                            vinculadas={
+                                                                vinculadas
+                                                            }
+                                                            resaltar={
+                                                                dniEscrito !==
+                                                                    '' &&
+                                                                persona.dni ===
+                                                                    dniEscrito
+                                                            }
+                                                            onUsar={(
+                                                                elegido,
+                                                            ) => {
+                                                                usar(elegido);
+                                                                setModo(
+                                                                    'buscar',
+                                                                );
+                                                            }}
+                                                        />
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </section>
+                                    )}
+                                </>
+                            )}
+                        </div>
                         <ErrorCampo mensaje={errores.persona_relacionada_id} />
                     </fieldset>
+
+                    {form.data.tipo_vinculo === '' && (
+                        <p className="text-right text-xs text-[#697586]">
+                            Elegí qué es para esta persona (paso 1) para poder
+                            agregarlo.
+                        </p>
+                    )}
 
                     <DialogFooter>
                         <Button type="button" variant="ghost" onClick={onClose}>
@@ -621,7 +868,9 @@ function AgregarFamiliar({
                             <Plus size={15} />
                             {form.processing
                                 ? 'Guardando…'
-                                : 'Agregar familiar'}
+                                : modo === 'buscar'
+                                  ? 'Vincular familiar'
+                                  : 'Registrar y vincular'}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -764,6 +1013,10 @@ export default function RedFamiliarModule({
                     <ul className="grid gap-3 sm:grid-cols-2">
                         {vinculos.map((vinculo) => {
                             const persona = vinculo.persona;
+                            const menorSinLegajo =
+                                persona.externo &&
+                                persona.edad !== null &&
+                                persona.edad < 18;
                             const detalle = [
                                 persona.dni && `DNI ${persona.dni}`,
                                 persona.edad !== null && `${persona.edad} años`,
@@ -787,8 +1040,16 @@ export default function RedFamiliarModule({
                                             <Link2 size={13} />
                                             {capitalizar(vinculo.tipo)}
                                             {persona.externo && (
-                                                <Badge className="border-0 bg-[#F2F7FB] text-[length:calc(10px_+_2px)] text-[#35627A]">
-                                                    Externo
+                                                <Badge
+                                                    className={`border-0 text-[length:calc(10px_+_2px)] ${
+                                                        menorSinLegajo
+                                                            ? 'bg-[#FFF3DC] text-[#8A5D10]'
+                                                            : 'bg-[#F2F7FB] text-[#35627A]'
+                                                    }`}
+                                                >
+                                                    {menorSinLegajo
+                                                        ? 'Menor sin legajo'
+                                                        : 'Externo'}
                                                 </Badge>
                                             )}
                                         </div>
@@ -811,6 +1072,19 @@ export default function RedFamiliarModule({
                                                   ? detalle.join(' · ')
                                                   : 'Sin datos de contacto'}
                                         </p>
+                                        {menorSinLegajo && (
+                                            <Link
+                                                href={legajosRoutes.create.url({
+                                                    query: {
+                                                        persona: persona.id,
+                                                    },
+                                                })}
+                                                className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[#C9D9CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#EEF3F0]"
+                                            >
+                                                <FolderPlus size={13} />
+                                                Abrir legajo
+                                            </Link>
+                                        )}
                                     </div>
                                     <div className="flex shrink-0 items-center">
                                         {persona.externo && (

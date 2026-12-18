@@ -222,7 +222,7 @@ class AuhPlanillaService
             ->map(function (VinculoFamiliar $vinculo) use ($nino): ?array {
                 $persona = $vinculo->persona_id === $nino->id ? $vinculo->personaRelacionada : $vinculo->persona;
 
-                return $persona ? $this->datosPersona($persona) + ['vinculo' => (string) $vinculo->tipo_vinculo] : null;
+                return $persona ? $this->datosPersona($persona) + ['vinculo' => $vinculo->tipoDesde($nino->id)] : null;
             })
             ->filter()
             ->unique('id')

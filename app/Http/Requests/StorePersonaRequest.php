@@ -9,8 +9,10 @@ use App\Models\Provincia;
 use App\Models\Rol;
 use App\Models\User;
 use App\Support\ValidacionProblematica;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StorePersonaRequest extends FormRequest
 {
@@ -31,14 +33,26 @@ class StorePersonaRequest extends FormRequest
     {
         $conLegajo = $this->boolean('abrir_legajo');
         $sinDni = $this->boolean('sin_dni');
+        $personaExistenteId = $this->filled('persona_id') ? $this->integer('persona_id') : null;
 
         return [
             'nombre' => ['required', 'string', 'max:100'],
             'apellido' => ['required', 'string', 'max:100'],
+            // Persona ya registrada sin legajo (por ejemplo, un familiar de otra red) sobre la que se abre el legajo.
+            'persona_id' => [
+                'nullable',
+                'integer',
+                Rule::exists(Persona::class, 'id')->where('activo', true),
+                function (string $atributo, mixed $valor, Closure $fallar): void {
+                    if (Persona::query()->whereKey($valor)->whereHas('legajos')->exists()) {
+                        $fallar('Esta persona ya tiene un legajo.');
+                    }
+                },
+            ],
             'sin_dni' => ['nullable', 'boolean'],
             'dni' => $sinDni
                 ? ['prohibited']
-                : ['required', 'regex:/^\d{7,8}$/', Rule::unique(Persona::class, 'dni')],
+                : ['required', 'regex:/^\d{7,8}$/', Rule::unique(Persona::class, 'dni')->ignore($personaExistenteId)],
             'motivo_sin_dni' => $sinDni
                 ? ['required', Rule::in(array_keys(Persona::MOTIVOS_SIN_DNI))]
                 : ['prohibited'],
@@ -92,6 +106,35 @@ class StorePersonaRequest extends FormRequest
         ];
     }
 
+    /**
+     * Al abrir el legajo sobre una persona ya registrada no se puede cambiar su documento:
+     * si ya tenía DNI, tiene que ser el mismo y no se puede marcar «sin DNI».
+     *
+     * @return array<int, callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if (! $this->filled('persona_id') || $validator->errors()->has('persona_id')) {
+                    return;
+                }
+
+                $dniRegistrado = Persona::query()->whereKey($this->integer('persona_id'))->value('dni');
+
+                if (blank($dniRegistrado)) {
+                    return;
+                }
+
+                if ($this->boolean('sin_dni')) {
+                    $validator->errors()->add('sin_dni', 'Esta persona ya tiene DNI cargado: no se puede marcar «sin DNI».');
+                } elseif ($this->input('dni') !== $dniRegistrado) {
+                    $validator->errors()->add('dni', 'El DNI no coincide con el de la persona registrada.');
+                }
+            },
+        ];
+    }
+
     public function messages(): array
     {
         return ValidacionProblematica::mensajes('legajo_problematica_id', 'legajo_sub_problematica_id', 'legajo_problematica_otros') + [
@@ -103,6 +146,7 @@ class StorePersonaRequest extends FormRequest
             'dni.required' => 'Ingresá el DNI.',
             'dni.regex' => 'El DNI debe tener 7 u 8 dígitos, solo números (sin puntos ni espacios).',
             'dni.unique' => 'Ya existe una persona registrada con ese DNI.',
+            'persona_id.exists' => 'La persona elegida ya no está disponible.',
             'dni.prohibited' => 'Quitá el DNI o desmarcá «No tiene DNI o está en trámite».',
             'motivo_sin_dni.required' => 'Indicá por qué la persona no tiene DNI.',
             'motivo_sin_dni.in' => 'Elegí uno de los motivos disponibles.',

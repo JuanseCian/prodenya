@@ -11,6 +11,13 @@ import {
 import { useEffect, useState } from 'react';
 import type { FormEventHandler, ReactNode } from 'react';
 
+import {
+    AvisoPersonaExistente,
+    SugerenciaPersonaExistente,
+    datosDesdePersona,
+    useCoincidenciasAlta,
+} from '@/components/persona-existente-alta';
+import type { PersonaExistente } from '@/components/persona-existente-alta';
 import ResumenErrores from '@/components/resumen-errores';
 import SelectorProblematicas from '@/components/selector-problematicas';
 import type { ProblematicaOpcion } from '@/components/selector-problematicas';
@@ -55,13 +62,17 @@ interface CreatePersonaProps {
     responsables?: Responsable[];
     dniInicial?: string;
     motivosSinDni?: Record<string, string>;
+    /** Persona ya registrada sin legajo (por ejemplo, desde «Abrir legajo» en una red familiar). */
+    personaExistente?: PersonaExistente | null;
+    /** Se pidió abrir el legajo de una persona que ya no está disponible. */
+    avisoPersona?: string | null;
 }
 
 const FONT_HEADING = "'Lora', serif";
 const FONT_BODY = "'Public Sans', sans-serif";
 
 const inputClass =
-    'mt-2 h-11 border-input bg-background text-foreground shadow-none placeholder:text-foreground/35 focus-visible:border-primary focus-visible:ring-primary/20';
+    'mt-2 h-11 border-input bg-background text-foreground shadow-none placeholder:text-foreground/35 focus-visible:border-primary focus-visible:ring-primary/20 read-only:cursor-default read-only:bg-muted read-only:text-foreground/75';
 const labelClass = 'text-sm font-semibold text-foreground';
 const errorClass = 'mt-1.5 text-xs font-medium text-destructive';
 
@@ -87,6 +98,7 @@ const FIELD_LABELS: Record<string, string> = {
     barrio_id: 'Barrio',
     observaciones: 'Observaciones',
     abrir_legajo: 'Abrir legajo',
+    persona_id: 'Persona registrada',
     legajo_problematica_id: 'Problemática',
     legajo_sub_problematica_id: 'Subproblemática',
     legajo_problematica_otros: 'Especificación de «Otros»',
@@ -141,8 +153,10 @@ export default function CreatePersona({
     responsables = [],
     dniInicial = '',
     motivosSinDni = {},
+    personaExistente = null,
+    avisoPersona = null,
 }: CreatePersonaProps) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, transform } = useForm({
         nombre: '',
         apellido: '',
         dni: dniInicial,
@@ -167,7 +181,20 @@ export default function CreatePersona({
         legajo_problematica_otros: '',
         legajo_observaciones: '',
         legajo_profesional_id: '',
+        persona_id: '',
+        ...(personaExistente ? datosDesdePersona(personaExistente) : {}),
     });
+
+    /** Persona ya registrada sobre la que se abre el legajo (conserva su red familiar). */
+    const personaElegida = personaExistente;
+    const [descartadas, setDescartadas] = useState<number[]>([]);
+    const sugerencia = useCoincidenciasAlta(data, !personaElegida).find(
+        (persona) => !descartadas.includes(persona.id),
+    );
+    /** Con una persona ya registrada, su identidad no se edita desde el alta. */
+    const nombreBloqueado = personaElegida !== null;
+    const dniBloqueado = Boolean(personaElegida?.dni);
+    const fechaBloqueada = Boolean(personaElegida?.fecha_nacimiento);
 
     const [localidades, setLocalidades] = useState<Opcion[]>([]);
     const [barrios, setBarrios] = useState<Opcion[]>([]);
@@ -262,6 +289,11 @@ export default function CreatePersona({
     };
 
     const guardar = () => {
+        // Sin persona registrada en pantalla (por ejemplo, tras un rechazo) nunca se envía una oculta.
+        transform((datos) => ({
+            ...datos,
+            persona_id: personaExistente ? datos.persona_id : '',
+        }));
         post(modoLegajo ? '/legajos' : '/personas', {
             preserveScroll: true,
             onError: (errores) => {
@@ -394,6 +426,35 @@ export default function CreatePersona({
                                     description="Identificación y medios de contacto de la persona."
                                 />
                                 <CardContent className="grid gap-5 px-5 py-6 sm:grid-cols-2 sm:px-6">
+                                    {avisoPersona && !personaElegida && (
+                                        <p
+                                            role="status"
+                                            className="rounded-xl border border-[#E7D3A6] bg-[#FFF8E6] px-4 py-3 text-sm text-[#5F4310] sm:col-span-2"
+                                        >
+                                            {avisoPersona}
+                                        </p>
+                                    )}
+                                    {personaElegida ? (
+                                        <div className="sm:col-span-2">
+                                            <AvisoPersonaExistente
+                                                persona={personaElegida}
+                                            />
+                                        </div>
+                                    ) : (
+                                        sugerencia && (
+                                            <SugerenciaPersonaExistente
+                                                persona={sugerencia}
+                                                onDescartar={() =>
+                                                    setDescartadas(
+                                                        (previas) => [
+                                                            ...previas,
+                                                            sugerencia.id,
+                                                        ],
+                                                    )
+                                                }
+                                            />
+                                        )
+                                    )}
                                     <div>
                                         <Label
                                             htmlFor="nombre"
@@ -406,6 +467,7 @@ export default function CreatePersona({
                                         </Label>
                                         <Input
                                             id="nombre"
+                                            readOnly={nombreBloqueado}
                                             value={data.nombre}
                                             onChange={(event) =>
                                                 setData(
@@ -431,6 +493,7 @@ export default function CreatePersona({
                                         </Label>
                                         <Input
                                             id="apellido"
+                                            readOnly={nombreBloqueado}
                                             value={data.apellido}
                                             onChange={(event) =>
                                                 setData(
@@ -456,6 +519,7 @@ export default function CreatePersona({
                                         </Label>
                                         <Input
                                             id="dni"
+                                            readOnly={dniBloqueado}
                                             value={data.dni}
                                             onChange={(event) =>
                                                 setData(
@@ -479,6 +543,7 @@ export default function CreatePersona({
                                             <input
                                                 type="checkbox"
                                                 checked={data.sin_dni}
+                                                disabled={dniBloqueado}
                                                 onChange={(event) => {
                                                     const sinDni =
                                                         event.target.checked;
@@ -563,6 +628,7 @@ export default function CreatePersona({
                                         </Label>
                                         <Input
                                             id="fecha_nacimiento"
+                                            readOnly={fechaBloqueada}
                                             type="date"
                                             max={hoy}
                                             value={data.fecha_nacimiento}

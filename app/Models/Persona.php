@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\RegistraAutor;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -99,6 +100,16 @@ class Persona extends Model
     public function legajos(): HasMany
     {
         return $this->hasMany(Legajo::class, 'persona_id');
+    }
+
+    /**
+     * Personas registradas sin legajo propio, como los familiares cargados en la red de otro legajo.
+     *
+     * @param  Builder<Persona>  $query
+     */
+    public function scopeSinLegajo(Builder $query): void
+    {
+        $query->whereDoesntHave('legajos');
     }
 
     public function documentos(): HasMany

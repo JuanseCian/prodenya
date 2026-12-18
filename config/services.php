@@ -35,6 +35,16 @@ return [
         ],
     ],
 
+    /*
+     * API de Entramados (responsabilidad penal juvenil): solo lectura, con la clave en el
+     * encabezado API-KEY. Se consulta únicamente en legajos con esa problemática.
+     */
+    'entramados' => [
+        'url' => env('ENTRAMADOS_API_URL'),
+        'key' => env('ENTRAMADOS_API_KEY'),
+        'timeout' => (int) env('ENTRAMADOS_API_TIMEOUT', 3),
+    ],
+
     'mapbox' => [
         'token' => env('MAPBOX_ACCESS_TOKEN'),
     ],
