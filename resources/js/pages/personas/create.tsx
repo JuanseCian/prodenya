@@ -194,6 +194,24 @@ export default function CreatePersona({
     type DatosAlta = typeof data;
     type CampoAlta = keyof DatosAlta;
 
+    /** Valor de un campo antes de cualquier precarga. */
+    const valorInicial = (campo: CampoAlta): unknown => {
+        if (
+            campo === 'legajo_problematica_id' ||
+            campo === 'legajo_sub_problematica_id'
+        ) {
+            return null;
+        }
+
+        return campo === 'genero' ? 'NO_ESPECIFICA' : '';
+    };
+
+    /** Campos que la precarga reemplaza aunque ya tengan valor (vienen de Entramados). */
+    const reemplaza = (campo: CampoAlta): boolean =>
+        campo === 'entramados_legajo_id' ||
+        campo === 'legajo_problematica_id' ||
+        campo === 'legajo_sub_problematica_id';
+
     /**
      * Precargas hechas desde Entramados o Género, con el DNI que las originó. Si después el
      * DNI cambia (por ejemplo, se precargó con 7 dígitos y faltaba uno), se deshacen los
@@ -203,16 +221,14 @@ export default function CreatePersona({
         {
             origen: 'entramados' | 'genero';
             dni: string;
-            campos: Partial<
-                Record<CampoAlta, { antes: unknown; despues: unknown }>
-            >;
+            valores: Partial<Record<CampoAlta, unknown>>;
         }[]
     >([]);
 
     const precargar = (
         origen: 'entramados' | 'genero',
         dni: string,
-        cambios: Partial<DatosAlta>,
+        valores: Partial<Record<CampoAlta, unknown>>,
     ) => {
         if (
             precargas.current.some(
@@ -223,71 +239,106 @@ export default function CreatePersona({
             return;
         }
 
-        const campos: Partial<
-            Record<CampoAlta, { antes: unknown; despues: unknown }>
-        > = {};
+        precargas.current.push({ origen, dni, valores });
 
-        (Object.keys(cambios) as CampoAlta[]).forEach((campo) => {
-            if (data[campo] !== cambios[campo]) {
-                campos[campo] = { antes: data[campo], despues: cambios[campo] };
+        // Se parte del estado más reciente: Entramados y Género pueden responder a la vez.
+        // Los datos personales solo se completan si están vacíos.
+        setData((previo) => {
+            const siguiente = { ...previo } as Record<CampoAlta, unknown>;
+
+            (Object.keys(valores) as CampoAlta[]).forEach((campo) => {
+                const valor = valores[campo];
+                const vacio =
+                    previo[campo] === '' ||
+                    previo[campo] === null ||
+                    previo[campo] === valorInicial(campo);
+
+                if (
+                    valor !== null &&
+                    valor !== undefined &&
+                    valor !== '' &&
+                    (reemplaza(campo) || vacio)
+                ) {
+                    siguiente[campo] = valor;
+                }
+            });
+
+            // La sub-problemática acompaña a la problemática de Entramados, aunque venga vacía.
+            if (valores.legajo_problematica_id) {
+                siguiente.legajo_sub_problematica_id =
+                    valores.legajo_sub_problematica_id ?? null;
             }
-        });
 
-        precargas.current.push({ origen, dni, campos });
-        setData({ ...data, ...cambios });
+            return siguiente as DatosAlta;
+        });
     };
 
     /** Cambia el DNI y deshace lo precargado con otro DNI que nadie tocó después. */
     const cambiarDni = (valor: string, extra: Partial<DatosAlta> = {}) => {
         const dni = valor.replace(/\D/g, '');
-        const deshacer: Partial<Record<CampoAlta, unknown>> = {};
+        const vencidas = precargas.current.filter(
+            (precarga) => precarga.dni !== dni,
+        );
 
-        precargas.current
-            .filter((precarga) => precarga.dni !== dni)
-            .reverse()
-            .forEach((precarga) => {
-                (Object.keys(precarga.campos) as CampoAlta[]).forEach(
+        precargas.current = precargas.current.filter(
+            (precarga) => precarga.dni === dni,
+        );
+
+        setData((previo) => {
+            const siguiente = { ...previo } as Record<CampoAlta, unknown>;
+
+            vencidas.forEach((precarga) => {
+                (Object.keys(precarga.valores) as CampoAlta[]).forEach(
                     (campo) => {
-                        const { antes, despues } = precarga.campos[campo]!;
-
-                        if (data[campo] === despues) {
-                            deshacer[campo] = antes;
+                        if (siguiente[campo] === precarga.valores[campo]) {
+                            siguiente[campo] = valorInicial(campo);
                         }
                     },
                 );
             });
 
-        precargas.current = precargas.current.filter(
-            (precarga) => precarga.dni === dni,
-        );
-        setData({ ...data, ...deshacer, ...extra, dni: valor } as DatosAlta);
+            return { ...siguiente, ...extra, dni: valor } as DatosAlta;
+        });
     };
+
+    /** Problemática de Prodenya equivalente: por id y, si no coincide, por nombre. */
+    const normalizar = (texto: string | undefined) =>
+        (texto ?? '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase();
 
     const legajoEntramados = useLegajoEntramados(
         data.sin_dni ? '' : data.dni,
         (legajo) => {
-            const problematica = problematicas.find(
-                (opcion) => opcion.id === legajo.problematica?.id,
-            );
+            const problematica =
+                problematicas.find(
+                    (opcion) => opcion.id === legajo.problematica?.id,
+                ) ??
+                problematicas.find(
+                    (opcion) =>
+                        normalizar(opcion.nombre) ===
+                        normalizar(legajo.problematica?.nombre),
+                );
             const sub = problematica?.sub_problematicas.find(
-                (opcion) => opcion.id === legajo.sub_problematica?.id,
+                (opcion) =>
+                    opcion.id === legajo.sub_problematica?.id ||
+                    normalizar(opcion.nombre) ===
+                        normalizar(legajo.sub_problematica?.nombre),
             );
 
-            // Solo se completan los datos vacíos; la problemática se toma de Entramados.
             precargar('entramados', data.dni.replace(/\D/g, ''), {
                 entramados_legajo_id: String(legajo.id),
-                nombre: data.nombre || legajo.nombre || '',
-                apellido: data.apellido || legajo.apellido || '',
-                fecha_nacimiento:
-                    data.fecha_nacimiento || legajo.fecha_nacimiento || '',
-                telefono: data.telefono || legajo.telefono || '',
-                direccion_calle: data.direccion_calle || legajo.direccion || '',
-                ...(problematica
-                    ? {
-                          legajo_problematica_id: problematica.id,
-                          legajo_sub_problematica_id: sub?.id ?? null,
-                      }
-                    : {}),
+                nombre: legajo.nombre,
+                apellido: legajo.apellido,
+                fecha_nacimiento: legajo.fecha_nacimiento,
+                telefono: legajo.telefono,
+                direccion_calle: legajo.direccion,
+                legajo_problematica_id: problematica?.id ?? null,
+                legajo_sub_problematica_id: problematica
+                    ? (sub?.id ?? null)
+                    : null,
             });
         },
     );
@@ -295,19 +346,13 @@ export default function CreatePersona({
     const personaGenero = usePersonaGenero(
         data.sin_dni || personaExistente ? '' : data.dni,
         (persona, dni) => {
-            // Solo se completan los datos vacíos, así no pisa lo de Entramados ni lo escrito.
             precargar('genero', dni, {
-                nombre: data.nombre || persona.nombre || '',
-                apellido: data.apellido || persona.apellido || '',
-                fecha_nacimiento:
-                    data.fecha_nacimiento || persona.fecha_nacimiento || '',
-                telefono: data.telefono || persona.telefono || '',
-                direccion_calle:
-                    data.direccion_calle || persona.direccion || '',
-                genero:
-                    data.genero === 'NO_ESPECIFICA' && persona.genero
-                        ? persona.genero
-                        : data.genero,
+                nombre: persona.nombre,
+                apellido: persona.apellido,
+                fecha_nacimiento: persona.fecha_nacimiento,
+                telefono: persona.telefono,
+                direccion_calle: persona.direccion,
+                genero: persona.genero,
             });
         },
     );

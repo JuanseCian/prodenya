@@ -40,7 +40,8 @@ class GeneroLookupService
     {
         $dni = preg_replace('/\D/', '', $dni);
 
-        if (! $this->configurado()) {
+        // El autocompletado de Género es abierto: alcanza con la URL (la clave se manda si está).
+        if (blank(config('services.genero.url'))) {
             return ['estado' => self::ESTADO_SIN_CONFIGURAR, 'persona' => null];
         }
 
@@ -163,7 +164,7 @@ class GeneroLookupService
     private function cliente(): PendingRequest
     {
         return Http::baseUrl(rtrim((string) config('services.genero.url'), '/'))
-            ->withHeaders(['API-KEY' => (string) config('services.genero.key')])
+            ->when(filled(config('services.genero.key')), fn (PendingRequest $cliente) => $cliente->withHeaders(['API-KEY' => (string) config('services.genero.key')]))
             ->acceptJson()
             ->timeout((int) config('services.genero.timeout', 3))
             ->connectTimeout(2);

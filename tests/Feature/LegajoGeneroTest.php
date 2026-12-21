@@ -240,3 +240,20 @@ test('without the personal data section the child is listed only by role, and fo
                 ->where('genero.personas.1.rol', 'Madre')
                 ->where('genero.personas.1.url', null)));
 });
+
+test('the Género autocomplete works with only the URL configured, and the marks still need the key', function () {
+    config(['services.genero.url' => 'https://genero.test/api', 'services.genero.key' => null]);
+    Http::fake(['genero.test/api/persona/30111222' => Http::response(['existe' => true, 'data' => ['nombre' => 'Ana', 'apellido' => 'Prueba']])]);
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)
+        ->getJson(route('legajos.genero.buscar', ['dni' => '30111222']))
+        ->assertJsonPath('estado', 'encontrado')
+        ->assertJsonPath('persona.nombre', 'Ana');
+
+    Http::assertSent(fn ($request) => ! $request->hasHeader('API-KEY'));
+
+    $this->actingAs($admin)
+        ->get(route('legajos.show', legajoConMadre($admin)))
+        ->assertInertia(fn (Assert $page) => $page->where('genero', null));
+});
