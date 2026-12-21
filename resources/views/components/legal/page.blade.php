@@ -191,10 +191,7 @@
             <h1>{{ $titulo }}</h1>
             <p>{{ $intro }}</p>
             <div class="meta">
-                <span>Última actualización: {{ $actualizado->translatedFormat('j \\d\\e F \\d\\e Y') }}</span>
-                @if ($lectura)
-                    <span>Lectura: {{ $lectura }}</span>
-                @endif
+                
             </div>
             <nav class="legal-nav" aria-label="Información institucional">
                 @foreach ($paginas as $ruta => $etiqueta)

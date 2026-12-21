@@ -5,7 +5,7 @@
 {{-- «actualizado»: fecha de la última modificación del texto; actualizala cada vez que cambie el contenido. --}}
 <x-legal.page
     titulo="Términos y condiciones de uso"
-    intro="Reglas para acceder y usar PRODENYA, el sistema con el que el Servicio Local acompaña la promoción y protección integral de los derechos de niñas, niños y adolescentes."
+    intro=""
     actualizado="2026-12-11"
     lectura="5 minutos"
     :secciones="[
