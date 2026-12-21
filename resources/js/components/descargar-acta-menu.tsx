@@ -120,7 +120,7 @@ export default function DescargarActaMenu({
                 </DropdownMenuContent>
             </DropdownMenu>
             {estado === 'error' && (
-                <p role="alert" className="max-w-xs text-xs text-[#9B5964]">
+                <p role="alert" className="max-w-xs text-xs text-[#A84635]">
                     {mensaje}
                 </p>
             )}

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, FileDown, Link2, Save, X } from 'lucide-react';
+import { ArrowLeft, FileDown, Save, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -70,7 +70,6 @@ const xsrfToken = (): string => {
 export default function ActaCreate({
     tipo,
     tipoLabel,
-    grupo,
     esAuh,
     tipoAuh,
     firmantes,
@@ -292,25 +291,18 @@ export default function ActaCreate({
                     onSubmit={guardar}
                     className="mx-auto max-w-5xl space-y-5"
                 >
-                    <div className="flex items-center justify-between gap-3">
-                        <Link
-                            href={actasRoutes.index.url()}
-                            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-                        >
-                            <ArrowLeft className="size-4" />
-                            Actas rápidas
-                        </Link>
-                    </div>
+                    <Link
+                        href={actasRoutes.index.url()}
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
+                    >
+                        <ArrowLeft className="size-4" />
+                        Actas rápidas
+                    </Link>
 
                     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-xs font-semibold tracking-[0.14em] text-primary uppercase">
-                                {grupo === 'AUH' ? 'Planilla de AUH' : grupo}
-                            </p>
-                            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                                {tipoLabel}
-                            </h1>
-                        </div>
+                        <h1 className="min-w-0 text-2xl font-semibold tracking-tight break-words text-foreground">
+                            {tipoLabel}
+                        </h1>
                         <div className="w-full sm:w-80">
                             <BuscadorPersonas
                                 onElegir={elegirPersona}
@@ -323,29 +315,25 @@ export default function ActaCreate({
                         aria-label="Legajos del acta"
                         className="space-y-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
                     >
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Link2 className="size-4 text-muted-foreground" />
-                            {legajosElegidos.length === 0 ? (
-                                <span className="text-muted-foreground">
-                                    Sin legajo: quedará en «Actas sin legajo»
-                                    para vincularla después. Si la persona ya
-                                    está en el sistema, buscala arriba.
-                                </span>
-                            ) : (
-                                <span className="text-foreground">
-                                    {legajosElegidos.length === 1
-                                        ? 'Se va a guardar en el legajo:'
-                                        : `Se va a guardar en ${legajosElegidos.length} legajos, cada uno con su copia:`}
-                                </span>
-                            )}
-                        </div>
+                        {legajosElegidos.length === 0 ? (
+                            <p className="text-muted-foreground">
+                                Sin legajo: queda pendiente para vincular. Si la
+                                persona ya está cargada, buscala arriba.
+                            </p>
+                        ) : (
+                            <p className="text-foreground">
+                                {legajosElegidos.length === 1
+                                    ? 'Se guarda en el legajo:'
+                                    : `Se guarda en ${legajosElegidos.length} legajos, cada uno con su copia:`}
+                            </p>
+                        )}
 
                         {legajosElegidos.length > 0 && (
                             <ul className="flex flex-wrap gap-2">
                                 {legajosElegidos.map((item, index) => (
                                     <li
                                         key={item.id}
-                                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background py-1 pr-1 pl-3"
+                                        className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-border bg-background py-0.5 pr-0.5 pl-3"
                                     >
                                         <Link
                                             href={item.url}
@@ -354,7 +342,7 @@ export default function ActaCreate({
                                             {item.numero_legajo}
                                         </Link>
                                         {item.nombre && (
-                                            <span className="text-xs text-muted-foreground">
+                                            <span className="min-w-0 truncate text-xs text-muted-foreground">
                                                 {item.nombre}
                                             </span>
                                         )}
@@ -371,7 +359,7 @@ export default function ActaCreate({
                                                           ),
                                                       )
                                             }
-                                            className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                                            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground sm:size-7"
                                             aria-label={`Quitar el legajo ${item.numero_legajo}`}
                                         >
                                             <X className="size-3" />
@@ -383,9 +371,8 @@ export default function ActaCreate({
 
                         {legajosElegidos.length > 0 && (
                             <p className="text-xs text-muted-foreground">
-                                Para guardarla también en otro legajo (por
-                                ejemplo, un hermano), buscá a esa persona
-                                arriba.
+                                Para sumar otro legajo (por ejemplo, un
+                                hermano), buscá a esa persona arriba.
                             </p>
                         )}
                     </section>
@@ -472,7 +459,7 @@ export default function ActaCreate({
                         )}
                     </div>
 
-                    <footer className="sticky bottom-0 -mx-4 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+                    <footer className="-mx-4 border-t border-border bg-background px-4 py-3 md:sticky md:bottom-0 md:mx-0 md:rounded-xl md:border">
                         {mensajesError.length > 0 && (
                             <ul className="mb-3 list-disc space-y-0.5 pl-5 text-sm text-destructive">
                                 {mensajesError.map((mensaje) => (
@@ -480,9 +467,9 @@ export default function ActaCreate({
                                 ))}
                             </ul>
                         )}
-                        <div className="flex flex-wrap items-center justify-end gap-2">
+                        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                             {Object.keys(firmantes).length > 0 && (
-                                <p className="mr-auto text-xs text-muted-foreground">
+                                <p className="pt-1 text-xs text-muted-foreground sm:mr-auto sm:pt-0">
                                     Las firmas son opcionales: si se firma en
                                     papel, descargá el borrador.
                                 </p>

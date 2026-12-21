@@ -47,9 +47,7 @@ export default function DeleteTeamModal({ team, open, onOpenChange }: Props) {
                     {({ errors, processing }) => (
                         <>
                             <DialogHeader>
-                                <DialogTitle>
-                                    ¿Confirmás esta acción?
-                                </DialogTitle>
+                                <DialogTitle>Eliminar equipo</DialogTitle>
                                 <DialogDescription>
                                     Esta acción no se puede deshacer. Se
                                     eliminará permanentemente el equipo{' '}

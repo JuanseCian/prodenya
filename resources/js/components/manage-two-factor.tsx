@@ -44,35 +44,25 @@ export default function ManageTwoFactor(props: Props) {
     }
 
     return (
-        <div className="space-y-6 rounded-2xl border border-border bg-surface-soft p-5 sm:p-6">
-            <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <ShieldCheck className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                    <h3 className="font-semibold text-foreground">
-                        Autenticación en dos pasos
-                    </h3>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                        Administrá la protección adicional de tu cuenta.
-                    </p>
-                </div>
-            </div>
+        <div className="space-y-4 rounded-xl border border-border bg-surface-soft p-4 sm:p-5">
+            <h3 className="font-semibold text-foreground">
+                Autenticación en dos pasos
+            </h3>
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        Se te solicitará un código seguro al iniciar sesión.
-                        Podés obtenerlo desde una aplicación autenticadora en tu
-                        teléfono.
+                        Activada. Al iniciar sesión se pide un código de la
+                        aplicación autenticadora.
                     </p>
 
-                    <div className="relative inline">
+                    <div className="w-full sm:w-auto">
                         <Form {...disable.form()}>
                             {({ processing }) => (
                                 <Button
                                     variant="destructive"
                                     type="submit"
                                     disabled={processing}
+                                    className="min-h-11 w-full whitespace-normal sm:w-auto"
                                 >
                                     Desactivar autenticación en dos pasos
                                 </Button>
@@ -89,15 +79,16 @@ export default function ManageTwoFactor(props: Props) {
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        Al activar la autenticación en dos pasos, se te
-                        solicitará un código adicional al iniciar sesión. Podés
-                        obtenerlo desde una aplicación autenticadora en tu
-                        teléfono.
+                        Pide un código de una aplicación autenticadora al
+                        iniciar sesión.
                     </p>
 
-                    <div>
+                    <div className="w-full sm:w-auto">
                         {hasSetupData ? (
-                            <Button onClick={() => setShowSetupModal(true)}>
+                            <Button
+                                onClick={() => setShowSetupModal(true)}
+                                className="min-h-11 w-full sm:w-auto"
+                            >
                                 <ShieldCheck />
                                 Continuar configuración
                             </Button>
@@ -107,7 +98,11 @@ export default function ManageTwoFactor(props: Props) {
                                 onSuccess={() => setShowSetupModal(true)}
                             >
                                 {({ processing }) => (
-                                    <Button type="submit" disabled={processing}>
+                                    <Button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="min-h-11 w-full whitespace-normal sm:w-auto"
+                                    >
                                         Activar autenticación en dos pasos
                                     </Button>
                                 )}

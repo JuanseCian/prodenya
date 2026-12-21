@@ -164,7 +164,7 @@ const ETIQUETAS: Record<string, string> = {
 };
 
 const inputClass =
-    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
 export default function IntervencionForm({
     legajo,
@@ -376,7 +376,7 @@ export default function IntervencionForm({
                                 <span className="rounded-full bg-[#DDEBE1] px-2.5 py-1 text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#41634A] uppercase">
                                     Registro del legajo
                                 </span>
-                                <span className="font-mono text-xs font-semibold text-[#697586]">
+                                <span className="font-mono text-xs font-semibold text-[#616c7c]">
                                     {legajo.numero_legajo}
                                 </span>
                             </div>
@@ -385,13 +385,13 @@ export default function IntervencionForm({
                                     ? 'Editar intervención'
                                     : 'Nueva intervención'}
                             </h1>
-                            <p className="mt-2 flex items-center gap-1.5 text-sm text-[#2B2F36]/65">
+                            <p className="mt-2 flex items-center gap-1.5 text-sm text-[#2B2F36]/70">
                                 <UserRound size={15} />
                                 {legajo.persona ?? 'Persona sin asociar'}
                             </p>
                         </div>
                         <div className="hidden rounded-xl border border-[#DCE3DF] bg-white px-4 py-3 text-right shadow-sm sm:block">
-                            <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.12em] text-[#6B8F71] uppercase">
+                            <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.12em] text-[#56735b] uppercase">
                                 Estado del registro
                             </p>
                             <p className="mt-1 text-sm font-semibold text-[#2C4A5E]">
@@ -416,7 +416,7 @@ export default function IntervencionForm({
                                                 <CardTitle className="text-base text-[#2C4A5E]">
                                                     Datos de la intervención
                                                 </CardTitle>
-                                                <p className="mt-1 text-xs text-[#697586]">
+                                                <p className="mt-1 text-xs text-[#616c7c]">
                                                     Ubicá la actuación en el
                                                     historial del legajo.
                                                 </p>
@@ -435,7 +435,7 @@ export default function IntervencionForm({
                                                 <div className="relative">
                                                     <CalendarDays
                                                         size={15}
-                                                        className="pointer-events-none absolute top-3 left-3 text-[#697586]"
+                                                        className="pointer-events-none absolute top-3 left-3 text-[#616c7c]"
                                                     />
                                                     <input
                                                         id="fecha_intervencion"
@@ -475,7 +475,7 @@ export default function IntervencionForm({
                                                 <div className="relative">
                                                     <Clock3
                                                         size={15}
-                                                        className="pointer-events-none absolute top-3 left-3 text-[#697586]"
+                                                        className="pointer-events-none absolute top-3 left-3 text-[#616c7c]"
                                                     />
                                                     <input
                                                         id="hora_intervencion"
@@ -591,7 +591,7 @@ export default function IntervencionForm({
                                         </div>
 
                                         {tipoActa || actaHoja ? (
-                                            <p className="mt-5 border-t border-[#E4E8E5] pt-5 text-sm text-[#697586]">
+                                            <p className="mt-5 border-t border-[#E4E8E5] pt-5 text-sm text-[#616c7c]">
                                                 {tipoActa
                                                     ? 'Esta intervención se registra con su acta: completala abajo. El detalle se arma con el relato del acta.'
                                                     : 'El detalle de esta intervención es el del acta, que se muestra abajo.'}
@@ -602,7 +602,7 @@ export default function IntervencionForm({
                                                     <Label htmlFor="detalle">
                                                         Detalle / evolución
                                                     </Label>
-                                                    <span className="text-xs text-[#697586]">
+                                                    <span className="text-xs text-[#616c7c]">
                                                         Campo obligatorio
                                                     </span>
                                                 </div>
@@ -616,7 +616,7 @@ export default function IntervencionForm({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="block min-h-44 w-full resize-y rounded-lg border border-[#D5D1C6] bg-white px-3.5 py-3 text-sm leading-6 text-[#2B2F36] transition outline-none placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
+                                                    className="block min-h-44 w-full resize-y rounded-lg border border-[#D5D1C6] bg-white px-3.5 py-3 text-sm leading-6 text-[#2B2F36] transition outline-none placeholder:text-[#616c7c]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
                                                     placeholder="Describí la actuación, comunicación, acuerdo o situación registrada."
                                                 />
                                             </div>
@@ -632,7 +632,7 @@ export default function IntervencionForm({
                                                     ? `Planilla de AUH: ${configActa.label}`
                                                     : configActa.label}
                                             </CardTitle>
-                                            <p className="mt-1 text-xs text-[#697586]">
+                                            <p className="mt-1 text-xs text-[#616c7c]">
                                                 {editando
                                                     ? 'Corregí los espacios resaltados y, si corresponde, firmá sobre cada línea. Al guardar se actualiza el Word del acta.'
                                                     : 'Completá los espacios resaltados y firmá sobre cada línea. Se guarda en Word junto con la intervención.'}
@@ -751,7 +751,7 @@ export default function IntervencionForm({
                                             <CardTitle className="text-base text-[#2C4A5E]">
                                                 {actaHoja.etiqueta}
                                             </CardTitle>
-                                            <p className="mt-1 text-xs text-[#697586]">
+                                            <p className="mt-1 text-xs text-[#616c7c]">
                                                 El acta ya tiene firmas: se
                                                 muestra tal como quedó y no se
                                                 puede modificar. Para un acta
@@ -772,14 +772,14 @@ export default function IntervencionForm({
                                                 <div className="flex items-start gap-3">
                                                     <UsersRound
                                                         size={19}
-                                                        className="mt-0.5 text-[#6B8F71]"
+                                                        className="mt-0.5 text-[#56735b]"
                                                     />
                                                     <div>
                                                         <CardTitle className="text-base text-[#2C4A5E]">
                                                             Copiar en otros
                                                             legajos
                                                         </CardTitle>
-                                                        <p className="mt-1 text-xs leading-5 text-[#697586]">
+                                                        <p className="mt-1 text-xs leading-5 text-[#616c7c]">
                                                             {tipoActa
                                                                 ? 'Se registrará también en cada legajo elegido, con su propia copia del acta firmada.'
                                                                 : 'Se creará una copia independiente, sin sus firmas.'}
@@ -836,7 +836,7 @@ export default function IntervencionForm({
                                                                             {relacionado.persona ??
                                                                                 'Persona sin nombre'}
                                                                         </span>
-                                                                        <span className="mt-0.5 block font-mono text-xs text-[#697586]">
+                                                                        <span className="mt-0.5 block font-mono text-xs text-[#616c7c]">
                                                                             {
                                                                                 relacionado.numero_legajo
                                                                             }
@@ -862,7 +862,7 @@ export default function IntervencionForm({
                                                         <CardTitle className="text-base text-[#2C4A5E]">
                                                             Firmas
                                                         </CardTitle>
-                                                        <p className="mt-1 text-xs text-[#697586]">
+                                                        <p className="mt-1 text-xs text-[#616c7c]">
                                                             Firmas registradas
                                                             en la intervención.
                                                             No se modifican al
@@ -871,7 +871,7 @@ export default function IntervencionForm({
                                                     </div>
                                                     <ShieldCheck
                                                         size={20}
-                                                        className="text-[#6B8F71]"
+                                                        className="text-[#56735b]"
                                                     />
                                                 </div>
                                             </CardHeader>
@@ -919,7 +919,7 @@ export default function IntervencionForm({
                                                     <CardTitle className="text-base text-[#2C4A5E]">
                                                         Firmas digitales
                                                     </CardTitle>
-                                                    <p className="mt-1 text-xs text-[#697586]">
+                                                    <p className="mt-1 text-xs text-[#616c7c]">
                                                         Dibujá con el dedo o
                                                         cargá un archivo de
                                                         firma.
@@ -927,7 +927,7 @@ export default function IntervencionForm({
                                                 </div>
                                                 <ShieldCheck
                                                     size={20}
-                                                    className="text-[#6B8F71]"
+                                                    className="text-[#56735b]"
                                                 />
                                             </div>
                                         </CardHeader>
@@ -938,7 +938,7 @@ export default function IntervencionForm({
                                                         <h3 className="text-sm font-semibold text-[#2C4A5E]">
                                                             Responsable
                                                         </h3>
-                                                        <p className="mt-1 text-xs leading-5 text-[#697586]">
+                                                        <p className="mt-1 text-xs leading-5 text-[#616c7c]">
                                                             Obligatoria para
                                                             registrar la
                                                             intervención.
@@ -1039,13 +1039,13 @@ export default function IntervencionForm({
                                                         <h3 className="text-sm font-semibold text-[#2C4A5E]">
                                                             Entrevistado
                                                         </h3>
-                                                        <p className="mt-1 text-xs leading-5 text-[#697586]">
+                                                        <p className="mt-1 text-xs leading-5 text-[#616c7c]">
                                                             Se completa cuando
                                                             la persona puede
                                                             firmar.
                                                         </p>
                                                     </div>
-                                                    <span className="rounded-full bg-[#EEF0ED] px-2 py-1 text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.08em] text-[#697586] uppercase">
+                                                    <span className="rounded-full bg-[#EEF0ED] px-2 py-1 text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.08em] text-[#616c7c] uppercase">
                                                         Opcional
                                                     </span>
                                                 </div>
@@ -1144,13 +1144,13 @@ export default function IntervencionForm({
                                         <div className="flex items-center gap-2">
                                             <Paperclip
                                                 size={17}
-                                                className="text-[#6B8F71]"
+                                                className="text-[#56735b]"
                                             />
                                             <CardTitle className="text-base text-[#2C4A5E]">
                                                 Documentación
                                             </CardTitle>
                                         </div>
-                                        <p className="mt-1 text-xs text-[#697586]">
+                                        <p className="mt-1 text-xs text-[#616c7c]">
                                             Actas, oficios, mails u otro
                                             respaldo.
                                         </p>
@@ -1165,7 +1165,7 @@ export default function IntervencionForm({
                                                     ? `${data.archivos.length} archivo(s) seleccionado(s)`
                                                     : 'Agregar archivos'}
                                             </span>
-                                            <span className="mt-1 text-xs leading-5 text-[#697586]">
+                                            <span className="mt-1 text-xs leading-5 text-[#616c7c]">
                                                 PDF, JPG o PNG
                                                 <br />
                                                 Hasta 10 MB por archivo
@@ -1189,7 +1189,7 @@ export default function IntervencionForm({
                                         </label>
                                         {adjuntos.length > 0 && (
                                             <div className="mt-5 border-t border-[#E4E8E5] pt-4">
-                                                <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#6B8F71] uppercase">
+                                                <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#56735b] uppercase">
                                                     Ya asociados
                                                 </p>
                                                 <div className="space-y-2">
@@ -1201,7 +1201,7 @@ export default function IntervencionForm({
                                                         >
                                                             <Paperclip
                                                                 size={13}
-                                                                className="shrink-0 text-[#6B8F71]"
+                                                                className="shrink-0 text-[#56735b]"
                                                             />
                                                             <span className="truncate">
                                                                 {adjunto.nombre}
@@ -1235,8 +1235,8 @@ export default function IntervencionForm({
                             </aside>
                         </div>
 
-                        <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-3 rounded-xl border border-[#DCE3DF] bg-white/95 p-3 shadow-[0_15px_40px_rgba(23,50,71,0.14)] backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-4">
-                            <p className="hidden text-xs text-[#697586] sm:block">
+                        <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-3 rounded-xl border border-[#DCE3DF] bg-white p-3 shadow-[0_15px_40px_rgba(23,50,71,0.14)] sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                            <p className="hidden text-xs text-[#616c7c] sm:block">
                                 Revisá los datos antes de confirmar el registro.
                             </p>
                             <div className="flex flex-col-reverse gap-2 sm:flex-row">

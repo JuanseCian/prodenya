@@ -59,9 +59,8 @@ export default function InviteMemberModal({
                         <>
                             <DialogHeader>
                                 <DialogTitle>Invitar integrante</DialogTitle>
-                                <DialogDescription>
-                                    Enviá una invitación para sumarse a este
-                                    equipo.
+                                <DialogDescription className="sr-only">
+                                    Ingresá el correo y el rol.
                                 </DialogDescription>
                             </DialogHeader>
 
@@ -75,7 +74,7 @@ export default function InviteMemberModal({
                                         name="email"
                                         type="email"
                                         data-test="invite-email"
-                                        placeholder="colleague@example.com"
+                                        placeholder="nombre@ejemplo.com"
                                         required
                                     />
                                     <InputError message={errors.email} />

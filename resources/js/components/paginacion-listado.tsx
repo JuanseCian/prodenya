@@ -33,19 +33,22 @@ export default function Paginacion<T>({
     const { links, from, to, total } = paginador;
 
     return (
-        <div className="flex flex-col gap-3 border-t border-[#E4E8E5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <p className="text-xs text-[#2B2F36]/60">
+        <div className="flex flex-col gap-3 border-t border-[#E4E8E5] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p className="text-xs text-[#2B2F36]/70">
                 {total === 0
                     ? `Sin ${unidad}`
                     : `Mostrando ${from}–${to} de ${total} ${unidad}`}
             </p>
 
             {links.length > 3 && (
-                <nav className="flex flex-wrap gap-1" aria-label="Paginación">
+                <nav
+                    className="flex flex-wrap gap-1.5 sm:gap-1"
+                    aria-label="Paginación"
+                >
                     {links.map((link, index) => {
                         const etiqueta = limpiarEtiqueta(link.label);
                         const base =
-                            'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2.5 text-xs font-semibold transition';
+                            'inline-flex h-10 min-w-10 items-center justify-center rounded-md px-2.5 text-sm font-semibold transition sm:h-8 sm:min-w-8 sm:text-xs';
 
                         if (!link.url) {
                             return (

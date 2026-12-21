@@ -15,7 +15,7 @@ export default function ActaContenido({ acta }: { acta: ActaContenidoData }) {
         <div className="space-y-6 px-5 py-5 sm:px-6">
             {acta.requiere_firma && (
                 <section>
-                    <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <h3 className="text-sm font-semibold text-foreground">
                         Firmas
                     </h3>
                     <p className="mt-2 text-sm text-foreground">
@@ -39,7 +39,7 @@ export default function ActaContenido({ acta }: { acta: ActaContenidoData }) {
 
             {acta.secciones.map((seccion) => (
                 <section key={seccion.titulo}>
-                    <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                    <h3 className="text-sm font-semibold text-foreground">
                         {seccion.titulo}
                     </h3>
                     {seccion.texto ? (
@@ -51,12 +51,12 @@ export default function ActaContenido({ acta }: { acta: ActaContenidoData }) {
                             {seccion.campos.map((campo) => (
                                 <div
                                     key={campo.label}
-                                    className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-sm"
+                                    className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-border py-2 text-sm"
                                 >
                                     <dt className="text-muted-foreground">
                                         {campo.label}
                                     </dt>
-                                    <dd className="text-right font-medium break-words text-foreground">
+                                    <dd className="min-w-0 text-right font-medium break-words text-foreground">
                                         {campo.valor}
                                     </dd>
                                 </div>

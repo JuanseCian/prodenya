@@ -2,7 +2,6 @@ import { useForm } from '@inertiajs/react';
 import {
     ChevronDown,
     Download,
-    HeartHandshake,
     Plus,
     Upload,
     X,
@@ -72,7 +71,7 @@ const ubicacionLabels: Record<Ubicacion, string> = {
 };
 
 const inputClass =
-    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c] focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
 const formatDate = (value: string): string =>
     new Intl.DateTimeFormat('es-AR').format(new Date(`${value}T12:00:00`));
@@ -164,7 +163,7 @@ export default function MedidasAbrigoModule({
     };
 
     return (
-        <Card className="gap-0 overflow-hidden rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+        <Card className="gap-0 overflow-hidden rounded-2xl border-[#DCE3DF] !bg-white py-0">
             <CardHeader
                 className={`bg-[#F8FAF9] px-5 py-4 ${abierta ? 'border-b border-[#E4E8E5]' : ''}`}
             >
@@ -174,12 +173,11 @@ export default function MedidasAbrigoModule({
                         onClick={alternar}
                         aria-expanded={abierta}
                         aria-controls="seccion-medidas-abrigo"
-                        className="-m-1 flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left transition hover:bg-[#EEF3F0]"
+                        className="-m-1 flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-lg p-1 text-left transition hover:bg-[#EEF3F0] sm:min-h-0"
                     >
                         <ChevronDown
-                            className={`size-4 shrink-0 text-[#697586] transition-transform ${abierta ? '' : '-rotate-90'}`}
+                            className={`size-4 shrink-0 text-[#616c7c] transition-transform ${abierta ? '' : '-rotate-90'}`}
                         />
-                        <HeartHandshake size={18} className="text-[#6B8F71]" />
                         <CardTitle className="text-base font-semibold text-[#2C4A5E]">
                             Medidas de abrigo
                         </CardTitle>
@@ -193,19 +191,13 @@ export default function MedidasAbrigoModule({
                         <Button
                             type="button"
                             onClick={() => setOpen(true)}
-                            className="bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                            className="min-h-11 w-full bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0 sm:w-auto"
                         >
                             <Plus className="size-4" />
                             Registrar medida
                         </Button>
                     )}
                 </div>
-                {abierta && (
-                    <p className="mt-1 text-sm text-[#2B2F36]/60">
-                        Guardá la medida, su vigencia y las actas que la
-                        respaldan.
-                    </p>
-                )}
             </CardHeader>
 
             <CardContent
@@ -241,7 +233,7 @@ export default function MedidasAbrigoModule({
                                         {medida.duracion_dias} días
                                     </p>
                                     {medida.estado === 'Vigente' && (
-                                        <p className="mt-1 text-xs text-[#6B8F71]">
+                                        <p className="mt-1 text-xs text-[#56735b]">
                                             {medida.dias_restantes} días
                                             restantes
                                         </p>
@@ -263,11 +255,11 @@ export default function MedidasAbrigoModule({
                                     <a
                                         key={acta.id}
                                         href={acta.descarga_url}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5]"
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:min-h-0"
                                     >
                                         <Download className="size-3.5" />
                                         {acta.tipo_label}
-                                        <span className="font-normal text-[#697586]">
+                                        <span className="font-normal text-[#616c7c]">
                                             {formatSize(acta.tamanio)}
                                         </span>
                                     </a>
@@ -276,8 +268,8 @@ export default function MedidasAbrigoModule({
                         </article>
                     ))
                 ) : (
-                    <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-5 text-sm text-[#697586]">
-                        No hay medidas de abrigo cargadas en este legajo.
+                    <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-5 text-sm text-[#616c7c]">
+                        Sin medidas de abrigo.
                     </p>
                 )}
             </CardContent>
@@ -298,15 +290,14 @@ export default function MedidasAbrigoModule({
                                 >
                                     Registrar medida de abrigo
                                 </h2>
-                                <p className="mt-1 text-sm text-[#697586]">
-                                    La medida se registrará automáticamente como
-                                    intervención.
+                                <p className="mt-1 text-sm text-[#616c7c]">
+                                    También se registra como intervención.
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                className="rounded-lg p-2 text-[#697586] hover:bg-[#F1F5F3]"
+                                className="grid size-11 shrink-0 place-items-center rounded-lg text-[#616c7c] hover:bg-[#F1F5F3] sm:size-9"
                                 aria-label="Cerrar formulario"
                             >
                                 <X className="size-5" />
@@ -376,7 +367,7 @@ export default function MedidasAbrigoModule({
                                     />
                                 </label>
                                 <div className="rounded-lg border border-[#DCE3DF] bg-white px-3 py-2.5 text-sm text-[#2B2F36]">
-                                    <p className="text-xs font-semibold text-[#697586]">
+                                    <p className="text-xs font-semibold text-[#616c7c]">
                                         Fecha de finalización calculada
                                     </p>
                                     <p className="mt-1 font-semibold text-[#173247]">
@@ -389,14 +380,13 @@ export default function MedidasAbrigoModule({
                             </div>
 
                             <div>
-                                <div className="flex items-center justify-between gap-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
                                         <h3 className="text-sm font-semibold text-[#2C4A5E]">
                                             Actas
                                         </h3>
-                                        <p className="mt-1 text-xs text-[#697586]">
-                                            Adjuntá las actas disponibles. Podés
-                                            cargar hasta tres.
+                                        <p className="mt-1 text-xs text-[#616c7c]">
+                                            Hasta tres.
                                         </p>
                                     </div>
                                     {tiposDisponibles.length > 0 && (
@@ -486,7 +476,7 @@ export default function MedidasAbrigoModule({
                                                     onClick={() =>
                                                         removeActa(index)
                                                     }
-                                                    className="rounded-lg p-2 text-[#9B5964] hover:bg-[#FCF1F3]"
+                                                    className="grid size-11 place-items-center justify-self-end rounded-lg text-[#9B5964] hover:bg-[#FCF1F3] sm:size-9"
                                                     aria-label="Quitar acta"
                                                 >
                                                     <X className="size-4" />
@@ -532,18 +522,19 @@ export default function MedidasAbrigoModule({
                                     }
                                 </p>
                             )}
-                            <div className="flex justify-end gap-2 border-t border-[#E4E8E5] pt-4">
+                            <div className="flex flex-col-reverse gap-2 border-t border-[#E4E8E5] pt-4 sm:flex-row sm:justify-end">
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={() => setOpen(false)}
+                                    className="min-h-11 sm:min-h-0"
                                 >
                                     Cancelar
                                 </Button>
                                 <Button
                                     type="submit"
                                     disabled={form.processing}
-                                    className="bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                                    className="min-h-11 bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0"
                                 >
                                     <Upload className="size-4" />
                                     {form.processing

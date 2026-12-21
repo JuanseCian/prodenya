@@ -3,7 +3,6 @@ import {
     Download,
     ExternalLink,
     FileCheck2,
-    ShieldCheck,
     Upload,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -60,7 +59,7 @@ interface FormData {
 
 const estadoClass: Record<string, string> = {
     Vigente: 'bg-[#EAF6EE] text-[#397461]',
-    'Próximo a vencer': 'bg-[#FBF5EA] text-[#9A6C2D]',
+    'Próximo a vencer': 'bg-[#FBF5EA] text-[#8A5D10]',
     Vencido: 'bg-[#FCF1F3] text-[#9B5964]',
 };
 
@@ -120,19 +119,16 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
     };
 
     const inputClass =
-        'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+        'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c] focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
     return (
         <>
-            <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+            <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
                 <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                            <ShieldCheck size={17} className="text-[#6B8F71]" />
-                            <CardTitle className="text-base font-semibold text-[#2C4A5E]">
-                                Certificado Único de Discapacidad (CUD)
-                            </CardTitle>
-                        </div>
+                        <CardTitle className="min-w-0 text-base font-semibold text-[#2C4A5E]">
+                            Certificado Único de Discapacidad (CUD)
+                        </CardTitle>
                         {cud && (
                             <Badge
                                 className={`border-0 ${estadoClass[cud.estado] ?? 'bg-[#F1F5F3] text-[#60756B]'}`}
@@ -141,15 +137,12 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                             </Badge>
                         )}
                     </div>
-                    <p className="mt-1 text-sm text-[#2B2F36]/60">
-                        Documentación vigente asociada al legajo.
-                    </p>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
                     {cud ? (
                         <dl className="grid gap-3 sm:grid-cols-3">
                             <div>
-                                <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                     Número CUD
                                 </dt>
                                 <dd className="mt-1 font-mono text-sm font-semibold text-[#173247]">
@@ -157,7 +150,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                     Vencimiento
                                 </dt>
                                 <dd className="mt-1 text-sm text-[#2B2F36]">
@@ -165,7 +158,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                     Archivos
                                 </dt>
                                 <dd className="mt-1 text-sm text-[#2B2F36]">
@@ -174,14 +167,14 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                             </div>
                         </dl>
                     ) : (
-                        <p className="text-sm text-[#697586]">
-                            Todavía no hay un CUD vigente cargado.
+                        <p className="text-sm text-[#616c7c]">
+                            Sin CUD vigente cargado.
                         </p>
                     )}
                     <Button
                         type="button"
                         onClick={() => setOpen(true)}
-                        className="shrink-0 bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                        className="min-h-11 w-full shrink-0 bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0 sm:w-auto"
                     >
                         <FileCheck2 className="size-4" />
                         Ver documentación
@@ -192,15 +185,11 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto border-[#DCE3DF] bg-[#FBFCFB] sm:max-w-2xl">
                     <DialogHeader>
-                        <div className="flex items-center gap-2">
-                            <ShieldCheck size={18} className="text-[#6B8F71]" />
-                            <DialogTitle className="text-base font-semibold text-[#2C4A5E]">
-                                Documentación CUD
-                            </DialogTitle>
-                        </div>
-                        <DialogDescription className="text-sm text-[#2B2F36]/60">
-                            Consultá el certificado vigente y sus archivos
-                            asociados.
+                        <DialogTitle className="text-base font-semibold text-[#2C4A5E]">
+                            Documentación CUD
+                        </DialogTitle>
+                        <DialogDescription className="sr-only">
+                            Certificado vigente y archivos asociados.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -208,7 +197,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                         <div className="space-y-5 px-1 py-2">
                             <div className="grid gap-4 rounded-xl border border-[#DCE3DF] bg-white p-4 sm:grid-cols-3">
                                 <div>
-                                    <p className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                    <p className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                         Número CUD
                                     </p>
                                     <p className="mt-1 font-mono text-sm font-semibold text-[#173247]">
@@ -216,7 +205,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                    <p className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                         Vigencia
                                     </p>
                                     <p className="mt-1 text-sm text-[#2B2F36]">
@@ -225,7 +214,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                    <p className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                         Estado
                                     </p>
                                     <Badge
@@ -248,14 +237,14 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                                 className="flex items-center justify-between gap-3 rounded-lg border border-[#E4E8E5] bg-white px-3 py-2.5"
                                             >
                                                 <div className="min-w-0">
-                                                    <p className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                                    <p className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                                         {etiquetaArchivo(
                                                             archivo.tipo,
                                                         )}
                                                     </p>
                                                     <p className="truncate text-sm text-[#2B2F36]">
                                                         {archivo.nombre}
-                                                        <span className="ml-2 text-xs text-[#8A9692]">
+                                                        <span className="ml-2 text-xs text-[#5d6f78]">
                                                             {formatSize(
                                                                 archivo.tamanio,
                                                             )}
@@ -264,17 +253,17 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                                 </div>
                                                 <a
                                                     href={archivo.descarga_url}
-                                                    className="shrink-0 rounded-md p-2 text-[#2C4A5E] transition hover:bg-[#F4F6F5]"
+                                                    className="grid size-11 shrink-0 place-items-center rounded-md text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:size-9"
                                                     title={`Descargar ${archivo.nombre}`}
+                                                    aria-label={`Descargar ${archivo.nombre}`}
                                                 >
                                                     <Download className="size-4" />
                                                 </a>
                                             </div>
                                         ))
                                     ) : (
-                                        <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-white px-4 py-4 text-sm text-[#697586]">
-                                            No hay archivos adjuntos al CUD
-                                            vigente.
+                                        <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-white px-4 py-4 text-sm text-[#616c7c]">
+                                            Sin archivos adjuntos.
                                         </p>
                                     )}
                                 </div>
@@ -282,7 +271,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
 
                             {cud.observaciones && (
                                 <div className="rounded-lg border border-[#E4E8E5] bg-white p-4">
-                                    <h3 className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                    <h3 className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                         Observaciones
                                     </h3>
                                     <p className="mt-2 text-sm leading-6 whitespace-pre-line text-[#2B2F36]/75">
@@ -292,8 +281,8 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                             )}
                         </div>
                     ) : (
-                        <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-white px-4 py-5 text-sm text-[#697586]">
-                            Todavía no hay un CUD vigente cargado.
+                        <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-white px-4 py-5 text-sm text-[#616c7c]">
+                            Sin CUD vigente cargado.
                         </p>
                     )}
 
@@ -308,9 +297,9 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                         ? 'Reemplazar o actualizar CUD'
                                         : 'Cargar CUD'}
                                 </h3>
-                                <p className="mt-1 text-xs text-[#697586]">
-                                    Los archivos reemplazados quedan conservados
-                                    en el historial.
+                                <p className="mt-1 text-xs text-[#616c7c]">
+                                    Los archivos reemplazados quedan en el
+                                    historial.
                                 </p>
                             </div>
                             <div className="grid gap-3 sm:grid-cols-3">
@@ -421,8 +410,8 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                             </div>
                             <label className="grid gap-1 text-xs font-semibold text-[#2C4A5E]">
                                 Recetas{' '}
-                                <span className="text-xs font-normal text-[#697586]">
-                                    Opcionales, podés seleccionar varias.
+                                <span className="text-xs font-normal text-[#616c7c]">
+                                    Opcional. Podés elegir varias.
                                 </span>
                                 <Input
                                     type="file"
@@ -450,7 +439,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                 <Button
                                     type="submit"
                                     disabled={form.processing}
-                                    className="bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                                    className="min-h-11 w-full bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0 sm:w-auto"
                                 >
                                     <Upload className="size-4" />
                                     {form.processing
@@ -464,7 +453,7 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                     <div className="flex justify-end border-t border-[#E4E8E5] pt-4">
                         <Link
                             href={legajosRoutes.documentacion.url(legajoId)}
-                            className="inline-flex items-center gap-2 rounded-md bg-[#2C4A5E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#173247]"
+                            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#2C4A5E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#173247] sm:min-h-0 sm:w-auto"
                         >
                             Abrir documentación completa
                             <ExternalLink className="size-4" />

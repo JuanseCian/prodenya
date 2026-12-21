@@ -131,11 +131,11 @@ export function AvisoLegajoEntramados({
                             .filter(Boolean)
                             .join(' · ')}
                     </p>
-                    <p className="mt-1 text-xs text-[#35627A]/90">
-                        Se completaron los datos que faltaban y la problemática
-                        con los de Entramados. Revisalos antes de guardar.
+                    <p className="mt-1 text-xs text-[#35627A]">
+                        Se completaron datos y problemática desde Entramados.
+                        Revisalos antes de guardar.
                     </p>
-                    <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-[#173247]">
+                    <label className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-[#173247]">
                         <input
                             type="checkbox"
                             checked={vincular}
@@ -144,7 +144,7 @@ export function AvisoLegajoEntramados({
                             }
                             className="size-4 rounded border-input"
                         />
-                        Vincular este legajo con el de Entramados al crearlo
+                        Vincular con el legajo de Entramados
                     </label>
                 </div>
             </div>

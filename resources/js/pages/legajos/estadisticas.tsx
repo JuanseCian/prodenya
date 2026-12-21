@@ -4,7 +4,6 @@ import {
     ExternalLink,
     FileDown,
     FileSpreadsheet,
-    Scale,
     TriangleAlert,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -161,7 +160,7 @@ function Tarjeta({
         <section
             className={`break-inside-avoid rounded-2xl border border-border bg-card p-5 sm:p-6 ${className}`}
         >
-            <div className="mb-5 flex items-baseline justify-between gap-4">
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2
                     className="text-base font-semibold text-foreground"
                     style={{ fontFamily: FONT_HEADING }}
@@ -309,20 +308,20 @@ export default function LegajoEstadisticas({
                 style={{ fontFamily: FONT_BODY }}
             >
                 <div className="mx-auto max-w-5xl space-y-6">
-                    <div className="flex items-center justify-between gap-4 print:hidden">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
                         <Link
                             href={legajosRoutes.show.url(legajo.id)}
-                            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
+                            className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-muted-foreground transition hover:text-foreground sm:min-h-0"
                         >
                             <ArrowLeft size={14} />
                             Volver al legajo
                         </Link>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
+                        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:justify-end">
                             <a
                                 href={legajosRoutes.estadisticas.exportar.url(
                                     legajo.id,
                                 )}
-                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition hover:bg-accent"
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition hover:bg-accent sm:h-9"
                             >
                                 <FileSpreadsheet size={14} />
                                 Descargar Excel
@@ -331,7 +330,7 @@ export default function LegajoEstadisticas({
                                 type="button"
                                 onClick={() => window.print()}
                                 title="Abre la impresión: elegí «Guardar como PDF» como destino."
-                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition hover:bg-accent"
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground transition hover:bg-accent sm:h-9"
                             >
                                 <FileDown size={14} />
                                 Descargar PDF
@@ -346,11 +345,11 @@ export default function LegajoEstadisticas({
                     </p>
 
                     <header className="pt-2 pb-2">
-                        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        <p className="text-sm font-medium text-muted-foreground">
                             Estadísticas del legajo
                         </p>
                         <h1
-                            className="mt-2 text-3xl font-semibold tracking-tight break-words text-foreground"
+                            className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight break-words text-foreground"
                             style={{ fontFamily: FONT_HEADING }}
                         >
                             {legajo.nombre ?? `Legajo ${legajo.numero_legajo}`}
@@ -535,8 +534,7 @@ export default function LegajoEstadisticas({
                                 </div>
                             ) : (
                                 <p className="mt-4 text-sm text-muted-foreground">
-                                    La problemática no cambió desde que se
-                                    cargó.
+                                    Sin cambios desde la carga.
                                 </p>
                             )}
                         </Tarjeta>
@@ -553,7 +551,7 @@ export default function LegajoEstadisticas({
                         >
                             {resumen.derivaciones === 0 ? (
                                 <p className="text-sm text-muted-foreground">
-                                    El legajo todavía no tuvo derivaciones.
+                                    Sin derivaciones.
                                 </p>
                             ) : (
                                 <>
@@ -706,20 +704,13 @@ export default function LegajoEstadisticas({
                         className="legajo-stats-legal break-inside-avoid rounded-2xl border border-border bg-surface-soft p-5 sm:p-6"
                         aria-labelledby="marco-normativo-titulo"
                     >
-                        <div className="flex items-center gap-2">
-                            <Scale
-                                size={16}
-                                className="text-[#39795B]"
-                                aria-hidden
-                            />
-                            <h2
-                                id="marco-normativo-titulo"
-                                className="text-base font-semibold text-foreground"
-                                style={{ fontFamily: FONT_HEADING }}
-                            >
-                                Marco normativo y uso de la información
-                            </h2>
-                        </div>
+                        <h2
+                            id="marco-normativo-titulo"
+                            className="text-base font-semibold text-foreground"
+                            style={{ fontFamily: FONT_HEADING }}
+                        >
+                            Marco normativo y uso de la información
+                        </h2>
                         <div className="mt-5 grid gap-6 md:grid-cols-2">
                             {marcoNormativo.leyes.map((ley) => (
                                 <article key={ley.numero}>
@@ -747,7 +738,7 @@ export default function LegajoEstadisticas({
                                         href={ley.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#39795B] hover:underline print:hidden"
+                                        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#285E46] underline dark:text-[#9BD2B3] print:hidden sm:min-h-0 sm:no-underline sm:hover:underline"
                                     >
                                         Texto oficial de la ley
                                         <ExternalLink size={12} aria-hidden />
@@ -762,7 +753,7 @@ export default function LegajoEstadisticas({
                             {marcoNormativo.leyenda}{' '}
                             <a
                                 href={legalRoutes.terminos.url()}
-                                className="font-medium text-[#39795B] hover:underline print:no-underline"
+                                className="font-medium text-[#285E46] underline dark:text-[#9BD2B3] print:no-underline"
                             >
                                 Términos y condiciones de uso
                             </a>

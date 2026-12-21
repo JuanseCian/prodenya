@@ -63,8 +63,7 @@
                 <div class="home-overview-actions">
                     <button type="button" class="home-panel-launch" data-personal-panel-open>
                         <span class="home-panel-launch-icon"><i class="bi bi-grid-1x2" aria-hidden="true"></i></span>
-                        <span><strong>Abrir mi panel</strong><small>Prioridades y agenda de los próximos 3 días</small></span>
-                        <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                        <span><strong>Abrir mi panel</strong></span>
                     </button>
                 </div>
             </section>
@@ -72,7 +71,6 @@
             <section class="home-shortcuts" aria-labelledby="home-shortcuts-title">
                 <div class="home-section-heading">
                     <div>
-                        <p class="home-eyebrow">NAVEGACIÓN</p>
                         <h2 id="home-shortcuts-title">Accesos directos</h2>
                     </div>
                 </div>
@@ -80,36 +78,31 @@
                     @if ($puedeVerLegajos)
                         <a href="{{ route('legajos.index') }}" class="home-shortcut">
                             <i class="bi bi-folder2-open" aria-hidden="true"></i>
-                            <span><strong>Consultar legajos</strong><small>Personas, intervenciones y seguimiento</small></span>
-                            <i class="bi bi-arrow-up-right home-shortcut-arrow" aria-hidden="true"></i>
+                            <span><strong>Legajos</strong></span>
                         </a>
                     @endif
                     @if ($puedeCrearLegajo)
                         <a href="{{ route('legajos.create') }}" class="home-shortcut">
                             <i class="bi bi-folder-plus" aria-hidden="true"></i>
-                            <span><strong>Nuevo legajo</strong><small>Iniciar un nuevo registro</small></span>
-                            <i class="bi bi-arrow-up-right home-shortcut-arrow" aria-hidden="true"></i>
+                            <span><strong>Nuevo legajo</strong></span>
                         </a>
                     @endif
                     @if ($puedeVerTareas)
                         <a href="{{ route('tareas.index') }}" class="home-shortcut">
                             <i class="bi bi-check2-square" aria-hidden="true"></i>
-                            <span><strong>Tareas</strong><small>Lo asignado a vos y a tu equipo</small></span>
-                            <i class="bi bi-arrow-up-right home-shortcut-arrow" aria-hidden="true"></i>
+                            <span><strong>Tareas</strong></span>
                         </a>
                     @endif
                     @if ($puedeVerAgenda)
                         <a href="{{ route('agenda.index') }}" class="home-shortcut">
                             <i class="bi bi-calendar3" aria-hidden="true"></i>
-                            <span><strong>Agenda completa</strong><small>Calendarios personal y general</small></span>
-                            <i class="bi bi-arrow-up-right home-shortcut-arrow" aria-hidden="true"></i>
+                            <span><strong>Agenda</strong></span>
                         </a>
                     @endif
                     @if ($puedeVerCorreo)
                         <a href="{{ route('mailbox.index') }}" class="home-shortcut">
                             <i class="bi bi-inbox" aria-hidden="true"></i>
-                            <span><strong>Correo institucional</strong><small>Oficios y comunicaciones recibidas</small></span>
-                            <i class="bi bi-arrow-up-right home-shortcut-arrow" aria-hidden="true"></i>
+                            <span><strong>Correo institucional</strong></span>
                         </a>
                     @endif
                 </div>
@@ -118,7 +111,6 @@
             <section class="home-daily-preview" data-home-preview aria-labelledby="home-daily-title">
                 <div class="home-daily-header">
                     <div>
-                        <p class="home-eyebrow">SEGUIMIENTO</p>
                         <h2 id="home-daily-title">Prioridades de los próximos días</h2>
                     </div>
                     <span class="home-daily-date" data-panel-date>{{ ucfirst($homeDate) }}</span>
@@ -161,7 +153,6 @@
     <aside id="personal-control-panel" class="home-control-panel" role="dialog" aria-modal="true" aria-labelledby="personal-panel-title" aria-hidden="true">
         <div class="home-control-header">
             <div>
-                <p class="home-eyebrow">CENTRO PERSONAL</p>
                 <h2 id="personal-panel-title">Mi panel</h2>
             </div>
             <button type="button" class="home-panel-close" data-personal-panel-close aria-label="Cerrar mi panel"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
@@ -222,35 +213,35 @@
         .home-toast button { align-items: center; background: transparent; border: 0; border-radius: 8px; color: currentColor; cursor: pointer; display: inline-flex; height: 28px; justify-content: center; opacity: 0.6; padding: 0; width: 28px; }
         .home-toast button:hover { background: rgba(38, 113, 72, 0.1); opacity: 1; }
         .home-toast--error { background: #fff1ef; border-color: #f1c5bf; color: #a8493c; }
-        .home-overview { align-items: center; animation: home-section-enter 560ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both; border-bottom: 1px solid #dce7ed; display: grid; gap: 24px; grid-template-areas: 'copy actions'; grid-template-columns: minmax(0, 1fr) auto; min-height: 182px; padding: 32px 0 28px; }
+        .home-overview { align-items: center; border-bottom: 1px solid #dce7ed; display: grid; gap: 24px; grid-template-areas: 'copy actions'; grid-template-columns: minmax(0, 1fr) auto; min-height: 182px; padding: 32px 0 28px; }
         .home-overview-copy { min-width: 0; }
-        .home-overview-date { align-items: center; color: #526873; display: flex; font-size: calc(0.9rem + 2px); gap: 8px; margin: 10px 0 0; text-transform: capitalize; }
+        .home-overview-date { align-items: center; color: #526873; display: flex; font-size: calc(0.9rem + 2px); gap: 8px; margin: 10px 0 0 }
         .home-overview-date i { color: #397461; }
         .home-eyebrow { color: #397461; font-size: calc(0.68rem + 2px); font-weight: 800; letter-spacing: 0.16em; margin: 0; text-transform: uppercase; }
         .home-overview-copy { grid-area: copy; }
         .home-overview-actions { display: flex; grid-area: actions; justify-content: flex-end; }
-        .home-panel-launch { align-items: center; background: #173247; border: 0; border-radius: 14px; box-shadow: 0 15px 28px rgba(23, 50, 71, 0.18); color: #fff; cursor: pointer; display: flex; gap: 12px; max-width: 290px; padding: 12px 14px; text-align: left; transition: box-shadow 160ms ease, transform 160ms ease; width: 100%; }
-        .home-panel-launch:hover { box-shadow: 0 18px 35px rgba(23, 50, 71, 0.25); transform: translateY(-2px); }
+        .home-panel-launch { align-items: center; background: #173247; border: 0; border-radius: 14px; color: #fff; cursor: pointer; display: flex; gap: 12px; max-width: 290px; padding: 12px 14px; text-align: left; transition: box-shadow 160ms ease, transform 160ms ease; width: 100%; }
+        .home-panel-launch:hover { background: #0f2536; }
         .home-panel-launch:focus-visible, .home-panel-close:focus-visible, .home-shortcut:focus-visible { outline: 3px solid rgba(107, 143, 113, 0.45); outline-offset: 3px; }
         .home-panel-launch-icon { align-items: center; background: rgba(185, 232, 204, 0.16); border-radius: 10px; color: #b9e8cc; display: flex; font-size: calc(1.15rem + 2px); height: 42px; justify-content: center; width: 42px; }
         .home-panel-launch > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 3px; }
         .home-panel-launch strong { font-size: calc(0.88rem + 2px); }
         .home-panel-launch small { color: rgba(255, 255, 255, 0.67); font-size: calc(0.72rem + 2px); }
         .home-panel-launch > i { color: #b9e8cc; font-size: calc(0.85rem + 2px); }
-        .home-shortcuts { animation: home-section-enter 560ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both; border-top: 1px solid #dce7ed; padding: 34px 0 100px; }
+        .home-shortcuts { border-top: 1px solid #dce7ed; padding: 28px 0 32px; }
         .home-section-heading h2 { color: #173247; font-size: calc(1.45rem + 2px); font-weight: 700; letter-spacing: -0.03em; margin: 9px 0 22px; }
         .home-shortcut-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .home-shortcut { align-items: center; background: #fff; border: 1px solid #dce7ed; border-radius: 14px; box-shadow: 0 7px 18px rgba(37, 65, 84, 0.04); color: #2c4a5e; display: flex; gap: 13px; min-height: 88px; padding: 16px; text-decoration: none; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
-        .home-shortcut:hover { border-color: #a9cbb5; box-shadow: 0 12px 24px rgba(57, 116, 97, 0.11); color: #173247; transform: translateY(-2px); }
+        .home-shortcut { align-items: center; background: #fff; border: 1px solid #dce7ed; border-radius: 14px; color: #2c4a5e; display: flex; gap: 13px; min-height: 64px; padding: 16px; text-decoration: none; transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+        .home-shortcut:hover { border-color: #a9cbb5; color: #173247; }
         .home-shortcut > i:first-child { align-items: center; background: #eaf3ed; border-radius: 11px; color: #397461; display: flex; flex-shrink: 0; font-size: calc(1.1rem + 2px); height: 40px; justify-content: center; width: 40px; }
         .home-shortcut span { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
         .home-shortcut strong { font-size: calc(0.88rem + 2px); font-weight: 700; }
         .home-shortcut small { color: #5d727e; font-size: calc(0.74rem + 2px); line-height: 1.35; }
         .home-shortcut-arrow { color: #8fa4b1; font-size: calc(0.8rem + 2px); }
-        .home-daily-preview { animation: home-section-enter 560ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both; border: 1px solid #dce7ed; border-radius: 18px; background: #fff; box-shadow: 0 10px 24px rgba(37, 65, 84, 0.04); margin-bottom: 80px; padding: 22px; }
+        .home-daily-preview { border: 1px solid #dce7ed; border-radius: 18px; background: #fff; margin-bottom: 40px; padding: 22px; }
         .home-daily-header { align-items: flex-start; display: flex; gap: 16px; justify-content: space-between; }
         .home-daily-header h2 { color: #173247; font-size: calc(1.25rem + 2px); font-weight: 750; letter-spacing: -0.03em; margin: 8px 0 0; }
-        .home-daily-date { color: #397461; font-size: calc(0.78rem + 2px); font-weight: 750; text-align: right; text-transform: capitalize; }
+        .home-daily-date { color: #397461; font-size: calc(0.78rem + 2px); font-weight: 750; text-align: right }
         .home-preview-loading { min-height: 150px; padding-top: 20px; }
         .home-preview-skeleton-summary { display: grid; gap: 9px; grid-template-columns: repeat(3, 1fr); }
         .home-preview-skeleton-columns { display: grid; gap: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 24px; }
@@ -286,7 +277,7 @@
         .home-panel-loading, .home-panel-error { color: #5d727e; display: flex; flex-direction: column; font-size: calc(0.82rem + 2px); gap: 10px; justify-content: center; min-height: 260px; text-align: center; }
         .home-panel-error { color: #9b5964; }
         .home-panel-error i { font-size: calc(1.5rem + 2px); }
-        .home-control-date { color: #397461; font-size: calc(0.82rem + 2px); font-weight: 750; margin: 0 0 17px; text-transform: capitalize; }
+        .home-control-date { color: #397461; font-size: calc(0.82rem + 2px); font-weight: 750; margin: 0 0 17px }
         .home-control-summary { display: grid; gap: 9px; grid-template-columns: repeat(4, 1fr); margin-bottom: 27px; }
         .home-control-summary div { background: rgba(255, 255, 255, 0.75); border: 1px solid #e0eae4; border-radius: 14px; padding: 13px 14px; }
         .home-control-summary strong, .home-control-summary span { display: block; }
@@ -317,7 +308,6 @@
         .home-obligation-link:hover { color: #397461; }
         .home-control-empty { color: #5b707a; font-size: calc(0.78rem + 2px); padding: 18px 0 8px; }
         @keyframes home-page-enter { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes home-section-enter { from { opacity: 0; transform: translateY(13px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes home-toast-enter { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
         @keyframes home-toast-leave { from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); } }
         @keyframes home-skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
@@ -351,8 +341,12 @@
             .home-container { padding-left: 16px; padding-right: 16px; }
             .home-overview { align-items: stretch; gap: 22px; grid-template-areas: 'copy' 'actions'; grid-template-columns: minmax(0, 1fr); min-height: auto; padding-bottom: 28px; padding-top: 32px; }
             .home-overview-actions, .home-panel-launch { max-width: none; }
-            .home-shortcut-grid { grid-template-columns: 1fr; }
-            .home-daily-preview { margin-bottom: 56px; padding: 18px; }
+            .home-shortcut-grid { gap: 10px; }
+            .home-shortcut { gap: 10px; min-height: 56px; padding: 12px; }
+            .home-shortcut > i:first-child { height: 34px; width: 34px; }
+            .home-daily-header { flex-direction: column; gap: 2px; }
+            .home-daily-date { text-align: left; }
+            .home-daily-preview { margin-bottom: 24px; padding: 18px; }
             .home-preview-columns { grid-template-columns: 1fr; }
             .home-control-panel { bottom: 10px; left: 10px; right: 10px; top: 10px; width: auto; }
         }
@@ -475,8 +469,7 @@
                      root.querySelector('[data-panel-events-count]').textContent = data.eventos_proximos;
 
                      const tasks = root.querySelector('[data-panel-tasks]');
-                     const allClear = data.tareas.length === 0 && data.eventos.length === 0;
-                     renderList(tasks, data.tareas, allClear ? 'Jornada al día.' : 'No hay tareas por atender en este período.', isPreview, (task) => {
+                     renderList(tasks, data.tareas, 'No hay tareas pendientes.', isPreview, (task) => {
                              const row = document.createElement('div');
                              row.className = `home-obligation home-obligation--${task.urgencia ?? 'proxima'}`;
                              row.append(text('span', `home-obligation-dot ${task.prioridad ?? ''}`, ''));
@@ -497,7 +490,7 @@
                      });
 
                      const events = root.querySelector('[data-panel-events]');
-                     renderList(events, data.eventos, allClear ? 'Jornada al día.' : 'No hay actividades en este período.', isPreview, (event) => {
+                     renderList(events, data.eventos, 'No hay actividades próximas.', isPreview, (event) => {
                              const row = document.createElement('div');
                              row.className = 'home-obligation';
                              row.append(text('time', 'home-obligation-time', event.es_hoy ? (event.hora ?? '--:--') : `${event.fecha ?? '--/--'} · ${event.hora ?? '--:--'}`));

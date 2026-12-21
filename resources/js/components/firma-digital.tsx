@@ -1,4 +1,4 @@
-import { Eraser, PenLine } from 'lucide-react';
+import { Eraser } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { PointerEvent } from 'react';
 
@@ -96,14 +96,13 @@ export default function FirmaDigital({ value, onChange, label }: Props) {
     return (
         <div>
             <div className="mb-2 flex items-center justify-between gap-3">
-                <p className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-[#6B8F71] uppercase">
-                    <PenLine size={14} />
+                <p className="min-w-0 text-sm font-semibold text-[#285E46]">
                     {label}
                 </p>
                 <button
                     type="button"
                     onClick={limpiar}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#697586] hover:text-[#2C4A5E]"
+                    className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[#616c7c] hover:text-[#2C4A5E] sm:min-h-8"
                 >
                     <Eraser size={13} />
                     Limpiar
@@ -122,12 +121,12 @@ export default function FirmaDigital({ value, onChange, label }: Props) {
                     onPointerCancel={() => {
                         dibujando.current = false;
                     }}
-                    className="block h-36 w-full touch-none cursor-crosshair"
+                    className="block h-36 w-full cursor-crosshair touch-none"
                     aria-label={label}
                 />
             </div>
             {value && (
-                <p className="mt-1 text-xs text-[#267148]">
+                <p className="mt-1 text-xs text-[#285E46]">
                     Firma dibujada lista para guardar.
                 </p>
             )}

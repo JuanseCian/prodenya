@@ -147,7 +147,7 @@
     --secondary: #e7f2eb;
     --secondary-foreground: #285e46;
     --muted: #edf2f0;
-    --muted-foreground: #667a83;
+    --muted-foreground: #5d6f78;
     --accent: #e7f2eb;
     --accent-foreground: #285e46;
     --destructive: #a84635;
@@ -269,7 +269,7 @@
     color: var(--foreground) !important;
 }
 
-.dark [class~='text-[#697586]'],
+.dark [class~='text-[#616c7c]'],
 .dark [class~='text-[#71828A]'],
 .dark [class~='text-[#71828a]'],
 .dark [class~='text-[#819197]'] {
@@ -383,7 +383,7 @@
         --card: #ffffff;
         --card-foreground: #203846;
         --muted: #edf2f0;
-        --muted-foreground: #667a83;
+        --muted-foreground: #5d6f78;
         --border: #dce7ed;
         color-scheme: light;
     }
@@ -426,13 +426,6 @@
 
 .dark .legajo-detail-page {
     background-color: var(--background);
-    background-image:
-        radial-gradient(
-            circle at 94% 2%,
-            rgba(126, 173, 139, 0.08),
-            transparent 25rem
-        ),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 22rem);
 }
 
 .legajo-detail-page::selection {
@@ -500,13 +493,6 @@
 
 .dark .legajos-page {
     background-color: var(--background);
-    background-image:
-        radial-gradient(
-            circle at 98% 2%,
-            rgba(126, 173, 139, 0.06),
-            transparent 24rem
-        ),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 22rem);
 }
 
 .legajos-page::selection {

@@ -4,7 +4,6 @@ import {
     ChevronLeft,
     ChevronRight,
     Download,
-    FileText,
     Link2,
     Search,
 } from 'lucide-react';
@@ -91,22 +90,22 @@ function DetalleActa({
                 <button
                     type="button"
                     onClick={onVolver}
-                    className="mb-3 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground lg:hidden"
+                    className="mb-2 -ml-1 inline-flex min-h-11 items-center gap-1 px-1 text-sm font-medium text-muted-foreground hover:text-foreground lg:hidden"
                 >
                     <ChevronLeft className="size-4" />
                     Lista
                 </button>
-                <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">
+                <p className="text-sm font-medium text-primary">
                     {acta.etiqueta}
                 </p>
-                <h2 className="mt-1 text-xl font-semibold tracking-tight break-words text-foreground">
+                <h2 className="mt-0.5 text-xl font-semibold tracking-tight break-words text-foreground">
                     {acta.titulo}
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
                     Del {fecha(acta.fecha)} · cargada {haceDias(acta.creado_en)}
                     {acta.creado_por && ` por ${acta.creado_por}`}
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     <Button type="button" size="sm" onClick={onVincular}>
                         <Link2 className="size-3.5" />
                         Vincular a un legajo
@@ -179,22 +178,20 @@ export default function ActasPendientes({
                 <div className="mx-auto max-w-6xl space-y-5">
                     <Link
                         href={actasRoutes.index.url()}
-                        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
                     >
                         <ArrowLeft className="size-4" />
                         Actas rápidas
                     </Link>
-                    <header className="flex flex-wrap items-end justify-between gap-3">
-                        <div>
-                            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                                Actas sin vincular
-                            </h1>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {total === 0
-                                    ? 'No hay actas esperando un legajo.'
-                                    : `${total} ${total === 1 ? 'acta espera' : 'actas esperan'} ser vinculada${total === 1 ? '' : 's'} a un legajo.`}
-                            </p>
-                        </div>
+                    <header>
+                        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                            Actas sin vincular
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {total === 0
+                                ? 'No hay actas pendientes.'
+                                : `${total} ${total === 1 ? 'acta pendiente' : 'actas pendientes'} de vincular.`}
+                        </p>
                     </header>
 
                     {status && (
@@ -208,7 +205,7 @@ export default function ActasPendientes({
                             className={`min-w-0 flex-col border-border lg:flex lg:min-h-0 lg:border-r ${verDetalleEnMovil ? 'hidden' : 'flex'}`}
                         >
                             <div className="space-y-2 border-b border-border p-3">
-                                <div className="flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+                                <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-background px-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 sm:h-10">
                                     <Search className="size-4 shrink-0 text-muted-foreground" />
                                     <input
                                         type="search"
@@ -227,7 +224,7 @@ export default function ActasPendientes({
                                         setTipo(event.target.value)
                                     }
                                     aria-label="Tipo de acta"
-                                    className="h-9 w-full rounded-xl border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
+                                    className="h-11 w-full rounded-xl border-input bg-background px-3 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30 sm:h-10"
                                 >
                                     <option value="">Todos los tipos</option>
                                     {tipos.map((opcion) => (
@@ -243,9 +240,8 @@ export default function ActasPendientes({
 
                             <ul className="min-h-[240px] flex-1 space-y-1 p-2 lg:min-h-0 lg:overflow-y-auto">
                                 {actas.data.length === 0 ? (
-                                    <li className="px-4 py-12 text-center">
-                                        <FileText className="mx-auto size-7 text-muted-foreground" />
-                                        <p className="mt-3 text-sm font-medium text-foreground">
+                                    <li className="px-4 py-10 text-center">
+                                        <p className="text-sm font-medium text-foreground">
                                             No hay actas para mostrar.
                                         </p>
                                         <p className="mt-1 text-xs text-muted-foreground">
@@ -274,7 +270,7 @@ export default function ActasPendientes({
                                                     <span className="truncate text-sm font-semibold text-foreground">
                                                         {acta.titulo}
                                                     </span>
-                                                    <time className="shrink-0 text-[length:calc(11px_+_2px)] text-muted-foreground">
+                                                    <time className="shrink-0 text-xs text-muted-foreground">
                                                         {fecha(acta.fecha)}
                                                     </time>
                                                 </span>
@@ -303,7 +299,7 @@ export default function ActasPendientes({
                                             onClick={() =>
                                                 irA(actas.prev_page_url)
                                             }
-                                            className="flex size-8 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-40"
+                                            className="flex size-11 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-40 sm:size-8"
                                             aria-label="Página anterior"
                                         >
                                             <ChevronLeft className="size-4" />
@@ -314,7 +310,7 @@ export default function ActasPendientes({
                                             onClick={() =>
                                                 irA(actas.next_page_url)
                                             }
-                                            className="flex size-8 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-40"
+                                            className="flex size-11 items-center justify-center rounded-lg hover:bg-accent disabled:opacity-40 sm:size-8"
                                             aria-label="Página siguiente"
                                         >
                                             <ChevronRight className="size-4" />

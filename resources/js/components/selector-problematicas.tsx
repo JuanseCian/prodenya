@@ -33,7 +33,7 @@ const normalizar = (texto: string): string =>
     texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 const optionClass = (activa: boolean): string =>
-    `flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm transition focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none ${
+    `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none ${
         activa
             ? 'bg-[#EEF3F0] font-semibold text-[#2C4A5E]'
             : 'text-[#2B2F36] hover:bg-[#F4F7F5]'
@@ -189,9 +189,16 @@ export default function SelectorProblematicas({
             }`}
             aria-describedby={error || errorSub ? errorId : undefined}
         >
-            <div className="border-b border-[#E4E8E5] px-3.5 py-2.5">
-                <div className="flex items-center gap-3">
-                    <Search className="size-4 shrink-0 text-[#2B2F36]/40" />
+            <div
+                className={`px-3.5 ${
+                    (elegida && elegida.sub_problematicas.length > 0) ||
+                    (eligioOtros && onDetalleOtrosChange)
+                        ? 'border-b border-[#E4E8E5]'
+                        : ''
+                }`}
+            >
+                <div className="flex min-h-11 items-center gap-3">
+                    <Search className="size-4 shrink-0 text-[#2B2F36]/70" />
                     <input
                         type="search"
                         value={
@@ -217,13 +224,13 @@ export default function SelectorProblematicas({
                         aria-expanded={problematicaAbierta}
                         aria-autocomplete="list"
                         role="combobox"
-                        className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-[#2B2F36] outline-none placeholder:text-[#2B2F36]/45 focus:ring-0"
+                        className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-[#2B2F36] outline-none placeholder:text-[#2B2F36]/70 focus:ring-0"
                     />
                     {elegida && (
                         <button
                             type="button"
                             onClick={quitar}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-[#2C4A5E] transition hover:bg-[#EEF3F0]"
+                            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-[#2C4A5E] transition hover:bg-[#EEF3F0]"
                             aria-label="Quitar problemática seleccionada"
                         >
                             <X className="size-3.5" />
@@ -231,7 +238,7 @@ export default function SelectorProblematicas({
                         </button>
                     )}
                     <ChevronDown
-                        className={`size-4 shrink-0 text-[#2B2F36]/45 transition ${
+                        className={`size-4 shrink-0 text-[#2B2F36]/70 transition ${
                             problematicaAbierta ? 'rotate-180' : ''
                         }`}
                         aria-hidden="true"
@@ -241,7 +248,7 @@ export default function SelectorProblematicas({
                 {problematicaAbierta && (
                     <div className="relative">
                         <div
-                            className="absolute top-2 right-0 left-0 z-20 max-h-64 overflow-y-auto rounded-lg border border-[#D5D1C6] bg-white p-1.5 shadow-lg"
+                            className="absolute top-1 right-0 left-0 z-20 max-h-64 overflow-y-auto rounded-lg border border-[#D5D1C6] bg-white p-1.5 shadow-lg"
                             role="listbox"
                             aria-label="Opciones de problemática"
                         >
@@ -272,7 +279,7 @@ export default function SelectorProblematicas({
                                                 </span>
                                                 {opcion.sub_problematicas
                                                     .length > 0 && (
-                                                    <span className="block text-xs font-normal text-[#2B2F36]/50">
+                                                    <span className="block text-xs font-normal text-[#2B2F36]/70">
                                                         {
                                                             opcion
                                                                 .sub_problematicas
@@ -291,7 +298,7 @@ export default function SelectorProblematicas({
                                     );
                                 })
                             ) : (
-                                <p className="px-3 py-2 text-sm text-[#2B2F36]/55">
+                                <p className="px-3 py-2 text-sm text-[#2B2F36]/70">
                                     No hay problemáticas que coincidan con «
                                     {busqueda}».
                                 </p>
@@ -301,23 +308,24 @@ export default function SelectorProblematicas({
                 )}
             </div>
 
-            <div className="p-3">
-                {!elegida && (
-                    <p className="px-1 text-xs text-[#2B2F36]/55">
-                        Escribí para filtrar las opciones disponibles.
-                    </p>
-                )}
-
+            <div
+                className={
+                    (elegida && elegida.sub_problematicas.length > 0) ||
+                    (eligioOtros && onDetalleOtrosChange)
+                        ? 'p-3'
+                        : 'hidden'
+                }
+            >
                 {elegida && elegida.sub_problematicas.length > 0 && (
                     <fieldset className="rounded-lg border border-[#DCE3DF] bg-[#F7FAF8] px-3 py-3">
-                        <legend className="px-1 text-xs font-semibold text-[#2B2F36]/75">
+                        <legend className="px-1 text-xs font-semibold text-[#2B2F36]/80">
                             Subproblemática de «{elegida.nombre}»{' '}
                             <span className="text-[#A84635]">*</span>
                         </legend>
 
                         <div className="relative">
-                            <div className="flex items-center gap-2 rounded-md border border-[#D5D1C6] bg-white px-3 py-2 focus-within:border-[#2C4A5E] focus-within:ring-2 focus-within:ring-[#2C4A5E]/20">
-                                <Search className="size-3.5 shrink-0 text-[#2B2F36]/40" />
+                            <div className="flex min-h-11 items-center gap-2 rounded-md border border-[#D5D1C6] bg-white px-3 focus-within:border-[#2C4A5E] focus-within:ring-2 focus-within:ring-[#2C4A5E]/20">
+                                <Search className="size-3.5 shrink-0 text-[#2B2F36]/70" />
                                 <input
                                     type="search"
                                     value={
@@ -349,10 +357,10 @@ export default function SelectorProblematicas({
                                     aria-expanded={subProblematicaAbierta}
                                     aria-autocomplete="list"
                                     role="combobox"
-                                    className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-[#2B2F36] outline-none placeholder:text-[#2B2F36]/45 focus:ring-0"
+                                    className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-[#2B2F36] outline-none placeholder:text-[#2B2F36]/70 focus:ring-0"
                                 />
                                 <ChevronDown
-                                    className={`size-4 shrink-0 text-[#2B2F36]/45 transition ${
+                                    className={`size-4 shrink-0 text-[#2B2F36]/70 transition ${
                                         subProblematicaAbierta
                                             ? 'rotate-180'
                                             : ''
@@ -402,7 +410,7 @@ export default function SelectorProblematicas({
                                             );
                                         })
                                     ) : (
-                                        <p className="px-3 py-2 text-sm text-[#2B2F36]/55">
+                                        <p className="px-3 py-2 text-sm text-[#2B2F36]/70">
                                             No hay subproblemáticas que
                                             coincidan con «{subBusqueda}».
                                         </p>
@@ -412,7 +420,7 @@ export default function SelectorProblematicas({
                         </div>
 
                         {errorSub && (
-                            <span className="mt-2 block text-xs text-[#B1553F]">
+                            <span className="mt-2 block text-xs text-[#A84635]">
                                 {errorSub}
                             </span>
                         )}
@@ -421,7 +429,7 @@ export default function SelectorProblematicas({
 
                 {eligioOtros && onDetalleOtrosChange && (
                     <label className="mt-3 block rounded-lg border border-[#DCE3DF] bg-[#F7FAF8] px-3 py-2.5">
-                        <span className="text-xs font-medium text-[#2B2F36]/70">
+                        <span className="text-xs font-medium text-[#2B2F36]/80">
                             ¿Cuál es la otra problemática?
                         </span>
                         <input
@@ -434,10 +442,10 @@ export default function SelectorProblematicas({
                             maxLength={255}
                             placeholder="Ej.: conflicto en la escuela"
                             aria-invalid={errorOtros ? true : undefined}
-                            className={`mt-1.5 block w-full rounded-md border bg-white px-3 py-2 text-sm text-[#2B2F36] outline-none placeholder:text-[#2B2F36]/35 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 ${errorOtros ? 'border-[#D59A8E]' : 'border-[#D5D1C6]'}`}
+                            className={`mt-1.5 block h-11 w-full rounded-md border bg-white px-3 text-sm text-[#2B2F36] outline-none placeholder:text-[#2B2F36]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 ${errorOtros ? 'border-[#D59A8E]' : 'border-[#D5D1C6]'}`}
                         />
                         {errorOtros && (
-                            <span className="mt-1.5 block text-xs text-[#B1553F]">
+                            <span className="mt-1.5 block text-xs text-[#A84635]">
                                 {errorOtros}
                             </span>
                         )}

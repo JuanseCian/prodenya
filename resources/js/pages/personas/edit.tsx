@@ -152,14 +152,14 @@ export default function PersonaEdit({ persona, provincias }: Props) {
             >
                 <Link
                     href={`/personas/${persona.id}`}
-                    className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
+                    className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
                 >
                     <ArrowLeft size={15} />
                     Volver a la persona
                 </Link>
 
                 <h1
-                    className="mb-8 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl"
+                    className="mb-6 text-3xl font-semibold sm:mb-8 tracking-tight text-[#173247] sm:text-4xl"
                     style={{ fontFamily: FONT_HEADING }}
                 >
                     Editar persona
@@ -171,8 +171,8 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                         etiquetas={ETIQUETAS}
                     />
 
-                    <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                    <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                             <CardTitle
                                 className="text-base text-[#2C4A5E]"
                                 style={{ fontFamily: FONT_HEADING }}
@@ -180,7 +180,7 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                                 Datos personales
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-5 px-5 py-6 sm:grid-cols-2">
+                        <CardContent className="grid gap-5 px-4 py-5 sm:grid-cols-2 sm:px-5 sm:py-6">
                             <Campo
                                 id="nombre"
                                 etiqueta="Nombre"
@@ -255,8 +255,8 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                    <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                             <CardTitle
                                 className="text-base text-[#2C4A5E]"
                                 style={{ fontFamily: FONT_HEADING }}
@@ -264,7 +264,7 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                                 Domicilio
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-5 px-5 py-6 sm:grid-cols-6">
+                        <CardContent className="grid gap-5 px-4 py-5 sm:grid-cols-6 sm:px-5 sm:py-6">
                             <Campo
                                 id="direccion_calle"
                                 etiqueta="Calle"
@@ -389,8 +389,8 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                    <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                             <CardTitle
                                 className="text-base text-[#2C4A5E]"
                                 style={{ fontFamily: FONT_HEADING }}
@@ -398,7 +398,7 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                                 Observaciones
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="px-5 py-6">
+                        <CardContent className="px-4 py-5 sm:px-5 sm:py-6">
                             <textarea
                                 id="observaciones"
                                 rows={4}
@@ -419,7 +419,7 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                         <Link
                             href={`/personas/${persona.id}`}
-                            className="inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-semibold text-[#2B2F36]/65 transition hover:bg-white hover:text-[#2B2F36]"
+                            className="inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-semibold text-[#2B2F36]/80 transition hover:bg-white hover:text-[#2B2F36]"
                         >
                             Cancelar
                         </Link>

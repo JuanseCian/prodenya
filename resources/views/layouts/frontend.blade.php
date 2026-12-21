@@ -52,7 +52,7 @@
             --brand: #2c4a5e;
             --brand-dark: #173247;
             --ink: #2b2f36;
-            --muted: #697586;
+            --muted: #616c7c;
             --surface: #ffffff;
             --page: #f4f6f5;
             --line: #dce3df;
@@ -263,7 +263,7 @@
         .site-aviso-title { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; }
         .site-aviso:not(.is-unread) .site-aviso-title { color: #71828a; font-weight: 500; }
         .site-aviso-text { color: #71828a; display: -webkit-box; font-size: 12px; line-height: 1.35; margin-top: 2px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-        .site-aviso-time { color: #8a9aa1; display: block; font-size: 11px; margin-top: 3px; }
+        .site-aviso-time { color: #5f6f76; display: block; font-size: 11px; margin-top: 3px; }
         .site-avisos-empty { color: #71828a; font-size: 13px; padding: 14px 10px; text-align: center; }
 
         .dark .site-popover { background: #152532; border-color: #294252; color: #edf6fb; }

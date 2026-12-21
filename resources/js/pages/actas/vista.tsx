@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, FileText, Link2 } from 'lucide-react';
+import { ArrowLeft, Link2 } from 'lucide-react';
 import { useState } from 'react';
 
 import ActaContenido from '@/components/acta-contenido';
@@ -54,7 +54,7 @@ export default function ActaVista({ acta }: Props) {
                 <div className="mx-auto max-w-5xl space-y-5">
                     <Link
                         href={acta.legajo?.url ?? actasRoutes.pendientes.url()}
-                        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
                     >
                         <ArrowLeft className="size-4" />
                         Volver
@@ -63,27 +63,22 @@ export default function ActaVista({ acta }: Props) {
                     <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
                         <header className="border-b border-border px-5 py-5 sm:px-6">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div className="flex gap-3">
-                                    <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
-                                        <FileText className="size-5" />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">
-                                            {acta.etiqueta}
-                                        </p>
-                                        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                                            {acta.titulo}
-                                        </h1>
-                                        <p className="mt-1 text-sm text-muted-foreground">
-                                            Fecha: {fecha(acta.fecha)}
-                                            {acta.legajo &&
-                                                ` · Legajo ${acta.legajo.numero_legajo}`}
-                                            {acta.creado_por &&
-                                                ` · Cargada por ${acta.creado_por}`}
-                                        </p>
-                                    </div>
+                                <div className="min-w-0">
+                                    <p className="text-sm font-medium text-primary">
+                                        {acta.etiqueta}
+                                    </p>
+                                    <h1 className="mt-0.5 text-2xl font-semibold tracking-tight break-words text-foreground">
+                                        {acta.titulo}
+                                    </h1>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        Fecha: {fecha(acta.fecha)}
+                                        {acta.legajo &&
+                                            ` · Legajo ${acta.legajo.numero_legajo}`}
+                                        {acta.creado_por &&
+                                            ` · Cargada por ${acta.creado_por}`}
+                                    </p>
                                 </div>
-                                <div className="flex flex-wrap items-start gap-2">
+                                <div className="flex shrink-0 flex-wrap items-start gap-2">
                                     <Button
                                         type="button"
                                         size="sm"
@@ -120,7 +115,7 @@ export default function ActaVista({ acta }: Props) {
                                         <Link
                                             key={item.legajo.id}
                                             href={item.vista_url}
-                                            className="rounded-full bg-secondary px-2.5 py-1 font-medium text-secondary-foreground hover:bg-accent"
+                                            className="inline-flex min-h-11 items-center rounded-full bg-secondary px-3 font-medium text-secondary-foreground hover:bg-accent sm:min-h-7"
                                         >
                                             Legajo {item.legajo.numero_legajo}
                                         </Link>

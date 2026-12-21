@@ -106,23 +106,23 @@
         html.dark [class~="text-slate-700"],
         html.dark [class~="text-slate-600"] { color: #c3d2d9 !important; }
         html.dark [class~="text-slate-500"],
-        html.dark [class~="text-slate-400"],
+        html.dark [class~="text-slate-500"],
         html.dark [class~="text-slate-300"] { color: var(--admin-muted) !important; }
         html.dark [class~="hover:bg-slate-50"]:hover,
         html.dark [class~="hover:bg-slate-100"]:hover,
         html.dark [class~="hover:bg-slate-50/70"]:hover { background-color: #22343e !important; }
 
-        html.dark [class~="bg-indigo-50"] { background-color: rgba(139, 195, 154, 0.14) !important; }
-        html.dark [class~="text-indigo-500"],
-        html.dark [class~="text-indigo-600"],
-        html.dark [class~="text-indigo-700"] { color: #8bc39a !important; }
-        html.dark [class~="bg-indigo-600"] { background-color: #2f6350 !important; }
-        html.dark [class~="hover:bg-indigo-700"]:hover,
-        html.dark [class~="hover:bg-indigo-100"]:hover { background-color: #26503f !important; }
-        html.dark [class~="hover:bg-indigo-50"]:hover { background-color: rgba(139, 195, 154, 0.1) !important; }
-        html.dark [class~="hover:text-indigo-600"]:hover { color: #b9e8cc !important; }
-        html.dark [class~="focus:border-indigo-400"]:focus { border-color: #7db493 !important; }
-        html.dark [class~="focus:ring-indigo-100"]:focus { --tw-ring-color: rgba(139, 195, 154, 0.18) !important; }
+        html.dark [class~="bg-[#E7F2EB]"] { background-color: rgba(139, 195, 154, 0.14) !important; }
+        html.dark [class~="text-[#39795B]"],
+        html.dark [class~="text-[#2C4A5E]"],
+        html.dark [class~="text-[#2C4A5E]"] { color: #8bc39a !important; }
+        html.dark [class~="bg-[#2C4A5E]"] { background-color: #2f6350 !important; }
+        html.dark [class~="hover:bg-[#173247]"]:hover,
+        html.dark [class~="hover:bg-[#E7F2EB]"]:hover { background-color: #26503f !important; }
+        html.dark [class~="hover:bg-[#E7F2EB]"]:hover { background-color: rgba(139, 195, 154, 0.1) !important; }
+        html.dark [class~="hover:text-[#2C4A5E]"]:hover { color: #b9e8cc !important; }
+        html.dark [class~="focus:border-[#78AD8C]"]:focus { border-color: #7db493 !important; }
+        html.dark [class~="focus:ring-[#78AD8C]"]:focus { --tw-ring-color: rgba(139, 195, 154, 0.18) !important; }
 
         html.dark [class~="bg-amber-50"] { background-color: rgba(229, 186, 108, 0.16) !important; }
         html.dark [class~="text-amber-700"] { color: #e5ba6c !important; }
@@ -710,7 +710,7 @@
 
         <div
             id="backend-sidebar-backdrop"
-            class="fixed inset-0 z-30 hidden bg-slate-950/40 backdrop-blur-[2px] lg:hidden"
+            class="fixed inset-0 z-30 hidden bg-slate-950/40 lg:hidden"
             aria-hidden="true"
         ></div>
 

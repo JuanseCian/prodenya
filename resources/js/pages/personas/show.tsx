@@ -95,7 +95,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
 
                 <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#6B8F71] uppercase">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#56735b] uppercase">
                             <span>Persona</span>
                             {!persona.activo && (
                                 <Badge className="border-0 bg-[#F8E1DD] text-[#A84635]">
@@ -109,7 +109,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
                         >
                             {persona.apellido}, {persona.nombre}
                         </h1>
-                        <p className="mt-2 font-mono text-sm text-[#2B2F36]/65">
+                        <p className="mt-2 font-mono text-sm text-[#2B2F36]/70">
                             DNI {persona.dni}
                         </p>
                     </div>
@@ -222,7 +222,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
                         </CardHeader>
                         <CardContent className="p-0">
                             {legajos.length === 0 ? (
-                                <p className="px-5 py-6 text-sm text-[#2B2F36]/60">
+                                <p className="px-5 py-6 text-sm text-[#2B2F36]/70">
                                     Esta persona todavía no tiene legajos.
                                 </p>
                             ) : (
@@ -237,7 +237,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
                                                     <p className="font-mono text-sm font-semibold text-[#2C4A5E]">
                                                         {legajo.numero_legajo}
                                                     </p>
-                                                    <p className="mt-0.5 text-xs text-[#2B2F36]/55">
+                                                    <p className="mt-0.5 text-xs text-[#2B2F36]/70">
                                                         {legajo.problematicas.join(
                                                             ' · ',
                                                         ) ||

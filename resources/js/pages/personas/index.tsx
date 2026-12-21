@@ -39,7 +39,7 @@ const GENERO_LABEL: Record<string, string> = {
 };
 
 const thClass =
-    'px-4 py-3 text-left text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#6B8F71] uppercase whitespace-nowrap';
+    'px-4 py-3 text-left text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#56735b] uppercase whitespace-nowrap';
 const tdClass = 'px-4 py-3.5 align-top text-sm text-[#2B2F36]';
 
 export default function PersonasIndex({
@@ -74,10 +74,10 @@ export default function PersonasIndex({
             >
                 <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#6B8F71] uppercase">
+                        <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#56735b] uppercase">
                             <span>Personas</span>
                             <span className="text-[#B4C1B8]">/</span>
-                            <span className="text-[#2B2F36]/45">Listado</span>
+                            <span className="text-[#2B2F36]/70">Listado</span>
                         </div>
                         <h1
                             className="mt-3 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl"
@@ -85,7 +85,7 @@ export default function PersonasIndex({
                         >
                             Personas registradas
                         </h1>
-                        <p className="mt-2 text-sm text-[#2B2F36]/65">
+                        <p className="mt-2 text-sm text-[#2B2F36]/70">
                             Buscá por nombre, apellido o DNI.
                         </p>
                     </div>
@@ -122,7 +122,7 @@ export default function PersonasIndex({
                         <div className="relative max-w-md">
                             <Search
                                 size={16}
-                                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#2B2F36]/40"
+                                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#2B2F36]/70"
                             />
                             <Input
                                 value={buscar}
@@ -193,7 +193,7 @@ export default function PersonasIndex({
                                                         {persona.apellido},{' '}
                                                         {persona.nombre}
                                                     </p>
-                                                    <p className="mt-0.5 text-xs text-[#2B2F36]/55">
+                                                    <p className="mt-0.5 text-xs text-[#2B2F36]/70">
                                                         {GENERO_LABEL[
                                                             persona.genero
                                                         ] ?? persona.genero}
@@ -215,7 +215,7 @@ export default function PersonasIndex({
                                                             '—'}
                                                     </p>
                                                     {persona.barrio && (
-                                                        <p className="mt-0.5 text-xs text-[#2B2F36]/55">
+                                                        <p className="mt-0.5 text-xs text-[#2B2F36]/70">
                                                             {persona.barrio}
                                                         </p>
                                                     )}
@@ -226,7 +226,7 @@ export default function PersonasIndex({
                                                             '—'}
                                                     </p>
                                                     {persona.email && (
-                                                        <p className="mt-0.5 text-xs text-[#2B2F36]/55">
+                                                        <p className="mt-0.5 text-xs text-[#2B2F36]/70">
                                                             {persona.email}
                                                         </p>
                                                     )}
@@ -249,7 +249,7 @@ export default function PersonasIndex({
                                                             )}
                                                         </div>
                                                     ) : (
-                                                        <span className="text-xs text-[#2B2F36]/45">
+                                                        <span className="text-xs text-[#2B2F36]/70">
                                                             Sin legajo
                                                         </span>
                                                     )}

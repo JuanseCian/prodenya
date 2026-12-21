@@ -1,12 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import {
-    FolderCheck,
-    FolderOpen,
-    Folders,
-    HeartPulse,
-    MousePointerClick,
-    X,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -139,26 +132,22 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                             label="Legajos activos"
                             value={totales.legajos}
                             detail="En algún momento del período"
-                            icon={Folders}
                         />
                         <EstadisticaKpi
                             label="Abiertos"
                             value={totales.abiertos}
                             detail="Siguen en seguimiento"
-                            icon={FolderOpen}
                         />
                         <EstadisticaKpi
                             label="Cerrados"
                             value={totales.cerrados}
                             detail="Incluye archivados"
-                            icon={FolderCheck}
                             tone="neutral"
                         />
                         <EstadisticaKpi
                             label="Intervenciones"
                             value={totales.intervenciones}
                             detail={`${numero(totales.intervencionesAbiertos)} en abiertos · ${numero(totales.intervencionesCerrados)} en cerrados`}
-                            icon={HeartPulse}
                             tone="orange"
                         />
                     </section>
@@ -166,7 +155,7 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                     <section className="grid gap-6 lg:grid-cols-[1fr_1.3fr] lg:items-start">
                         <StatsPanel
                             title="Legajos por problemática"
-                            description="Activos en el período · clic para ver el detalle de una problemática"
+                            description="Activos en el período · seleccioná una para ver el detalle"
                         >
                             <GraficoBarrasApiladas
                                 titulo="Legajos por problemática, abiertos y cerrados"
@@ -188,14 +177,14 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                             description={
                                 activa
                                     ? `${numero(activa.total)} legajos activos (${numero(activa.abiertos)} abiertos, ${numero(activa.cerrados)} cerrados) · ${numero(activa.intervenciones)} intervenciones`
-                                    : 'Elegí una problemática del ranking'
+                                    : undefined
                             }
                             action={
                                 activa && (
                                     <button
                                         type="button"
                                         onClick={() => seleccionar(null)}
-                                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[var(--bi-muted)] transition hover:bg-[var(--bi-icon-bg)]"
+                                        className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-[var(--bi-muted)] transition hover:bg-[var(--bi-icon-bg)] sm:min-h-8"
                                     >
                                         <X size={13} aria-hidden="true" />
                                         Quitar selección
@@ -204,7 +193,7 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                             }
                         >
                             <div
-                                className={`min-h-72 transition-opacity duration-300 ${cargando ? 'opacity-50' : 'opacity-100'}`}
+                                className={`min-h-32 transition-opacity duration-300 sm:min-h-72 ${cargando ? 'opacity-50' : 'opacity-100'}`}
                                 aria-busy={cargando}
                             >
                                 {seleccionada ? (
@@ -220,23 +209,11 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                                         ]}
                                     />
                                 ) : (
-                                    <div className="grid min-h-72 place-items-center text-center">
-                                        <div>
-                                            <span className="mx-auto grid size-12 place-items-center rounded-full bg-[var(--bi-blue-soft)] text-[var(--bi-blue)]">
-                                                <MousePointerClick
-                                                    size={22}
-                                                    aria-hidden="true"
-                                                />
-                                            </span>
-                                            <p className="mt-3 text-sm font-semibold">
-                                                Elegí una problemática
-                                            </p>
-                                            <p className="mt-1 text-xs text-[var(--bi-muted)]">
-                                                Vas a ver su evolución, sus
-                                                subproblemáticas y sus
-                                                intervenciones.
-                                            </p>
-                                        </div>
+                                    <div className="grid min-h-32 place-items-center px-2 text-center sm:min-h-72">
+                                        <p className="text-sm text-[var(--bi-muted)]">
+                                            Elegí una problemática para ver su
+                                            evolución.
+                                        </p>
                                     </div>
                                 )}
                             </div>
@@ -246,7 +223,7 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                     <section className="grid gap-6 lg:grid-cols-2">
                         <StatsPanel
                             title="Intervenciones por problemática"
-                            description="Intervenciones del período, según el legajo esté abierto o cerrado"
+                            description="Según el legajo esté abierto o cerrado"
                         >
                             <GraficoBarrasApiladas
                                 titulo="Intervenciones por problemática, en legajos abiertos y cerrados"
@@ -270,7 +247,7 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                                     ? `Subproblemáticas de ${activa.nombre}`
                                     : 'Subproblemáticas más frecuentes'
                             }
-                            description="Legajos activos · clic en una barra para filtrar el panel"
+                            description="Legajos activos · seleccioná una barra para filtrar"
                         >
                             <GraficoBarrasApiladas
                                 titulo="Legajos por subproblemática, abiertos y cerrados"
@@ -288,7 +265,7 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
 
                     <StatsPanel
                         title="Resumen por problemática"
-                        description="Legajos activos en el período e intervenciones del período, abiertos, cerrados y total"
+                        description="Legajos activos e intervenciones del período"
                     >
                         <TablaDesglose
                             titulo="Resumen por problemática"
@@ -318,7 +295,7 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                     {activa && (
                         <StatsPanel
                             title={`Resumen de ${activa.nombre} por subproblemática`}
-                            description="Clic en una subproblemática para filtrar el panel"
+                            description="Seleccioná una subproblemática para filtrar"
                         >
                             <TablaDesglose
                                 titulo={`Resumen de ${activa.nombre} por subproblemática`}

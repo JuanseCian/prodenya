@@ -27,7 +27,7 @@ export default function FirmaGuardada({
         <figure
             className={`m-0 rounded-lg border border-[#DCE3DF] bg-white ${compacta ? 'p-2.5' : 'p-3'}`}
         >
-            <figcaption className="text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.08em] text-[#6B8F71] uppercase">
+            <figcaption className="text-xs font-bold tracking-[0.08em] text-[#285E46] uppercase">
                 {titulo}
             </figcaption>
             <div
@@ -44,22 +44,22 @@ export default function FirmaGuardada({
                 ) : url ? (
                     <a
                         href={url}
-                        className="text-xs font-semibold text-[#267148] underline"
+                        className="text-xs font-semibold text-[#285E46] underline"
                     >
                         Ver archivo de firma
                     </a>
                 ) : (
-                    <span className="text-xs text-[#697586] italic">
+                    <span className="text-xs text-[#616c7c] italic">
                         Sin firma digital
                     </span>
                 )}
             </div>
-            <div className="mt-1 border-t border-dashed border-[#2B2F36]/40 pt-1.5">
+            <div className="mt-1 border-t border-dashed border-[#2B2F36]/70 pt-1.5">
                 <p className="text-sm font-semibold text-[#173247]">
                     {nombre || '—'}
                 </p>
                 {aclaracion && (
-                    <p className="text-xs text-[#697586]">{aclaracion}</p>
+                    <p className="text-xs text-[#616c7c]">{aclaracion}</p>
                 )}
             </div>
         </figure>

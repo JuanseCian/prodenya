@@ -138,7 +138,7 @@ export default function WordPreview({ legajo, downloadUrl }: Props) {
 
                     <div className="mb-4 flex items-center gap-3 rounded-xl border border-[#C9D6D1] bg-white px-4 py-3 text-sm text-[#5B6B66] shadow-sm">
                         <FileText
-                            className="shrink-0 text-[#6B8F71]"
+                            className="shrink-0 text-[#56735b]"
                             size={20}
                         />
                         <span>
@@ -149,7 +149,7 @@ export default function WordPreview({ legajo, downloadUrl }: Props) {
 
                     <article className="rounded-2xl border border-[#C9D6D1] bg-white px-5 py-8 shadow-[0_18px_50px_rgba(23,50,71,0.12)] sm:px-10 sm:py-10">
                         <header className="border-b border-[#C9D6D1] pb-6 text-center">
-                            <p className="text-xs font-bold tracking-[0.16em] text-[#6B8F71] uppercase">
+                            <p className="text-xs font-bold tracking-[0.16em] text-[#56735b] uppercase">
                                 PRODENYA · Promoción y Protección de Derechos
                             </p>
                             <h1 className="mt-4 text-3xl font-bold text-[#173247]">

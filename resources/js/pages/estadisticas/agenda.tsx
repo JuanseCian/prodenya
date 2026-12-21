@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import { CalendarCheck, CalendarClock, CalendarDays } from 'lucide-react';
 
 import { useFiltroCruzado } from '@/components/estadisticas-filtros';
 import {
@@ -42,7 +41,6 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                             label="Eventos"
                             value={props.kpis.agenda}
                             detail="Visibles para tu rol"
-                            icon={CalendarDays}
                             delta={delta('agenda')}
                             deltaLabel={deltaLabel}
                             serie={props.agendaPorPeriodo}
@@ -51,14 +49,12 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                             label="Realizados"
                             value={totalPorEstado('realizado')}
                             detail="En el período"
-                            icon={CalendarCheck}
                             tone="green"
                         />
                         <EstadisticaKpi
                             label="Programados"
                             value={totalPorEstado('programado')}
                             detail="Pendientes de realización"
-                            icon={CalendarClock}
                             tone="orange"
                         />
                     </section>
@@ -82,7 +78,7 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Por estado"
-                            description="Clic en un estado para filtrar"
+                            description="Seleccioná un estado para filtrar"
                         >
                             <GraficoDona
                                 titulo="Eventos por estado"

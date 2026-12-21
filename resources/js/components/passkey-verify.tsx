@@ -53,7 +53,7 @@ export default function PasskeyVerify({
                 >
                     {isLoading ? <Spinner /> : <KeyRound className="h-4 w-4" />}
                     {isLoading
-                        ? (loadingLabel ?? 'Authenticating...')
+                        ? (loadingLabel ?? 'Verificando...')
                         : (label ?? 'Ingresar con huella o rostro')}
                 </Button>
                 {error && (
@@ -65,9 +65,9 @@ export default function PasskeyVerify({
                 <div className="absolute inset-0 flex items-center">
                     <Separator className="w-full" />
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
+                <div className="relative flex justify-center text-xs">
                     <span className="bg-background px-2 text-muted-foreground">
-                        {separator ?? 'Or continue with email'}
+                        {separator ?? 'O ingresá con tu correo'}
                     </span>
                 </div>
             </div>

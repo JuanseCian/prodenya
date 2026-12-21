@@ -134,10 +134,10 @@ function Burbuja({
 function SinDatos({ alto = 220 }: { alto?: number }) {
     return (
         <div
-            className="grid place-items-center text-sm text-[var(--bi-muted)]"
-            style={{ height: alto }}
+            className="grid place-items-center px-2 text-center text-sm text-[var(--bi-muted)]"
+            style={{ minHeight: Math.min(alto, 120) }}
         >
-            No hay datos para el período y los filtros elegidos.
+            Sin datos para el período y los filtros elegidos.
         </div>
     );
 }
@@ -153,27 +153,29 @@ function TablaAccesible({
     filas: Array<Array<string | number>>;
 }) {
     return (
-        <table className="sr-only">
-            <caption>{titulo}</caption>
-            <thead>
-                <tr>
-                    {columnas.map((columna) => (
-                        <th key={columna} scope="col">
-                            {columna}
-                        </th>
-                    ))}
-                </tr>
-            </thead>
-            <tbody>
-                {filas.map((fila, index) => (
-                    <tr key={index}>
-                        {fila.map((celda, columna) => (
-                            <td key={columna}>{celda}</td>
+        <div className="sr-only">
+            <table>
+                <caption>{titulo}</caption>
+                <thead>
+                    <tr>
+                        {columnas.map((columna) => (
+                            <th key={columna} scope="col">
+                                {columna}
+                            </th>
                         ))}
                     </tr>
-                ))}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {filas.map((fila, index) => (
+                        <tr key={index}>
+                            {fila.map((celda, columna) => (
+                                <td key={columna}>{celda}</td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
     );
 }
 

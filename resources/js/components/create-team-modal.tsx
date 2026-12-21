@@ -33,10 +33,9 @@ export default function CreateTeamModal({ children }: PropsWithChildren) {
                     {({ errors, processing }) => (
                         <>
                             <DialogHeader>
-                                <DialogTitle>Crear un nuevo equipo</DialogTitle>
-                                <DialogDescription>
-                                    Creá un equipo para colaborar con otras
-                                    personas.
+                                <DialogTitle>Crear equipo</DialogTitle>
+                                <DialogDescription className="sr-only">
+                                    Ingresá el nombre del equipo.
                                 </DialogDescription>
                             </DialogHeader>
 

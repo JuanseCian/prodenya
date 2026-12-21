@@ -1,10 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import {
-    CalendarClock,
-    CheckCircle2,
-    Circle,
-    Plus,
-} from 'lucide-react';
+import { CalendarClock, CheckCircle2, Circle, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -47,10 +42,10 @@ interface Props {
 }
 
 const priorityClass: Record<string, string> = {
-    baja: 'bg-[#F1F5F3] text-[#60756B]',
-    normal: 'bg-[#F2F7FB] text-[#35627A]',
-    alta: 'bg-[#FBF5EA] text-[#9A6C2D]',
-    urgente: 'bg-[#FCF1F3] text-[#9B5964]',
+    baja: 'bg-[#F1F5F3] text-[#5d6f78]',
+    normal: 'bg-[#F2F7FB] text-[#2C4A5E]',
+    alta: 'bg-[#FBF5EA] text-[#8A5D10]',
+    urgente: 'bg-[#FCF1F3] text-[#A84635]',
 };
 
 export default function Tareas({
@@ -102,52 +97,38 @@ export default function Tareas({
             <Head title="Tareas" />
             <main className="admin-page-shell min-h-screen bg-background px-4 py-7 sm:px-6 sm:py-8 lg:px-8">
                 <div className="mx-auto max-w-5xl">
-                    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-xs font-semibold tracking-[0.14em] text-[#6B8F71] uppercase">
-                                Seguimiento
-                            </p>
-                            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl">
-                                Tareas
-                            </h1>
-                            <p className="mt-2 text-sm text-[#697586]">
-                                Tus pendientes de trabajo en un solo lugar.
-                            </p>
-                        </div>
+                    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <h1 className="text-2xl font-semibold tracking-tight text-[#173247] sm:text-3xl">
+                            Tareas
+                        </h1>
                         <Button
                             onClick={() => setOpen(true)}
-                            className="w-fit gap-2 bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                            className="min-h-11 w-full gap-2 bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-9 sm:w-fit"
                         >
                             <Plus className="size-4" /> Nueva tarea
                         </Button>
                     </div>
 
-                    <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                    <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
                         <CardContent className="p-0">
                             {tareas.length === 0 ? (
-                                <div className="px-6 py-20 text-center">
-                                    <CheckCircle2 className="mx-auto size-9 text-[#6B8F71]" />
-                                    <p className="mt-3 text-sm font-semibold text-[#2B2F36]">
-                                        No hay tareas para mostrar.
-                                    </p>
-                                    <p className="mt-1 text-sm text-[#697586]">
-                                        Las derivaciones del Mailbox aparecerán
-                                        aquí.
-                                    </p>
-                                </div>
+                                <p className="px-6 py-12 text-center text-sm text-[#616c7c]">
+                                    No hay tareas. Las derivaciones del Mailbox
+                                    aparecen acá.
+                                </p>
                             ) : (
                                 <div className="divide-y divide-[#EEF0ED]">
                                     {tareas.map((tarea) => (
                                         <article
                                             key={tarea.id}
-                                            className="flex items-start gap-4 px-5 py-5 sm:px-6"
+                                            className="flex items-start gap-2 px-3 py-4 sm:gap-3 sm:px-4"
                                         >
                                             <button
                                                 type="button"
                                                 onClick={() =>
                                                     cambiarEstado(tarea)
                                                 }
-                                                className="mt-0.5 shrink-0 text-[#6B8F71]"
+                                                className="-mt-2.5 grid size-11 shrink-0 place-items-center rounded-full text-[#39795B] hover:bg-[#F1F5F3]"
                                                 aria-label={
                                                     tarea.estado ===
                                                     'completada'
@@ -165,26 +146,28 @@ export default function Tareas({
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <h2
-                                                        className={`text-sm font-semibold ${tarea.estado === 'completada' ? 'text-[#8A9692] line-through' : 'text-[#173247]'}`}
+                                                        className={`min-w-0 text-sm font-semibold break-words ${tarea.estado === 'completada' ? 'text-[#5d6f78] line-through' : 'text-[#173247]'}`}
                                                     >
                                                         {tarea.titulo}
                                                     </h2>
                                                     <span
-                                                        className={`rounded-full px-2 py-1 text-[length:calc(10px_+_2px)] font-bold uppercase ${priorityClass[tarea.prioridad] ?? priorityClass.normal}`}
+                                                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold first-letter:uppercase ${priorityClass[tarea.prioridad] ?? priorityClass.normal}`}
                                                     >
                                                         {tarea.prioridad}
                                                     </span>
                                                 </div>
-                                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#697586]">
+                                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#616c7c]">
                                                     {tarea.asignado && (
                                                         <span className="inline-flex items-center gap-1.5">
                                                             <UserAvatar
                                                                 name={
-                                                                    tarea.asignado
+                                                                    tarea
+                                                                        .asignado
                                                                         .name
                                                                 }
                                                                 src={
-                                                                    tarea.asignado
+                                                                    tarea
+                                                                        .asignado
                                                                         .avatar
                                                                 }
                                                                 className="size-5"
@@ -220,7 +203,7 @@ export default function Tareas({
                                                     )}
                                                 </div>
                                             </div>
-                                            <span className="hidden rounded-full bg-[#F4F6F5] px-2.5 py-1 text-[length:calc(10px_+_2px)] font-semibold text-[#697586] sm:inline-flex">
+                                            <span className="inline-block shrink-0 rounded-full bg-[#F4F6F5] px-2.5 py-0.5 text-xs font-semibold text-[#616c7c] first-letter:uppercase">
                                                 {tarea.estado.replace('_', ' ')}
                                             </span>
                                         </article>
@@ -237,10 +220,10 @@ export default function Tareas({
                         <DialogTitle className="text-[#173247]">
                             Nueva tarea
                         </DialogTitle>
-                        <DialogDescription className="text-[#697586]">
+                        <DialogDescription className="text-[#616c7c]">
                             {puedeAsignarOtros
-                                ? 'Creá un pendiente para vos o asignalo a otra persona del equipo.'
-                                : 'Creá un pendiente para vos. Solo coordinación y administración pueden asignarlo a otra persona.'}
+                                ? 'Asignala a vos o a otra persona del equipo.'
+                                : 'Solo coordinación y administración pueden asignar tareas a otras personas.'}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-2">
@@ -252,7 +235,7 @@ export default function Tareas({
                                     setTitulo(event.target.value)
                                 }
                                 placeholder="Ej. Revisar informe del caso"
-                                className="h-10 border-[#D5D1C6] bg-white font-normal"
+                                className="h-11 border-[#D5D1C6] bg-white font-normal sm:h-10"
                             />
                         </label>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -263,7 +246,7 @@ export default function Tareas({
                                     onChange={(event) =>
                                         setPrioridad(event.target.value)
                                     }
-                                    className="h-10 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal"
+                                    className="h-11 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal sm:h-10"
                                 >
                                     <option value="baja">Baja</option>
                                     <option value="normal">Normal</option>
@@ -279,7 +262,7 @@ export default function Tareas({
                                     onChange={(event) =>
                                         setFechaLimite(event.target.value)
                                     }
-                                    className="h-10 border-[#D5D1C6] bg-white font-normal"
+                                    className="h-11 border-[#D5D1C6] bg-white font-normal sm:h-10"
                                 />
                             </label>
                         </div>
@@ -291,7 +274,7 @@ export default function Tareas({
                                     onChange={(event) =>
                                         setAsignadoA(event.target.value)
                                     }
-                                    className="h-10 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal"
+                                    className="h-11 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal sm:h-10"
                                 >
                                     {responsables.map((responsable) => (
                                         <option

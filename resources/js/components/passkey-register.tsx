@@ -28,7 +28,7 @@ export function getDefaultPasskeyName(): string {
         { pattern: /Windows/, name: 'Windows' },
     ].find(({ pattern }) => pattern.test(ua))?.name;
 
-    return [browser, os].filter(Boolean).join(' on ') || '';
+    return [browser, os].filter(Boolean).join(' en ') || '';
 }
 
 export default function PasskeyRegistration({ onSuccess }: Props) {
@@ -68,7 +68,11 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     if (!showForm) {
         return (
-            <Button variant="outline" onClick={() => setShowForm(true)}>
+            <Button
+                variant="outline"
+                className="min-h-11 w-full sm:w-auto"
+                onClick={() => setShowForm(true)}
+            >
                 Agregar llave de acceso
             </Button>
         );
@@ -77,7 +81,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     return (
         <form
             onSubmit={handleSubmit}
-            className="space-y-4 rounded-2xl border border-primary/20 bg-secondary/50 p-4"
+            className="space-y-4 rounded-xl border border-border bg-background p-4"
         >
             <div className="grid gap-2">
                 <Label htmlFor="passkey-name">Nombre de la llave</Label>
@@ -87,21 +91,27 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ej.: notebook del trabajo, teléfono"
-                    className="mt-1 block w-full border-foreground/20"
+                    className="block h-11 w-full"
                     autoFocus
                 />
-                <p className="text-xs text-muted-foreground">
-                    Un nombre te ayudará a identificarla más adelante.
-                </p>
             </div>
 
             {error && <InputError message={error} />}
 
-            <div className="flex gap-2">
-                <Button type="submit" disabled={isLoading || !name.trim()}>
+            <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                    type="submit"
+                    className="min-h-11"
+                    disabled={isLoading || !name.trim()}
+                >
                     {isLoading ? 'Registrando...' : 'Registrar llave de acceso'}
                 </Button>
-                <Button type="button" variant="ghost" onClick={handleCancel}>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className="min-h-11"
+                    onClick={handleCancel}
+                >
                     Cancelar
                 </Button>
             </div>

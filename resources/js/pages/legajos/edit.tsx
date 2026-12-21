@@ -60,7 +60,7 @@ export default function LegajoEdit({ legajo }: Props) {
                 <div className="mx-auto max-w-4xl">
                     <Link
                         href={`/legajos/${legajo.id}`}
-                        className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
+                        className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
                     >
                         <ArrowLeft size={15} />
                         Volver al legajo
@@ -72,12 +72,11 @@ export default function LegajoEdit({ legajo }: Props) {
                     >
                         Editar legajo
                     </h1>
-                    <p className="mt-2 mb-8 text-sm text-[#2B2F36]/65">
+                    <p className="mt-2 mb-6 text-sm break-words text-[#2B2F36]/75 sm:mb-8">
                         <span className="font-mono font-semibold text-[#2C4A5E]">
                             {legajo.numero_legajo}
                         </span>
-                        {legajo.persona && ` · ${legajo.persona}`}. El número y
-                        la persona no se pueden modificar.
+                        {legajo.persona && ` · ${legajo.persona}`}
                     </p>
 
                     <form onSubmit={submit} className="space-y-6">
@@ -86,8 +85,8 @@ export default function LegajoEdit({ legajo }: Props) {
                             etiquetas={ETIQUETAS}
                         />
 
-                        <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                            <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                        <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                            <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                                 <CardTitle
                                     className="text-base text-[#2C4A5E]"
                                     style={{ fontFamily: FONT_HEADING }}
@@ -95,19 +94,19 @@ export default function LegajoEdit({ legajo }: Props) {
                                     Datos del caso
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-5 px-5 py-6">
+                            <CardContent className="space-y-5 px-4 py-5 sm:px-5 sm:py-6">
                                 <div>
                                     <p className={labelClass}>Problemática</p>
-                                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DCE3DF] bg-[#F8FAF9] px-3.5 py-3 text-sm">
+                                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-[#DCE3DF] bg-[#F8FAF9] px-3.5 py-2 text-sm">
                                         <span className="font-semibold text-[#2C4A5E]">
                                             {legajo.problematica ??
                                                 'Sin problemática registrada'}
                                         </span>
                                         <Link
                                             href={`/legajos/${legajo.id}#problematica`}
-                                            className="text-xs font-semibold text-[#2C4A5E] hover:underline"
+                                            className="inline-flex min-h-11 items-center text-xs font-semibold text-[#2C4A5E] hover:underline sm:min-h-9"
                                         >
-                                            Cambiarla desde la ficha del legajo
+                                            Cambiar desde la ficha
                                         </Link>
                                     </div>
                                 </div>
@@ -185,7 +184,7 @@ export default function LegajoEdit({ legajo }: Props) {
                                         className={labelClass}
                                     >
                                         Observaciones{' '}
-                                        <span className="font-normal text-[#2B2F36]/45">
+                                        <span className="font-normal text-[#2B2F36]/70">
                                             (opcional)
                                         </span>
                                     </Label>
@@ -213,7 +212,7 @@ export default function LegajoEdit({ legajo }: Props) {
                         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
                             <Link
                                 href={`/legajos/${legajo.id}`}
-                                className="inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-semibold text-[#2B2F36]/65 transition hover:bg-white hover:text-[#2B2F36]"
+                                className="inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-semibold text-[#2B2F36]/80 transition hover:bg-white hover:text-[#2B2F36]"
                             >
                                 Cancelar
                             </Link>

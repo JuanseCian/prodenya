@@ -90,7 +90,7 @@ export function Blank({
 
         return (
             <span
-                className={`mx-1 border-b border-dotted border-[#2B2F36]/50 px-1 align-baseline font-semibold text-[#173247] ${
+                className={`mx-1 border-b border-dotted border-[#2B2F36]/70 px-1 align-baseline font-semibold text-[#173247] ${
                     texto ? 'inline break-words' : `inline-block ${ancho}`
                 }`}
             >
@@ -112,7 +112,7 @@ export function Blank({
             className={`mx-1 inline-block max-w-full ${ancho} rounded-sm border-0 border-b-2 border-dotted px-1 py-0 align-baseline font-[inherit] leading-snug text-[#173247] text-[inherit] outline-none placeholder:font-normal placeholder:text-[#8A6A35]/60 focus:border-solid focus:border-[#2C4A5E] focus:bg-[#FFF3C4] ${
                 error
                     ? 'border-[#9B5964] bg-[#FCF1F3]'
-                    : 'border-[#2B2F36]/50 bg-[#FFFBEA]'
+                    : 'border-[#2B2F36]/70 bg-[#FFFBEA]'
             }`}
         />
     );
@@ -160,7 +160,7 @@ export function Firma({
                                 : ''}
                         </span>
                     ) : (
-                        <span className="text-xs text-[#697586] italic">
+                        <span className="text-xs text-[#616c7c] italic">
                             Sin firmar
                         </span>
                     )}
@@ -269,7 +269,7 @@ function DeclaracionJurada(props: Props) {
                             setParte('mes', event.target.value)
                         }
                         aria-label="mes"
-                        className="mx-1 inline-block w-36 rounded-sm border-0 border-b-2 border-dotted border-[#2B2F36]/50 bg-[#FFFBEA] px-1 py-0 font-[inherit] text-[#173247] text-[inherit] outline-none focus:border-solid focus:border-[#2C4A5E]"
+                        className="mx-1 inline-block w-36 rounded-sm border-0 border-b-2 border-dotted border-[#2B2F36]/70 bg-[#FFFBEA] px-1 py-0 font-[inherit] text-[#173247] text-[inherit] outline-none focus:border-solid focus:border-[#2C4A5E]"
                     >
                         <option value="">mes</option>
                         {MESES.map((nombre, index) => (

@@ -5,7 +5,6 @@ import {
     CircleDashed,
     Download,
     FilePen,
-    FileText,
     Plus,
     RefreshCw,
     Trash2,
@@ -68,7 +67,7 @@ const ACCEPT =
     'application/pdf,image/jpeg,image/png,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 const inputClass =
-    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
 const formatDate = (value: string): string =>
     new Intl.DateTimeFormat('es-AR').format(new Date(`${value}T12:00:00`));
@@ -196,11 +195,11 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
     const botonArchivo = (archivo: AuhArchivo) => (
         <a
             href={archivo.descarga_url}
-            className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5]"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:min-h-0"
         >
             <Download className="size-3.5 shrink-0" />
             <span className="truncate">{archivo.nombre}</span>
-            <span className="shrink-0 font-normal text-[#697586]">
+            <span className="shrink-0 font-normal text-[#616c7c]">
                 {formatSize(archivo.tamanio)}
                 {archivo.subido_en && ` · ${formatDate(archivo.subido_en)}`}
             </span>
@@ -223,7 +222,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                         {archivo ? (
                             <CheckCircle2 className="size-4 text-[#397461]" />
                         ) : (
-                            <CircleDashed className="size-4 text-[#B08D57]" />
+                            <CircleDashed className="size-4 text-[#8A5D10]" />
                         )}
                         <span className="text-sm font-semibold text-[#173247]">
                             {auh.tipos[tipo]}
@@ -245,7 +244,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                         </Badge>
                     </div>
                     {esPlanilla && (
-                        <p className="text-xs text-[#697586]">
+                        <p className="text-xs text-[#616c7c]">
                             {archivo
                                 ? archivo.firmas.length > 0
                                     ? `Firmada en el sistema por ${archivo.firmas
@@ -267,14 +266,14 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                 </div>
 
                 {puedeGestionar && (
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {auh.planillas.includes(tipo) && (
                             <button
                                 type="button"
                                 onClick={() =>
                                     setPlanillaAbierta(tipo as TipoPlanilla)
                                 }
-                                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5]"
+                                className="inline-flex h-11 items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:h-9"
                             >
                                 <FilePen className="size-3.5" />
                                 {archivo
@@ -292,7 +291,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                         />
                         <label
                             htmlFor={inputId}
-                            className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-semibold transition ${
+                            className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg px-3 sm:h-9 text-xs font-semibold transition ${
                                 archivo
                                     ? 'border border-[#DCE3DF] bg-white text-[#2C4A5E] hover:bg-[#F4F6F5]'
                                     : 'bg-[#2C4A5E] text-white hover:bg-[#173247]'
@@ -315,7 +314,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                             <button
                                 type="button"
                                 onClick={() => quitar(archivo)}
-                                className="rounded-lg p-2 text-[#9B5964] hover:bg-[#FCF1F3]"
+                                className="grid size-11 place-items-center rounded-lg text-[#9B5964] hover:bg-[#FCF1F3] sm:size-9"
                                 aria-label={`Quitar ${auh.tipos[tipo]}`}
                             >
                                 <Trash2 className="size-4" />
@@ -328,7 +327,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
     };
 
     return (
-        <Card className="gap-0 overflow-hidden rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+        <Card className="gap-0 overflow-hidden rounded-2xl border-[#DCE3DF] !bg-white py-0">
             <CardHeader
                 className={`bg-[#F8FAF9] px-5 py-4 ${abierta ? 'border-b border-[#E4E8E5]' : ''}`}
             >
@@ -337,12 +336,11 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                     onClick={alternar}
                     aria-expanded={abierta}
                     aria-controls="seccion-auh"
-                    className="-m-1 flex w-full min-w-0 flex-wrap items-center gap-2 rounded-lg p-1 text-left transition hover:bg-[#EEF3F0]"
+                    className="-m-1 flex min-h-11 w-full min-w-0 flex-wrap items-center gap-2 rounded-lg p-1 text-left transition hover:bg-[#EEF3F0] sm:min-h-0"
                 >
                     <ChevronDown
-                        className={`size-4 shrink-0 text-[#697586] transition-transform ${abierta ? '' : '-rotate-90'}`}
+                        className={`size-4 shrink-0 text-[#616c7c] transition-transform ${abierta ? '' : '-rotate-90'}`}
                     />
-                    <FileText size={18} className="text-[#6B8F71]" />
                     <CardTitle className="text-base font-semibold text-[#2C4A5E]">
                         Asignación Universal por Hijo (AUH)
                     </CardTitle>
@@ -365,11 +363,8 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                     )}
                 </button>
                 {abierta && (
-                    <p className="mt-1 text-sm text-[#2B2F36]/60">
-                        Completá y firmá cada planilla en el sistema, o subí el
-                        escaneo firmado en papel. Sumá la documentación del
-                        niño/a y su responsable (PDF, Word, JPG o PNG de hasta
-                        20 MB).
+                    <p className="mt-1 text-sm text-[#5d6f78]">
+                        Archivos PDF, Word, JPG o PNG de hasta 20 MB.
                     </p>
                 )}
             </CardHeader>
@@ -401,9 +396,8 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                     <h3 className="text-sm font-semibold text-[#2C4A5E]">
                         {auh.tipos[auh.tipo_otra]}
                     </h3>
-                    <p className="mt-1 text-xs text-[#697586]">
-                        Constancias de CUIL, escolaridad, controles de salud u
-                        otro respaldo del trámite.
+                    <p className="mt-1 text-xs text-[#616c7c]">
+                        Por ejemplo: CUIL, escolaridad o controles de salud.
                     </p>
 
                     {otros.length > 0 ? (
@@ -423,7 +417,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                                         <button
                                             type="button"
                                             onClick={() => quitar(archivo)}
-                                            className="self-start rounded-lg p-2 text-[#9B5964] hover:bg-[#FCF1F3] sm:self-center"
+                                            className="grid size-11 place-items-center self-start rounded-lg text-[#9B5964] hover:bg-[#FCF1F3] sm:size-9 sm:self-center"
                                             aria-label={`Quitar ${archivo.descripcion ?? archivo.nombre}`}
                                         >
                                             <Trash2 className="size-4" />
@@ -434,8 +428,8 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                         </ul>
                     ) : (
                         !puedeGestionar && (
-                            <p className="mt-3 rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-4 text-sm text-[#697586]">
-                                No hay otra documentación cargada.
+                            <p className="mt-3 rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-4 text-sm text-[#616c7c]">
+                                Sin otra documentación.
                             </p>
                         )
                     )}
@@ -478,6 +472,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                                 type="submit"
                                 variant="outline"
                                 disabled={subiendoTipo !== null}
+                                className="min-h-11 sm:min-h-0"
                             >
                                 <Plus className="size-4" />
                                 {subiendoTipo === auh.tipo_otra

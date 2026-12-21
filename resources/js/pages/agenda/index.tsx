@@ -1,6 +1,5 @@
 import { Head, router } from '@inertiajs/react';
 import {
-    CalendarDays,
     ChevronLeft,
     ChevronRight,
     Clock3,
@@ -186,29 +185,20 @@ export default function Agenda({ eventos }: Props) {
             <Head title="Agenda" />
             <main className="admin-page-shell min-h-screen bg-background px-4 py-7 sm:px-6 sm:py-8 lg:px-8">
                 <div className="mx-auto max-w-6xl">
-                    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-xs font-semibold tracking-[0.14em] text-[#6B8F71] uppercase">
-                                Organización
-                            </p>
-                            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl">
-                                Agenda
-                            </h1>
-                            <p className="mt-2 text-sm text-[#697586]">
-                                Elegí una fecha para consultar o cargar
-                                actividades.
-                            </p>
-                        </div>
+                    <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <h1 className="text-2xl font-semibold tracking-tight text-[#173247] sm:text-3xl">
+                            Agenda
+                        </h1>
                         <Button
                             onClick={() => openCreate()}
-                            className="w-fit gap-2 bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                            className="min-h-11 w-full gap-2 bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-9 sm:w-fit"
                         >
                             <Plus className="size-4" /> Nuevo evento
                         </Button>
                     </div>
 
                     <div
-                        className="mb-5 flex w-fit rounded-lg border border-[#DCE3DF] bg-white p-1 shadow-sm"
+                        className="mb-5 flex w-full rounded-lg border border-[#DCE3DF] bg-white p-1 sm:w-fit"
                         role="tablist"
                         aria-label="Tipo de agenda"
                     >
@@ -217,7 +207,7 @@ export default function Agenda({ eventos }: Props) {
                             role="tab"
                             aria-selected={scope === 'personal'}
                             onClick={() => setScope('personal')}
-                            className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition ${scope === 'personal' ? 'bg-[#EAF3ED] text-[#173247]' : 'text-[#697586] hover:bg-[#F4F6F5]'}`}
+                            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition sm:min-h-9 sm:flex-none ${scope === 'personal' ? 'bg-[#EAF3ED] text-[#173247]' : 'text-[#616c7c] hover:bg-[#F4F6F5]'}`}
                         >
                             <UserRound className="size-4" /> Mi agenda
                         </button>
@@ -226,31 +216,25 @@ export default function Agenda({ eventos }: Props) {
                             role="tab"
                             aria-selected={scope === 'general'}
                             onClick={() => setScope('general')}
-                            className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition ${scope === 'general' ? 'bg-[#EAF3ED] text-[#173247]' : 'text-[#697586] hover:bg-[#F4F6F5]'}`}
+                            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition sm:min-h-9 sm:flex-none ${scope === 'general' ? 'bg-[#EAF3ED] text-[#173247]' : 'text-[#616c7c] hover:bg-[#F4F6F5]'}`}
                         >
                             <UsersRound className="size-4" /> Agenda general
                         </button>
                     </div>
 
                     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.75fr)]">
-                        <Card className="overflow-hidden py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                        <Card className="overflow-hidden py-0 shadow-sm">
                             <CardContent className="p-0">
-                                <div className="flex items-center justify-between border-b px-4 py-4 sm:px-6">
-                                    <div>
-                                        <p className="text-xs font-semibold tracking-[0.12em] text-[#6B8F71] uppercase">
-                                            {scope === 'personal'
-                                                ? 'Solo vos'
-                                                : 'Compartida con todos'}
-                                        </p>
-                                        <h2 className="mt-1 text-lg font-semibold text-[#173247] capitalize">
-                                            {formatMonth(month)}
-                                        </h2>
-                                    </div>
+                                <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
+                                    <h2 className="text-lg font-semibold text-[#173247] first-letter:uppercase">
+                                        {formatMonth(month)}
+                                    </h2>
                                     <div className="flex items-center gap-1">
                                         <Button
                                             type="button"
                                             variant="outline"
                                             size="icon"
+                                            className="size-11 sm:size-9"
                                             onClick={() => changeMonth(-1)}
                                             aria-label="Mes anterior"
                                         >
@@ -260,6 +244,7 @@ export default function Agenda({ eventos }: Props) {
                                             type="button"
                                             variant="outline"
                                             size="icon"
+                                            className="size-11 sm:size-9"
                                             onClick={() => changeMonth(1)}
                                             aria-label="Mes siguiente"
                                         >
@@ -267,13 +252,13 @@ export default function Agenda({ eventos }: Props) {
                                         </Button>
                                     </div>
                                 </div>
-                                <div className="overflow-x-auto">
-                                    <div className="min-w-[560px]">
+                                <div>
+                                    <div>
                                         <div className="grid grid-cols-7 border-b border-[#EEF0ED] bg-[#FBFCFB]">
                                             {weekDays.map((day) => (
                                                 <div
                                                     key={day}
-                                                    className="px-1 py-3 text-center text-[length:calc(10px_+_2px)] font-bold tracking-[0.08em] text-[#819197] uppercase sm:text-xs"
+                                                    className="px-1 py-2.5 text-center text-xs font-semibold text-[#5d6f78] sm:py-3"
                                                 >
                                                     {day}
                                                 </div>
@@ -299,15 +284,37 @@ export default function Agenda({ eventos }: Props) {
                                                         onClick={() =>
                                                             selectDate(day)
                                                         }
-                                                        className={`min-h-24 border-r border-b border-[#EEF0ED] p-1.5 text-left transition last:border-r-0 hover:bg-[#F4F8F5] sm:min-h-28 sm:p-2 ${isSelected ? 'bg-[#EEF7F0] shadow-[inset_0_0_0_2px_#6B8F71]' : ''} ${!isCurrentMonth ? 'bg-[#FBFCFB] text-[#B4BFBC]' : ''}`}
+                                                        className={`flex min-h-14 min-w-0 flex-col items-center border-r border-b border-[#EEF0ED] p-1 text-left transition last:border-r-0 hover:bg-[#F4F8F5] sm:min-h-28 sm:items-stretch sm:p-2 ${isSelected ? 'bg-[#EEF7F0] shadow-[inset_0_0_0_2px_#39795B]' : ''} ${!isCurrentMonth ? 'bg-[#FBFCFB]' : ''}`}
                                                         aria-label={`${key}${dayEvents.length ? `, ${dayEvents.length} eventos` : ''}`}
                                                     >
                                                         <span
-                                                            className={`inline-flex size-7 items-center justify-center rounded-full text-xs font-semibold ${isToday ? 'bg-[#2C4A5E] text-white' : isSelected ? 'text-[#397461]' : isCurrentMonth ? 'text-[#49616D]' : 'text-[#B4BFBC]'}`}
+                                                            className={`inline-flex size-7 items-center justify-center rounded-full text-xs ${isToday ? 'bg-[#2C4A5E] font-semibold text-white' : isSelected ? 'font-semibold text-[#285E46]' : isCurrentMonth ? 'font-semibold text-[#203846]' : 'font-normal text-[#616c7c]'}`}
                                                         >
                                                             {day.getDate()}
                                                         </span>
-                                                        <span className="mt-1 block space-y-1">
+                                                        {dayEvents.length >
+                                                            0 && (
+                                                            <span
+                                                                className="mt-1 flex gap-0.5 sm:hidden"
+                                                                aria-hidden="true"
+                                                            >
+                                                                {dayEvents
+                                                                    .slice(0, 3)
+                                                                    .map(
+                                                                        (
+                                                                            evento,
+                                                                        ) => (
+                                                                            <span
+                                                                                key={
+                                                                                    evento.id
+                                                                                }
+                                                                                className="size-1.5 rounded-full bg-[#39795B]"
+                                                                            />
+                                                                        ),
+                                                                    )}
+                                                            </span>
+                                                        )}
+                                                        <span className="mt-1 hidden space-y-1 sm:block">
                                                             {dayEvents
                                                                 .slice(0, 2)
                                                                 .map(
@@ -318,7 +325,7 @@ export default function Agenda({ eventos }: Props) {
                                                                             key={
                                                                                 evento.id
                                                                             }
-                                                                            className="block truncate rounded bg-[#EAF3ED] px-1 py-0.5 text-[length:calc(10px_+_2px)] font-semibold text-[#397461]"
+                                                                            className="block truncate rounded bg-[#EAF3ED] px-1 py-0.5 text-xs font-semibold text-[#285E46]"
                                                                         >
                                                                             {
                                                                                 evento.titulo
@@ -328,7 +335,7 @@ export default function Agenda({ eventos }: Props) {
                                                                 )}
                                                             {dayEvents.length >
                                                                 2 && (
-                                                                <span className="block px-1 text-[length:calc(10px_+_2px)] font-semibold text-[#697586]">
+                                                                <span className="block px-1 text-xs font-semibold text-[#616c7c]">
                                                                     +
                                                                     {dayEvents.length -
                                                                         2}{' '}
@@ -345,23 +352,17 @@ export default function Agenda({ eventos }: Props) {
                             </CardContent>
                         </Card>
 
-                        <Card className="h-fit py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                        <Card className="h-fit py-0 shadow-sm">
                             <CardContent className="p-5 sm:p-6">
                                 <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <p className="text-xs font-semibold tracking-[0.12em] text-[#6B8F71] uppercase">
-                                            {scope === 'personal'
-                                                ? 'Mi agenda'
-                                                : 'Agenda general'}
-                                        </p>
-                                        <h2 className="mt-2 text-xl font-semibold text-[#173247] capitalize">
-                                            {formatSelectedDate(selectedDate)}
-                                        </h2>
-                                    </div>
+                                    <h2 className="min-w-0 text-lg font-semibold text-[#173247] first-letter:uppercase">
+                                        {formatSelectedDate(selectedDate)}
+                                    </h2>
                                     <Button
                                         type="button"
                                         variant="outline"
                                         size="icon"
+                                        className="size-11 shrink-0 sm:size-9"
                                         onClick={() => openCreate()}
                                         aria-label="Agregar evento en esta fecha"
                                     >
@@ -370,15 +371,14 @@ export default function Agenda({ eventos }: Props) {
                                 </div>
                                 <div className="mt-5 space-y-3">
                                     {selectedEvents.length === 0 ? (
-                                        <div className="rounded-lg border border-dashed border-[#DCE3DF] px-4 py-8 text-center">
-                                            <CalendarDays className="mx-auto size-8 text-[#9AB8A3]" />
-                                            <p className="mt-3 text-sm font-semibold text-[#2B2F36]">
+                                        <div className="rounded-lg border border-dashed border-[#DCE3DF] px-4 py-6 text-center">
+                                            <p className="text-sm text-[#2B2F36]">
                                                 No hay eventos para esta fecha.
                                             </p>
                                             <button
                                                 type="button"
                                                 onClick={() => openCreate()}
-                                                className="mt-2 text-sm font-semibold text-[#397461] hover:underline"
+                                                className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[#285E46] hover:underline sm:min-h-8"
                                             >
                                                 Agregar actividad
                                             </button>
@@ -392,11 +392,11 @@ export default function Agenda({ eventos }: Props) {
                                                 <div className="flex items-start justify-between gap-3">
                                                     <div className="min-w-0">
                                                         <div className="flex flex-wrap items-center gap-2">
-                                                            <h3 className="text-sm font-semibold text-[#173247]">
+                                                            <h3 className="min-w-0 text-sm font-semibold break-words text-[#173247]">
                                                                 {evento.titulo}
                                                             </h3>
                                                             <span
-                                                                className={`rounded-full px-2 py-1 text-[length:calc(10px_+_2px)] font-semibold ${evento.es_aviso ? 'bg-[#FFF3DC] text-[#8A5A16]' : 'bg-[#EAF3ED] text-[#397461]'}`}
+                                                                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${evento.es_aviso ? 'bg-[#FFF3DC] text-[#8A5D10]' : 'bg-[#EAF3ED] text-[#285E46]'}`}
                                                             >
                                                                 {tipoLabels[
                                                                     evento.tipo
@@ -405,7 +405,7 @@ export default function Agenda({ eventos }: Props) {
                                                             </span>
                                                         </div>
                                                         {evento.notas && (
-                                                            <p className="mt-2 text-sm whitespace-pre-line text-[#4A5563]">
+                                                            <p className="mt-2 text-sm break-words whitespace-pre-line text-[#2B2F36]">
                                                                 {evento.notas}
                                                             </p>
                                                         )}
@@ -417,12 +417,12 @@ export default function Agenda({ eventos }: Props) {
                                                                     }
                                                                     target="_blank"
                                                                     rel="noreferrer"
-                                                                    className="mt-2 inline-block text-xs font-semibold text-[#397461] hover:underline"
+                                                                    className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-[#285E46] hover:underline sm:min-h-8 sm:text-xs"
                                                                 >
                                                                     Abrir enlace
                                                                 </a>
                                                             )}
-                                                        <div className="mt-3 space-y-1.5 text-xs text-[#697586]">
+                                                        <div className="mt-3 flex flex-col items-start gap-1.5 text-xs text-[#616c7c]">
                                                             <p className="inline-flex items-center gap-1.5">
                                                                 <Clock3 className="size-3.5" />
                                                                 {formatEvent(
@@ -472,7 +472,7 @@ export default function Agenda({ eventos }: Props) {
                                                             onClick={() =>
                                                                 eliminar(evento)
                                                             }
-                                                            className="rounded-md p-2 text-[#9B5964] transition hover:bg-[#FCF1F3]"
+                                                            className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-md text-[#A84635] transition hover:bg-[#FCF1F3] sm:size-9"
                                                             aria-label={`Eliminar ${evento.titulo}`}
                                                         >
                                                             <Trash2 className="size-4" />
@@ -480,7 +480,7 @@ export default function Agenda({ eventos }: Props) {
                                                     )}
                                                 </div>
                                                 {evento.legajos.length > 0 && (
-                                                    <p className="mt-3 border-t border-[#E3EAE5] pt-3 text-xs text-[#697586]">
+                                                    <p className="mt-3 border-t border-[#E3EAE5] pt-3 text-xs text-[#616c7c]">
                                                         {evento.legajos
                                                             .map(
                                                                 (legajo) =>
@@ -505,9 +505,8 @@ export default function Agenda({ eventos }: Props) {
                         <DialogTitle className="text-[#173247]">
                             Nuevo evento
                         </DialogTitle>
-                        <DialogDescription className="text-[#697586]">
-                            Elegí si el evento es solo tuyo o si querés
-                            compartirlo con todos los usuarios.
+                        <DialogDescription className="text-[#616c7c]">
+                            Los eventos generales los ven todos los usuarios.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-2">
@@ -519,7 +518,7 @@ export default function Agenda({ eventos }: Props) {
                                     setTitulo(event.target.value)
                                 }
                                 placeholder="Ej. Entrevista de seguimiento"
-                                className="h-10 border-[#D5D1C6] bg-white font-normal"
+                                className="h-11 border-[#D5D1C6] bg-white font-normal sm:h-10"
                             />
                         </label>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -530,7 +529,7 @@ export default function Agenda({ eventos }: Props) {
                                     onChange={(event) =>
                                         setTipo(event.target.value)
                                     }
-                                    className="h-10 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal"
+                                    className="h-11 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal sm:h-10"
                                 >
                                     <option value="reunion">Reunión</option>
                                     <option value="entrevista">
@@ -551,7 +550,7 @@ export default function Agenda({ eventos }: Props) {
                                     onChange={(event) =>
                                         setFechaInicio(event.target.value)
                                     }
-                                    className="h-10 border-[#D5D1C6] bg-white font-normal"
+                                    className="h-11 border-[#D5D1C6] bg-white font-normal sm:h-10"
                                 />
                             </label>
                         </div>
@@ -562,7 +561,7 @@ export default function Agenda({ eventos }: Props) {
                                 onChange={(event) =>
                                     setVisibilidad(event.target.value as Scope)
                                 }
-                                className="h-10 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal"
+                                className="h-11 rounded-md border border-[#D5D1C6] bg-white px-3 text-sm font-normal sm:h-10"
                             >
                                 <option value="personal">
                                     Personal · solo yo
@@ -580,7 +579,7 @@ export default function Agenda({ eventos }: Props) {
                                     setLugar(event.target.value)
                                 }
                                 placeholder="Ej. Sede central o enlace de videollamada"
-                                className="h-10 border-[#D5D1C6] bg-white font-normal"
+                                className="h-11 border-[#D5D1C6] bg-white font-normal sm:h-10"
                             />
                         </label>
                     </div>

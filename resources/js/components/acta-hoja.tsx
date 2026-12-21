@@ -60,7 +60,7 @@ const FIRMANTES_DEL_SERVICIO = ['equipo', 'autoridad'];
 function ResponsableFijo({ nombre }: { nombre: string }) {
     return (
         <span
-            className={`mx-1 inline border-b border-dotted border-[#2B2F36]/50 px-1 align-baseline ${
+            className={`mx-1 inline border-b border-dotted border-[#2B2F36]/70 px-1 align-baseline ${
                 nombre
                     ? 'font-semibold text-[#173247]'
                     : 'text-[#8A6A35]/70 italic'
@@ -214,7 +214,7 @@ function FechaEnPartes({
                     value={partes.mes}
                     onChange={(event) => cambiar('mes', event.target.value)}
                     aria-label="mes"
-                    className="mx-1 inline-block w-32 rounded-sm border-0 border-b-2 border-dotted border-[#2B2F36]/50 bg-[#FFFBEA] px-1 py-0 font-[inherit] text-[#173247] text-[inherit] outline-none focus:border-solid focus:border-[#2C4A5E]"
+                    className="mx-1 inline-block w-32 rounded-sm border-0 border-b-2 border-dotted border-[#2B2F36]/70 bg-[#FFFBEA] px-1 py-0 font-[inherit] text-[#173247] text-[inherit] outline-none focus:border-solid focus:border-[#2C4A5E]"
                 >
                     <option value="">mes</option>
                     {MESES.map((nombre, index) => (

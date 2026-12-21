@@ -12,7 +12,6 @@ import {
     Unlink,
     UserPlus,
     UserRound,
-    UsersRound,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
@@ -117,7 +116,7 @@ const capitalizar = (texto: string) =>
     texto.charAt(0).toUpperCase() + texto.slice(1);
 
 const campoClass =
-    'mt-1.5 block h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#2B2F36] outline-none placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+    'mt-1.5 block h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#2B2F36] outline-none placeholder:text-[#616c7c] focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
 const etiquetaClass = 'text-xs font-semibold text-[#2C4A5E]';
 
@@ -198,7 +197,7 @@ function CamposFamiliar({
                 type="button"
                 onClick={() => setAbiertos(!abiertos)}
                 aria-expanded={mostrarExtras}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2C4A5E] hover:underline"
+                className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-[#2C4A5E] hover:underline sm:min-h-0"
             >
                 <ChevronDown
                     size={14}
@@ -424,13 +423,13 @@ function ResultadoPersona({
                             </span>
                         )}
                     </p>
-                    <p className="truncate text-xs text-[#697586]">
+                    <p className="truncate text-xs text-[#616c7c]">
                         {detallePersona(persona)}
                     </p>
                 </div>
             </div>
             {esElLegajo || yaVinculada ? (
-                <span className="shrink-0 text-xs text-[#697586]">
+                <span className="shrink-0 text-xs text-[#616c7c]">
                     {esElLegajo ? 'Es este legajo' : 'Ya vinculada'}
                 </span>
             ) : (
@@ -439,6 +438,7 @@ function ResultadoPersona({
                     size="sm"
                     variant="outline"
                     onClick={() => onUsar(persona)}
+                    className="min-h-11 shrink-0 sm:min-h-0"
                 >
                     <Link2 size={14} />
                     Vincular
@@ -554,7 +554,7 @@ function AgregarFamiliar({
                 type="button"
                 onClick={() => form.setData('tipo_vinculo', tipo)}
                 aria-pressed={activo}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition ${
+                className={`inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm transition sm:h-9 ${
                     activo
                         ? 'border-[#2C4A5E] bg-[#2C4A5E] text-white shadow-sm'
                         : 'border-[#D5D1C6] bg-white text-[#2B2F36] hover:border-[#2C4A5E]/50 hover:bg-[#F4F7F5]'
@@ -581,10 +581,10 @@ function AgregarFamiliar({
                 setModo(valor);
                 form.clearErrors();
             }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition sm:min-h-0 ${
                 modo === valor
                     ? 'bg-white text-[#173247] shadow-sm'
-                    : 'text-[#697586] hover:text-[#2C4A5E]'
+                    : 'text-[#616c7c] hover:text-[#2C4A5E]'
             }`}
         >
             {icono}
@@ -599,8 +599,7 @@ function AgregarFamiliar({
                     <DialogTitle>Agregar familiar</DialogTitle>
                     <DialogDescription>
                         Buscá primero si ya está en el sistema. Si no está,
-                        registralo como externo: si más adelante abre su propio
-                        legajo, se lo reconoce y conserva esta red familiar.
+                        registralo como externo.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -629,12 +628,12 @@ function AgregarFamiliar({
                                         )
                                     }
                                     aria-label="Otro vínculo"
-                                    className={`h-9 rounded-full border px-3 text-sm outline-none focus:ring-2 focus:ring-[#2C4A5E]/20 ${
+                                    className={`h-11 rounded-full border px-3 text-sm outline-none focus:ring-2 focus:ring-[#2C4A5E]/20 sm:h-9 ${
                                         otrosVinculos.includes(
                                             form.data.tipo_vinculo,
                                         )
                                             ? 'border-[#2C4A5E] bg-[#2C4A5E] text-white'
-                                            : 'border-[#D5D1C6] bg-white text-[#697586]'
+                                            : 'border-[#D5D1C6] bg-white text-[#616c7c]'
                                     }`}
                                 >
                                     <option value="">Otro vínculo…</option>
@@ -687,16 +686,11 @@ function AgregarFamiliar({
                                             <p className="mt-0.5 text-xs text-[#41634A]">
                                                 {detallePersona(elegida)}
                                             </p>
-                                            <p className="mt-1 text-xs text-[#41634A]/80">
-                                                Se vincula la persona que ya
-                                                está en el sistema, con sus
-                                                datos.
-                                            </p>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={cambiarPersona}
-                                            className="shrink-0 text-xs font-semibold text-[#2C4A5E] hover:underline"
+                                            className="min-h-11 shrink-0 text-xs font-semibold text-[#2C4A5E] underline sm:min-h-0"
                                         >
                                             Cambiar
                                         </button>
@@ -710,7 +704,7 @@ function AgregarFamiliar({
                                             </span>
                                             <Search
                                                 size={16}
-                                                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#697586]"
+                                                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#616c7c]"
                                             />
                                             <input
                                                 type="search"
@@ -726,7 +720,7 @@ function AgregarFamiliar({
                                             {resultados.buscando && (
                                                 <LoaderCircle
                                                     size={15}
-                                                    className="absolute top-1/2 right-3 -translate-y-1/2 animate-spin text-[#697586]"
+                                                    className="absolute top-1/2 right-3 -translate-y-1/2 animate-spin text-[#616c7c]"
                                                 />
                                             )}
                                         </label>
@@ -755,7 +749,7 @@ function AgregarFamiliar({
                                         )}
 
                                         {sinResultados && (
-                                            <div className="rounded-xl border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-4 text-sm text-[#697586]">
+                                            <div className="rounded-xl border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-4 text-sm text-[#616c7c]">
                                                 No encontramos a nadie con «
                                                 {busqueda.trim()}».
                                                 <button
@@ -771,10 +765,9 @@ function AgregarFamiliar({
                                         )}
 
                                         {busqueda.trim().length < 2 && (
-                                            <p className="text-xs text-[#697586]">
-                                                Aparecen personas con legajo y
-                                                familiares externos ya
-                                                registrados en otras redes.
+                                            <p className="text-xs text-[#616c7c]">
+                                                Incluye personas con legajo y
+                                                familiares de otras redes.
                                             </p>
                                         )}
                                     </div>
@@ -794,11 +787,10 @@ function AgregarFamiliar({
                                         barrios={barrios}
                                         prefijoId="familiar-nuevo"
                                     />
-                                    <p className="text-xs text-[#697586]">
-                                        Cargá DNI y fecha de nacimiento si los
-                                        tenés: si es menor y después abre su
-                                        propio legajo, con esos datos se lo
-                                        reconoce.
+                                    <p className="text-xs text-[#616c7c]">
+                                        Si es menor, cargá DNI y fecha de
+                                        nacimiento: sirven para reconocerlo si
+                                        abre su propio legajo.
                                     </p>
 
                                     {duplicados.personas.length > 0 && (
@@ -807,9 +799,8 @@ function AgregarFamiliar({
                                             className="overflow-hidden rounded-xl border border-[#E7D3A6] bg-white"
                                         >
                                             <h4 className="border-b border-[#F0E3C2] bg-[#FFF8E6] px-4 py-2 text-xs font-semibold text-[#8A5D10]">
-                                                Puede que ya esté en el sistema:
-                                                vinculalo en lugar de
-                                                registrarlo de nuevo
+                                                Puede que ya esté en el sistema.
+                                                Vinculalo en vez de registrarlo.
                                             </h4>
                                             <ul className="divide-y divide-[#E4E8E5]">
                                                 {duplicados.personas.map(
@@ -850,20 +841,24 @@ function AgregarFamiliar({
                     </fieldset>
 
                     {form.data.tipo_vinculo === '' && (
-                        <p className="text-right text-xs text-[#697586]">
-                            Elegí qué es para esta persona (paso 1) para poder
-                            agregarlo.
+                        <p className="text-right text-xs text-[#616c7c]">
+                            Elegí el vínculo (paso 1) para continuar.
                         </p>
                     )}
 
                     <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={onClose}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={onClose}
+                            className="min-h-11 sm:min-h-0"
+                        >
                             Cancelar
                         </Button>
                         <Button
                             type="submit"
                             disabled={!listo || form.processing}
-                            className="bg-[#2C4A5E] text-white hover:bg-[#1F394B]"
+                            className="min-h-11 bg-[#2C4A5E] text-white hover:bg-[#1F394B] sm:min-h-0"
                         >
                             <Plus size={15} />
                             {form.processing
@@ -938,10 +933,19 @@ function EditarFamiliar({
                         masDatosAbiertos
                     />
                     <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={onClose}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={onClose}
+                            className="min-h-11 sm:min-h-0"
+                        >
                             Cancelar
                         </Button>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button
+                            type="submit"
+                            disabled={form.processing}
+                            className="min-h-11 sm:min-h-0"
+                        >
                             {form.processing ? 'Guardando…' : 'Guardar datos'}
                         </Button>
                     </DialogFooter>
@@ -986,22 +990,19 @@ export default function RedFamiliarModule({
     };
 
     return (
-        <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
             <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                        <UsersRound size={18} className="text-[#6B8F71]" />
-                        <CardTitle
-                            className="text-base font-semibold text-[#2C4A5E]"
-                            style={{ fontFamily: fontHeading }}
-                        >
-                            Vínculos familiares
-                        </CardTitle>
-                    </div>
+                    <CardTitle
+                        className="text-base font-semibold text-[#2C4A5E]"
+                        style={{ fontFamily: fontHeading }}
+                    >
+                        Vínculos familiares
+                    </CardTitle>
                     <Button
                         type="button"
                         onClick={() => setAgregando(true)}
-                        className="bg-[#2C4A5E] text-white hover:bg-[#1F394B]"
+                        className="min-h-11 w-full bg-[#2C4A5E] text-white hover:bg-[#1F394B] sm:min-h-0 sm:w-auto"
                     >
                         <Plus size={15} />
                         Agregar familiar
@@ -1036,8 +1037,7 @@ export default function RedFamiliarModule({
                                     className="flex items-start justify-between gap-3 rounded-lg border border-[#DCE3DF] bg-[#FBFCFB] p-3"
                                 >
                                     <div className="min-w-0">
-                                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#6B8F71]">
-                                            <Link2 size={13} />
+                                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#56735b]">
                                             {capitalizar(vinculo.tipo)}
                                             {persona.externo && (
                                                 <Badge
@@ -1065,7 +1065,7 @@ export default function RedFamiliarModule({
                                                 {persona.nombre}
                                             </p>
                                         )}
-                                        <p className="mt-1 text-xs leading-5 text-[#697586]">
+                                        <p className="mt-1 text-xs leading-5 text-[#616c7c]">
                                             {persona.legajo
                                                 ? `Legajo ${persona.legajo.numero_legajo}`
                                                 : detalle.length > 0
@@ -1079,7 +1079,7 @@ export default function RedFamiliarModule({
                                                         persona: persona.id,
                                                     },
                                                 })}
-                                                className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[#C9D9CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#EEF3F0]"
+                                                className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[#C9D9CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#EEF3F0] sm:min-h-0"
                                             >
                                                 <FolderPlus size={13} />
                                                 Abrir legajo
@@ -1093,7 +1093,7 @@ export default function RedFamiliarModule({
                                                 onClick={() =>
                                                     setEditando(vinculo)
                                                 }
-                                                className="rounded-md p-2 text-[#697586] transition hover:bg-[#EEF3F0] hover:text-[#2C4A5E]"
+                                                className="grid size-11 place-items-center rounded-md text-[#616c7c] transition hover:bg-[#EEF3F0] hover:text-[#2C4A5E] sm:size-9"
                                                 aria-label={`Editar datos de ${persona.nombre}`}
                                             >
                                                 <Pencil size={15} />
@@ -1102,7 +1102,7 @@ export default function RedFamiliarModule({
                                         <button
                                             type="button"
                                             onClick={() => desvincular(vinculo)}
-                                            className="rounded-md p-2 text-[#8A6A63] transition hover:bg-[#FFF1EF] hover:text-[#A8493C]"
+                                            className="grid size-11 place-items-center rounded-md text-[#8A6A63] transition hover:bg-[#FFF1EF] hover:text-[#A8493C] sm:size-9"
                                             aria-label={`Desvincular a ${persona.nombre}`}
                                         >
                                             <Unlink size={15} />
@@ -1113,14 +1113,14 @@ export default function RedFamiliarModule({
                         })}
                     </ul>
                 ) : (
-                    <div className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-6 text-center text-sm text-[#697586]">
-                        <p>Todavía no hay familiares vinculados.</p>
+                    <div className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-6 text-center text-sm text-[#616c7c]">
+                        <p>Sin familiares vinculados.</p>
                         <button
                             type="button"
                             onClick={() => setAgregando(true)}
-                            className="mt-2 font-semibold text-[#2C4A5E] hover:underline"
+                            className="mt-1 min-h-11 font-semibold text-[#2C4A5E] underline sm:min-h-0"
                         >
-                            Agregar el primero
+                            Agregar familiar
                         </button>
                     </div>
                 )}

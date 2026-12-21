@@ -62,7 +62,7 @@
                 <div>
                     <p class="text-sm text-slate-500">{{ $items->total() }} {{ $items->total() === 1 ? 'registro disponible' : 'registros disponibles' }}.</p>
                 </div>
-                    <a href="{{ route('admin.catalogos.create', ['catalog' => $catalog]) }}" class="catalog-primary inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
+                    <a href="{{ route('admin.catalogos.create', ['catalog' => $catalog]) }}" class="catalog-primary inline-flex items-center justify-center gap-2 rounded-xl bg-[#2C4A5E] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#173247]">
                     <i class="bi bi-plus-lg"></i>
                     Nuevo {{ strtolower($definition['singular']) }}
                 </a>
@@ -71,8 +71,8 @@
             <form method="GET" action="{{ route('admin.catalogos.index', ['catalog' => $catalog]) }}" class="mt-6 flex flex-col gap-3 sm:flex-row">
                 <label class="relative block flex-1">
                     <span class="sr-only">Buscar</span>
-                    <i class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"></i>
-                    <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Buscar en {{ strtolower($definition['title']) }}..." class="w-full rounded-xl border border-slate-200 py-2.5 pr-3 pl-10 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+                    <i class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 text-slate-500"></i>
+                    <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Buscar en {{ strtolower($definition['title']) }}..." class="w-full rounded-xl border border-slate-200 py-2.5 pr-3 pl-10 text-sm outline-none transition focus:border-[#78AD8C] focus:ring-2 focus:ring-[#78AD8C]">
                 </label>
                 <button type="submit" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50">Buscar</button>
                 @if ($buscar !== '')
@@ -129,7 +129,7 @@
                                 <td colspan="{{ count($definition['columns']) + 1 }}" class="px-5 py-14 text-center">
                                     <i class="bi bi-inbox text-3xl text-slate-300"></i>
                                     <p class="mt-3 text-sm font-semibold text-slate-500">No hay registros para mostrar.</p>
-                                    <p class="mt-1 text-xs text-slate-400">Podés crear el primero con el botón superior.</p>
+                                    <p class="mt-1 text-xs text-slate-500">Podés crear el primero con el botón superior.</p>
                                 </td>
                             </tr>
                         @endforelse

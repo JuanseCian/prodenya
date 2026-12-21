@@ -1,10 +1,4 @@
 import { Head } from '@inertiajs/react';
-import {
-    DoorClosed,
-    FolderOpen,
-    FolderPlus,
-    TriangleAlert,
-} from 'lucide-react';
 
 import {
     CAMPOS_CASOS,
@@ -88,13 +82,11 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                             label="En seguimiento"
                             value={props.kpis.enSeguimiento}
                             detail="Legajos abiertos hoy"
-                            icon={FolderOpen}
                         />
                         <EstadisticaKpi
                             label="Aperturas"
                             value={props.kpis.aperturas}
                             detail="En el período"
-                            icon={FolderPlus}
                             delta={delta('aperturas')}
                             deltaLabel={deltaLabel}
                             serie={props.legajosPorPeriodo}
@@ -103,7 +95,6 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                             label="Cierres"
                             value={props.kpis.cierres}
                             detail="En el período"
-                            icon={DoorClosed}
                             tone="green"
                             delta={delta('cierres')}
                             deltaLabel={deltaLabel}
@@ -113,7 +104,6 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                             label="Riesgo crítico"
                             value={props.kpis.casosRiesgoCritico}
                             detail={`${props.kpis.casosSinAsignar.toLocaleString('es-AR')} sin profesional asignado`}
-                            icon={TriangleAlert}
                             tone="red"
                         />
                     </section>
@@ -142,7 +132,7 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Estado actual"
-                            description="Clic en un estado para filtrar"
+                            description="Seleccioná un estado para filtrar"
                         >
                             <GraficoDona
                                 titulo="Estado actual de los legajos"

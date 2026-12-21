@@ -61,7 +61,7 @@
             color-scheme: light;
             font-family: Inter, ui-sans-serif, system-ui, sans-serif;
             --bg: #f3f7f5; --surface: #fff; --soft: #f7faf8; --line: #dce7df; --line-soft: #e8efeb;
-            --ink: #173247; --text: #3d4b53; --muted: #667a83; --brand: #397461; --brand-soft: #e7f2eb;
+            --ink: #173247; --text: #3d4b53; --muted: #5d6f78; --brand: #397461; --brand-soft: #e7f2eb;
         }
         html.dark {
             color-scheme: dark;

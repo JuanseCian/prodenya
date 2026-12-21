@@ -1,16 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
-    ArrowUpRight,
-    CalendarDays,
     ChevronDown,
     ChevronUp,
     FileDown,
     Filter,
-    FolderOpen,
     FolderPlus,
     MoreHorizontal,
     Search,
-    UsersRound,
     X,
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
@@ -108,14 +104,13 @@ function LegajoActions({
 }) {
     return (
         <div
-            className={`flex items-center gap-2 ${mobile ? 'justify-between' : ''}`}
+            className={`flex items-center gap-2 ${mobile ? 'justify-end' : ''}`}
         >
             <Link
                 href={`/legajos/${legajo.id}`}
                 aria-label={`Abrir legajo ${legajo.numero_legajo}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2C4A5E] px-3 text-xs font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:bg-[#3a5873]"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#2C4A5E] px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-9 md:px-3 md:text-xs dark:hover:bg-[#3a5873]"
             >
-                <ArrowUpRight size={14} />
                 Abrir legajo
             </Link>
             {puedeExportarWord && (
@@ -124,7 +119,7 @@ function LegajoActions({
                         <button
                             type="button"
                             aria-label={`Más acciones para ${legajo.numero_legajo}`}
-                            className="grid size-9 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/30 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            className="grid size-11 place-items-center rounded-lg border border-border bg-card text-primary transition hover:border-primary/30 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:size-9"
                         >
                             <MoreHorizontal size={17} />
                         </button>
@@ -172,7 +167,7 @@ function ProblematicasResumen({
                     type="button"
                     onClick={onToggle}
                     aria-expanded={expanded}
-                    className="rounded-full border border-border px-2 py-1 text-xs font-semibold text-primary transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="inline-flex min-h-8 items-center rounded-full border border-border px-2.5 text-xs font-semibold text-primary transition hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     +{problematicas.length - 1}
                 </button>
@@ -325,53 +320,41 @@ export default function LegajosIndex({
                 style={{ fontFamily: FONT_BODY }}
             >
                 <div className="mx-auto max-w-7xl">
-                    <header className="mb-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                                {esMayores18 ? (
-                                    <UsersRound size={16} />
-                                ) : (
-                                    <FolderOpen size={16} />
-                                )}
-                                <span>
-                                    {esMayores18
-                                        ? 'Personas +18'
-                                        : 'Gestión de casos'}
-                                </span>
-                            </div>
+                    <header className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
+                        <div className="min-w-0">
                             <h1
-                                className="mt-2 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
+                                className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
                                 style={{ fontFamily: FONT_HEADING }}
                             >
                                 {esMayores18 ? '+18' : 'Legajos'}
                             </h1>
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/65">
-                                {esMayores18
-                                    ? 'Personas que cumplieron 18 años y continúan abiertas en otra instancia de acompañamiento.'
-                                    : 'Gestión y seguimiento de intervenciones.'}
-                            </p>
+                            {esMayores18 && (
+                                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                                    Personas que cumplieron 18 años y siguen en
+                                    acompañamiento.
+                                </p>
+                            )}
                         </div>
 
-                        <div className="flex flex-col items-stretch gap-3 sm:items-end">
+                        <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-col sm:items-end">
                             <Link
                                 href="/legajos/create"
-                                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2C4A5E] px-5 text-sm font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:bg-[#3a5873]"
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2C4A5E] px-5 text-sm font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:bg-[#3a5873]"
                             >
                                 <FolderPlus size={16} />
                                 Nuevo legajo
                             </Link>
                             <nav
                                 aria-label="Secciones de legajos"
-                                className="flex items-center rounded-xl border border-border bg-card p-1 shadow-[0_6px_18px_rgba(23,50,71,0.04)]"
+                                className="grid grid-cols-2 rounded-xl border border-border bg-card p-1 sm:flex sm:items-center"
                             >
                                 <Link
                                     href="/legajos"
                                     aria-current={
                                         !esMayores18 ? 'page' : undefined
                                     }
-                                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${!esMayores18 ? 'bg-[#2C4A5E] text-white' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}
+                                    className={`inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition sm:h-9 sm:text-xs ${!esMayores18 ? 'bg-[#2C4A5E] text-white' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}
                                 >
-                                    <FolderOpen size={14} />
                                     Legajos
                                 </Link>
                                 <Link
@@ -379,9 +362,8 @@ export default function LegajosIndex({
                                     aria-current={
                                         esMayores18 ? 'page' : undefined
                                     }
-                                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${esMayores18 ? 'bg-[#2C4A5E] text-white' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}
+                                    className={`inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition sm:h-9 sm:text-xs ${esMayores18 ? 'bg-[#2C4A5E] text-white' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}
                                 >
-                                    <UsersRound size={14} />
                                     +18
                                 </Link>
                             </nav>
@@ -397,17 +379,17 @@ export default function LegajosIndex({
                         </div>
                     )}
 
-                    <section className="mb-5 rounded-2xl border border-border bg-card p-4 shadow-[0_10px_26px_rgba(23,50,71,0.05)] sm:p-5">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+                    <section className="mb-5 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                             <div className="w-full">
                                 <label
                                     htmlFor="buscar-legajos"
                                     className="text-sm font-semibold text-foreground"
                                 >
-                                    Buscar un legajo
+                                    Buscar
                                 </label>
                                 <div className="relative mt-2">
-                                    <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-foreground/40" />
+                                    <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
                                         id="buscar-legajos"
                                         value={buscar}
@@ -428,7 +410,7 @@ export default function LegajosIndex({
                                 className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${filtrosAbiertos || cantidadFiltros > 1 ? 'border-primary bg-accent text-primary' : 'border-input bg-card text-foreground/70 hover:border-primary/40 hover:text-primary'}`}
                             >
                                 <Filter size={15} />
-                                Filtros avanzados
+                                Filtros
                                 {cantidadFiltros > 0 && (
                                     <span className="grid size-5 place-items-center rounded-full bg-primary text-[length:calc(0.68rem_+_2px)] text-primary-foreground">
                                         {cantidadFiltros}
@@ -444,23 +426,17 @@ export default function LegajosIndex({
                         <aside
                             aria-hidden={!filtrosAbiertos}
                             inert={!filtrosAbiertos}
-                            className={`prodenya-filter-panel h-fit rounded-2xl border border-border bg-card p-5 shadow-[0_10px_26px_rgba(23,50,71,0.04)] lg:sticky lg:top-6 ${filtrosAbiertos ? 'is-visible' : 'is-hidden'}`}
+                            className={`prodenya-filter-panel h-fit rounded-2xl bg-card shadow-sm lg:sticky lg:top-6 ${filtrosAbiertos ? 'is-visible border border-border p-5' : 'is-hidden p-0'}`}
                         >
-                            <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
-                                <div>
-                                    <p className="text-sm font-semibold text-foreground">
-                                        Filtros avanzados
-                                    </p>
-                                    <p className="mt-1 text-xs leading-5 text-foreground/55">
-                                        Combiná criterios para encontrar un
-                                        legajo puntual.
-                                    </p>
-                                </div>
+                            <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+                                <p className="text-sm font-semibold text-foreground">
+                                    Filtros avanzados
+                                </p>
                                 <button
                                     type="button"
                                     aria-label="Ocultar filtros avanzados"
                                     onClick={() => setFiltrosAbiertos(false)}
-                                    className="grid size-7 shrink-0 place-items-center rounded-lg text-foreground/45 transition hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none"
+                                    className="grid size-10 shrink-0 place-items-center rounded-lg text-foreground/70 transition hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none"
                                 >
                                     <X size={16} />
                                 </button>
@@ -474,7 +450,7 @@ export default function LegajosIndex({
                                             setNumeroLegajo(event.target.value)
                                         }
                                         placeholder="Ej. GON-MAR-123"
-                                        className="mt-1.5 h-10 border-input bg-background text-sm font-normal text-foreground shadow-none focus-visible:border-primary focus-visible:ring-primary/20"
+                                        className="mt-1.5 h-11 border-input bg-background text-sm font-normal text-foreground shadow-none focus-visible:border-primary focus-visible:ring-primary/20"
                                     />
                                 </label>
                                 <label className="block text-xs font-semibold text-foreground/70">
@@ -484,7 +460,7 @@ export default function LegajosIndex({
                                         onChange={(event) =>
                                             setProblematica(event.target.value)
                                         }
-                                        className={`${selectClass} mt-1.5 h-10 w-full font-normal`}
+                                        className={`${selectClass} mt-1.5 w-full font-normal`}
                                     >
                                         <option value="">
                                             Todas las problemáticas
@@ -506,7 +482,7 @@ export default function LegajosIndex({
                                         onChange={(event) =>
                                             setEdad(event.target.value)
                                         }
-                                        className={`${selectClass} mt-1.5 h-10 w-full font-normal`}
+                                        className={`${selectClass} mt-1.5 w-full font-normal`}
                                     >
                                         <option value="">
                                             Todas las edades
@@ -528,7 +504,7 @@ export default function LegajosIndex({
                                         onChange={(event) =>
                                             setNivel(event.target.value)
                                         }
-                                        className={`${selectClass} mt-1.5 h-10 w-full font-normal`}
+                                        className={`${selectClass} mt-1.5 w-full font-normal`}
                                     >
                                         <option value="">
                                             Todos los riesgos
@@ -549,7 +525,7 @@ export default function LegajosIndex({
                                         onChange={(event) =>
                                             setEstado(event.target.value)
                                         }
-                                        className={`${selectClass} mt-1.5 h-10 w-full font-normal`}
+                                        className={`${selectClass} mt-1.5 w-full font-normal`}
                                     >
                                         <option value="">
                                             Todos los estados
@@ -564,25 +540,18 @@ export default function LegajosIndex({
                             </div>
                         </aside>
 
-                        <Card className="overflow-hidden rounded-2xl border-border py-0 shadow-[0_12px_30px_rgba(23,50,71,0.05)]">
-                            <div className="flex flex-col gap-2 border-b border-border bg-surface-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                                <div>
-                                    <p className="text-sm font-semibold text-foreground">
-                                        {esMayores18
-                                            ? 'Personas en seguimiento'
-                                            : 'Listado de legajos'}
-                                    </p>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        {legajos.total === 0
-                                            ? 'No hay registros para mostrar.'
-                                            : `Mostrando ${legajos.from}–${legajos.to} de ${legajos.total} ${esMayores18 ? 'personas' : 'legajos'}.`}
-                                    </p>
-                                </div>
+                        <Card className="gap-0 overflow-hidden rounded-2xl border-border py-0 shadow-sm">
+                            <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-surface-soft px-4 py-3 sm:px-6">
+                                <p className="text-sm font-semibold text-foreground">
+                                    {legajos.total === 0
+                                        ? 'Sin resultados'
+                                        : `${legajos.total} ${esMayores18 ? (legajos.total === 1 ? 'persona' : 'personas') : legajos.total === 1 ? 'legajo' : 'legajos'}`}
+                                </p>
                                 {filaExpandida !== null && (
                                     <button
                                         type="button"
                                         onClick={() => setFilaExpandida(null)}
-                                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <ChevronUp size={14} />
                                         Cerrar detalle
@@ -592,29 +561,21 @@ export default function LegajosIndex({
 
                             <CardContent className="p-0">
                                 {legajos.data.length === 0 ? (
-                                    <div className="px-6 py-16 text-center">
-                                        <Search className="mx-auto size-7 text-primary" />
-                                        <p className="mt-3 text-sm font-semibold text-foreground">
+                                    <div className="px-6 py-12 text-center">
+                                        <p className="text-sm font-semibold text-foreground">
                                             {hayFiltros
-                                                ? `No se encontraron personas ${esMayores18 ? '+18' : 'con legajos'} con esos filtros.`
+                                                ? 'No hay resultados con esos filtros.'
                                                 : esMayores18
-                                                  ? 'Todavía no hay personas en la sección +18.'
-                                                  : 'Todavía no hay legajos abiertos.'}
-                                        </p>
-                                        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                                            {hayFiltros
-                                                ? 'Probá con otro dato o limpiá los filtros para ampliar la búsqueda.'
-                                                : 'Cuando se cree un legajo, aparecerá en este listado.'}
+                                                  ? 'No hay personas en +18.'
+                                                  : 'No hay legajos abiertos.'}
                                         </p>
                                         {!hayFiltros && (
                                             <Link
                                                 href="/legajos/create"
-                                                className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2C4A5E] px-4 text-sm font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:bg-[#3a5873]"
+                                                className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-[#2C4A5E] px-4 text-sm font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:bg-[#3a5873]"
                                             >
                                                 <FolderPlus size={15} />
-                                                {esMayores18
-                                                    ? 'Abrir un legajo'
-                                                    : 'Abrir el primer legajo'}
+                                                Nuevo legajo
                                             </Link>
                                         )}
                                     </div>
@@ -628,21 +589,42 @@ export default function LegajosIndex({
                                                 return (
                                                     <article
                                                         key={legajo.id}
-                                                        className="p-4"
+                                                        className="px-4 py-3.5"
                                                     >
                                                         <div className="flex items-start justify-between gap-3">
                                                             <div className="min-w-0">
-                                                                <p className="text-xs font-medium text-primary">
-                                                                    Legajo
+                                                                <p className="truncate text-base font-semibold text-foreground">
+                                                                    {legajo
+                                                                        .persona
+                                                                        ?.nombre_completo ??
+                                                                        'Datos reservados'}
                                                                 </p>
-                                                                <Link
-                                                                    href={`/legajos/${legajo.id}`}
-                                                                    className="mt-1 block truncate font-mono text-base font-semibold text-foreground hover:underline"
-                                                                >
-                                                                    {
-                                                                        legajo.numero_legajo
-                                                                    }
-                                                                </Link>
+                                                                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                                                                    <Link
+                                                                        href={`/legajos/${legajo.id}`}
+                                                                        className="font-mono font-semibold text-primary hover:underline"
+                                                                    >
+                                                                        {
+                                                                            legajo.numero_legajo
+                                                                        }
+                                                                    </Link>
+                                                                    {legajo.persona && (
+                                                                        <span>
+                                                                            ·{' '}
+                                                                            {legajo.edad !==
+                                                                            null
+                                                                                ? `${legajo.edad} años`
+                                                                                : 'Edad sin informar'}{' '}
+                                                                            ·
+                                                                            DNI{' '}
+                                                                            {formatDni(
+                                                                                legajo
+                                                                                    .persona
+                                                                                    .dni,
+                                                                            )}
+                                                                        </span>
+                                                                    )}
+                                                                </p>
                                                             </div>
                                                             <Badge
                                                                 className={`shrink-0 border-0 ${legajo.nivel_riesgo ? (NIVEL_ESTILO[legajo.nivel_riesgo] ?? 'bg-muted text-foreground') : 'bg-muted text-foreground'}`}
@@ -654,87 +636,52 @@ export default function LegajosIndex({
                                                                       'Reservado')}
                                                             </Badge>
                                                         </div>
-                                                        <div className="mt-4 grid gap-3 border-t border-border pt-4">
-                                                            <div>
-                                                                <p className="text-xs font-medium text-primary">
-                                                                    Persona
-                                                                </p>
-                                                                <p className="mt-1 text-sm font-semibold text-foreground">
-                                                                    {legajo
-                                                                        .persona
-                                                                        ?.nombre_completo ??
-                                                                        'Datos reservados'}
-                                                                </p>
-                                                                {legajo.persona && (
-                                                                    <p className="mt-1 text-xs text-muted-foreground">
-                                                                        {legajo.edad !==
-                                                                        null
-                                                                            ? `${legajo.edad} años`
-                                                                            : 'Edad sin informar'}{' '}
-                                                                        · DNI{' '}
-                                                                        {formatDni(
-                                                                            legajo
-                                                                                .persona
-                                                                                .dni,
-                                                                        )}
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-xs font-medium text-primary">
-                                                                    Problemáticas
-                                                                </p>
-                                                                <div className="mt-2">
-                                                                    <ProblematicasResumen
-                                                                        problematicas={
-                                                                            legajo.problematicas
-                                                                        }
-                                                                        expanded={
+                                                        {legajo.problematicas
+                                                            .length > 0 && (
+                                                            <div className="mt-2.5">
+                                                                <ProblematicasResumen
+                                                                    problematicas={
+                                                                        legajo.problematicas
+                                                                    }
+                                                                    expanded={
+                                                                        expanded
+                                                                    }
+                                                                    onToggle={() =>
+                                                                        setFilaExpandida(
                                                                             expanded
-                                                                        }
-                                                                        onToggle={() =>
-                                                                            setFilaExpandida(
-                                                                                expanded
-                                                                                    ? null
-                                                                                    : legajo.id,
-                                                                            )
-                                                                        }
-                                                                    />
-                                                                </div>
+                                                                                ? null
+                                                                                : legajo.id,
+                                                                        )
+                                                                    }
+                                                                />
                                                             </div>
-                                                            <div className="grid grid-cols-2 gap-3">
-                                                                <div>
-                                                                    <p className="text-xs font-medium text-primary">
-                                                                        Seguimiento
-                                                                    </p>
-                                                                    <p className="mt-1 text-sm font-semibold text-foreground">
-                                                                        {legajo.estado ??
-                                                                            'Reservado'}
-                                                                    </p>
-                                                                </div>
-                                                                <div>
-                                                                    <p className="text-xs font-medium text-primary">
-                                                                        Apertura
-                                                                    </p>
-                                                                    <p className="mt-1 flex items-center gap-1.5 text-sm text-foreground">
-                                                                        <CalendarDays
-                                                                            size={
-                                                                                14
-                                                                            }
-                                                                            className="text-primary"
-                                                                        />
-                                                                        {legajo.fecha_apertura ??
-                                                                            '—'}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        {expanded && (
-                                                            <DetalleExpandido
-                                                                legajo={legajo}
-                                                            />
                                                         )}
-                                                        <div className="mt-4 border-t border-border pt-4">
+                                                        {expanded && (
+                                                            <div className="-mx-4 mt-3">
+                                                                <DetalleExpandido
+                                                                    legajo={
+                                                                        legajo
+                                                                    }
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        <div className="mt-3 flex items-center justify-between gap-3">
+                                                            <p className="min-w-0 text-xs text-muted-foreground">
+                                                                <span className="font-semibold text-foreground">
+                                                                    {legajo.estado ??
+                                                                        'Reservado'}
+                                                                </span>
+                                                                {legajo.fecha_apertura && (
+                                                                    <>
+                                                                        {' '}
+                                                                        ·
+                                                                        Apertura{' '}
+                                                                        {
+                                                                            legajo.fecha_apertura
+                                                                        }
+                                                                    </>
+                                                                )}
+                                                            </p>
                                                             <LegajoActions
                                                                 legajo={legajo}
                                                                 puedeExportarWord={
@@ -943,16 +890,8 @@ export default function LegajosIndex({
                                                                         <td
                                                                             className={`${tdClass} whitespace-nowrap`}
                                                                         >
-                                                                            <span className="inline-flex items-center gap-1.5">
-                                                                                <CalendarDays
-                                                                                    size={
-                                                                                        14
-                                                                                    }
-                                                                                    className="text-primary"
-                                                                                />
-                                                                                {legajo.fecha_apertura ??
-                                                                                    '—'}
-                                                                            </span>
+                                                                            {legajo.fecha_apertura ??
+                                                                                '—'}
                                                                         </td>
                                                                         <td
                                                                             className={`${tdClass} text-right whitespace-nowrap`}

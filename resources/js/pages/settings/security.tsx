@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { Check, KeyRound, Monitor, ShieldCheck } from 'lucide-react';
+import { Check, Monitor } from 'lucide-react';
 import { useRef, useState } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import InputError from '@/components/input-error';
@@ -46,12 +46,7 @@ export default function Security(props: Props) {
             <Head title="Seguridad y contraseña" />
 
             <div className="space-y-6 sm:space-y-8">
-                <SettingsSection
-                    icon={KeyRound}
-                    eyebrow="Acceso principal"
-                    title="Cambiar contraseña"
-                    description="Usá una contraseña única que no compartas con otras personas."
-                >
+                <SettingsSection title="Cambiar contraseña">
                     <Form
                         {...SecurityController.update.form()}
                         options={{ preserveScroll: true }}
@@ -135,6 +130,7 @@ export default function Security(props: Props) {
                                     <Button
                                         disabled={processing}
                                         data-test="update-password-button"
+                                        className="min-h-11 w-full sm:w-auto"
                                     >
                                         {processing
                                             ? 'Guardando...'
@@ -157,16 +153,14 @@ export default function Security(props: Props) {
 
                 {props.canManageSessions && (
                     <SettingsSection
-                        icon={Monitor}
-                        eyebrow="Actividad"
-                        title="Sesiones y accesos"
-                        description="Revisá dónde está abierta tu cuenta y cerrá los accesos que no reconozcas."
+                        title="Sesiones abiertas"
+                        description="Cerrá las sesiones que no reconozcas."
                     >
                         <div className="space-y-3">
                             {props.sessions.map((session) => (
                                 <div
                                     key={session.id}
-                                    className="flex flex-col gap-3 rounded-xl border border-border bg-surface-soft p-4 transition hover:border-primary/50 sm:flex-row sm:items-center sm:justify-between"
+                                    className="flex flex-col gap-3 rounded-xl border border-border bg-surface-soft p-4 sm:flex-row sm:items-center sm:justify-between"
                                 >
                                     <div className="flex min-w-0 items-start gap-3">
                                         <Monitor
@@ -208,7 +202,7 @@ export default function Security(props: Props) {
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="mt-5"
+                                className="mt-5 min-h-11 w-full sm:w-auto"
                                 onClick={() => setShowRevokeForm(true)}
                             >
                                 Cerrar las demás sesiones
@@ -253,10 +247,11 @@ export default function Security(props: Props) {
                                                 }
                                             />
                                         </div>
-                                        <div className="flex flex-wrap gap-2">
+                                        <div className="flex flex-col gap-2 sm:flex-row">
                                             <Button
                                                 type="submit"
                                                 variant="destructive"
+                                                className="min-h-11"
                                                 disabled={processing}
                                             >
                                                 {processing
@@ -266,6 +261,7 @@ export default function Security(props: Props) {
                                             <Button
                                                 type="button"
                                                 variant="ghost"
+                                                className="min-h-11"
                                                 onClick={() =>
                                                     setShowRevokeForm(false)
                                                 }
@@ -280,12 +276,7 @@ export default function Security(props: Props) {
                     </SettingsSection>
                 )}
 
-                <SettingsSection
-                    icon={ShieldCheck}
-                    eyebrow="Defensa adicional"
-                    title="Protecciones adicionales"
-                    description="Administrá los métodos de seguridad disponibles para tu cuenta."
-                >
+                <SettingsSection title="Verificación adicional">
                     <div className="space-y-8">
                         <ManageTwoFactor
                             canManageTwoFactor={props.canManageTwoFactor}

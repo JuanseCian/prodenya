@@ -102,10 +102,9 @@ export function AvisoPersonaGenero() {
                     <p className="font-semibold text-[#3B2350]">
                         Esta persona está registrada en la Dirección de Género.
                     </p>
-                    <p className="mt-1 text-xs text-[#5B3B73]/90">
-                        Se completaron los datos personales que faltaban con los
-                        de Género. Revisalos antes de guardar. El detalle se ve
-                        en el legajo, una vez creado.
+                    <p className="mt-1 text-xs text-[#5B3B73]">
+                        Se completaron los datos faltantes desde Género.
+                        Revisalos antes de guardar.
                     </p>
                 </div>
             </div>

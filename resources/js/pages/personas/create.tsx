@@ -1,15 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import {
-    ArrowDown,
-    Check,
-    ClipboardPlus,
-    Home,
-    MapPin,
-    ShieldCheck,
-    UserRound,
-} from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEventHandler, ReactNode } from 'react';
+import type { FormEventHandler } from 'react';
 
 import {
     AvisoLegajoEntramados,
@@ -27,13 +19,7 @@ import ResumenErrores from '@/components/resumen-errores';
 import SelectorProblematicas from '@/components/selector-problematicas';
 import type { ProblematicaOpcion } from '@/components/selector-problematicas';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -44,7 +30,6 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 
 interface Opcion {
     id: number;
@@ -77,7 +62,10 @@ const FONT_HEADING = "'Lora', serif";
 const FONT_BODY = "'Public Sans', sans-serif";
 
 const inputClass =
-    'mt-2 h-11 border-input bg-background text-foreground shadow-none placeholder:text-foreground/35 focus-visible:border-primary focus-visible:ring-primary/20 read-only:cursor-default read-only:bg-muted read-only:text-foreground/75';
+    'mt-2 h-11 border-input bg-background text-foreground shadow-none placeholder:text-foreground/55 focus-visible:border-primary focus-visible:ring-primary/20 read-only:cursor-default read-only:bg-muted read-only:text-foreground/75';
+/** Los select coinciden con :read-only, así que no llevan el estilo de campo bloqueado. */
+const selectClass =
+    'mt-2 block h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-none focus-visible:border-primary focus-visible:ring-primary/20';
 const labelClass = 'text-sm font-semibold text-foreground';
 const errorClass = 'mt-1.5 text-xs font-medium text-destructive';
 
@@ -113,38 +101,15 @@ const FIELD_LABELS: Record<string, string> = {
     legajo_profesional_id: 'Responsable',
 };
 
-function SectionHeading({
-    icon,
-    eyebrow,
-    title,
-    description,
-}: {
-    icon: ReactNode;
-    eyebrow: string;
-    title: string;
-    description: string;
-}) {
+function SectionHeading({ title }: { title: string }) {
     return (
-        <CardHeader className="border-b border-border bg-surface-soft px-5 py-5 sm:px-6">
-            <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#2C4A5E] text-white">
-                    {icon}
-                </div>
-                <div>
-                    <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.16em] text-primary uppercase">
-                        {eyebrow}
-                    </p>
-                    <CardTitle
-                        className="mt-1 text-lg font-semibold text-primary"
-                        style={{ fontFamily: FONT_HEADING }}
-                    >
-                        {title}
-                    </CardTitle>
-                    <CardDescription className="mt-1 text-sm text-muted-foreground">
-                        {description}
-                    </CardDescription>
-                </div>
-            </div>
+        <CardHeader className="border-b border-border bg-surface-soft px-5 py-4 sm:px-6">
+            <CardTitle
+                className="text-lg font-semibold text-primary"
+                style={{ fontFamily: FONT_HEADING }}
+            >
+                {title}
+            </CardTitle>
         </CardHeader>
     );
 }
@@ -583,32 +548,25 @@ export default function CreatePersona({
                 style={{ fontFamily: FONT_BODY }}
             >
                 <div className="mx-auto w-full max-w-6xl">
-                    <div className="mb-8 max-w-3xl">
-                        <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                            <span>{modoLegajo ? 'Legajos' : 'Personas'}</span>
-                            <span className="text-muted-foreground">/</span>
-                            <span className="text-foreground/45">
-                                {modoLegajo ? 'Nuevo legajo' : 'Nueva alta'}
-                            </span>
-                        </div>
+                    <div className="mb-6 max-w-3xl sm:mb-8">
                         <h1
-                            className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
+                            className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
                             style={{ fontFamily: FONT_HEADING }}
                         >
-                            {modoLegajo
-                                ? 'Crear un legajo'
-                                : 'Registrar una persona'}
+                            {modoLegajo ? 'Nuevo legajo' : 'Nueva persona'}
                         </h1>
-                        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                            {modoLegajo
-                                ? 'Completá los datos de la persona y del legajo. Se guardará todo en un único registro.'
-                                : 'Completá la información básica para crear el registro.'}
-                            Los campos marcados con asterisco son obligatorios.
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            Los campos con{' '}
+                            <span className="text-destructive">*</span> son
+                            obligatorios.
                         </p>
                     </div>
 
-                    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_290px]">
-                        <form onSubmit={submit} className="space-y-6">
+                    <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+                        <form
+                            onSubmit={submit}
+                            className="min-w-0 space-y-4 sm:space-y-6"
+                        >
                             <ResumenErrores
                                 key={JSON.stringify(errors)}
                                 errors={errors as Record<string, string>}
@@ -618,15 +576,10 @@ export default function CreatePersona({
 
                             <Card
                                 id="datos-personales"
-                                className="scroll-mt-6 overflow-hidden border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
+                                className="scroll-mt-6 gap-0 overflow-hidden border-border bg-card py-0 shadow-sm"
                             >
-                                <SectionHeading
-                                    icon={<UserRound size={19} />}
-                                    eyebrow="Paso 01"
-                                    title="Datos personales"
-                                    description="Identificación y medios de contacto de la persona."
-                                />
-                                <CardContent className="grid gap-5 px-5 py-6 sm:grid-cols-2 sm:px-6">
+                                <SectionHeading title="Datos personales" />
+                                <CardContent className="grid gap-5 px-4 py-5 sm:grid-cols-2 sm:px-6 sm:py-6">
                                     {avisoPersona && !personaElegida && (
                                         <p
                                             role="status"
@@ -757,7 +710,7 @@ export default function CreatePersona({
                                             }
                                         />
                                         <FieldError message={errors.dni} />
-                                        <label className="mt-2.5 flex cursor-pointer items-center gap-2 text-sm text-foreground/75">
+                                        <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground/80">
                                             <input
                                                 type="checkbox"
                                                 checked={data.sin_dni}
@@ -794,7 +747,7 @@ export default function CreatePersona({
                                                 </Label>
                                                 <select
                                                     id="motivo_sin_dni"
-                                                    className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
+                                                    className={selectClass}
                                                     value={data.motivo_sin_dni}
                                                     required
                                                     onChange={(event) =>
@@ -820,11 +773,10 @@ export default function CreatePersona({
                                                         ),
                                                     )}
                                                 </select>
-                                                <p className="mt-1.5 text-xs text-foreground/55">
+                                                <p className="mt-1.5 text-xs text-muted-foreground">
                                                     El número de legajo
                                                     terminará en 000. El DNI se
-                                                    puede completar después, al
-                                                    editar el legajo.
+                                                    puede completar después.
                                                 </p>
                                                 <FieldError
                                                     message={
@@ -872,7 +824,7 @@ export default function CreatePersona({
                                         </Label>
                                         <select
                                             id="genero"
-                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
+                                            className={selectClass}
                                             value={data.genero}
                                             onChange={(event) =>
                                                 setData(
@@ -940,15 +892,10 @@ export default function CreatePersona({
 
                             <Card
                                 id="domicilio"
-                                className="scroll-mt-6 overflow-hidden border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
+                                className="scroll-mt-6 gap-0 overflow-hidden border-border bg-card py-0 shadow-sm"
                             >
-                                <SectionHeading
-                                    icon={<Home size={19} />}
-                                    eyebrow="Paso 02"
-                                    title="Domicilio"
-                                    description="Ubicación actual y referencias territoriales."
-                                />
-                                <CardContent className="grid gap-5 px-5 py-6 sm:grid-cols-6 sm:px-6">
+                                <SectionHeading title="Domicilio" />
+                                <CardContent className="grid gap-5 px-4 py-5 sm:grid-cols-6 sm:px-6 sm:py-6">
                                     <div className="sm:col-span-4">
                                         <Label
                                             htmlFor="direccion_calle"
@@ -1000,7 +947,7 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Piso / departamento{' '}
-                                            <span className="font-normal text-foreground/45">
+                                            <span className="font-normal text-muted-foreground">
                                                 (opcional)
                                             </span>
                                         </Label>
@@ -1033,7 +980,7 @@ export default function CreatePersona({
                                         </Label>
                                         <select
                                             id="provincia_id"
-                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
+                                            className={selectClass}
                                             value={data.provincia_id}
                                             required
                                             onChange={(event) => {
@@ -1082,7 +1029,7 @@ export default function CreatePersona({
                                         </Label>
                                         <select
                                             id="localidad_id"
-                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm disabled:cursor-not-allowed disabled:bg-muted`}
+                                            className={`${selectClass} disabled:cursor-not-allowed disabled:bg-muted disabled:text-foreground/70`}
                                             value={data.localidad_id}
                                             disabled={
                                                 !data.provincia_id ||
@@ -1131,13 +1078,13 @@ export default function CreatePersona({
                                             className={labelClass}
                                         >
                                             Barrio{' '}
-                                            <span className="font-normal text-foreground/45">
+                                            <span className="font-normal text-muted-foreground">
                                                 (opcional)
                                             </span>
                                         </Label>
                                         <select
                                             id="barrio_id"
-                                            className={`${inputClass} block w-full rounded-md border px-3 text-sm disabled:cursor-not-allowed disabled:bg-muted`}
+                                            className={`${selectClass} disabled:cursor-not-allowed disabled:bg-muted disabled:text-foreground/70`}
                                             value={data.barrio_id}
                                             disabled={
                                                 !data.localidad_id ||
@@ -1176,21 +1123,16 @@ export default function CreatePersona({
 
                             <Card
                                 id="informacion-complementaria"
-                                className="scroll-mt-6 overflow-hidden border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]"
+                                className="scroll-mt-6 gap-0 overflow-hidden border-border bg-card py-0 shadow-sm"
                             >
-                                <SectionHeading
-                                    icon={<MapPin size={19} />}
-                                    eyebrow="Paso 03"
-                                    title="Información complementaria"
-                                    description="Notas útiles para el seguimiento institucional."
-                                />
-                                <CardContent className="px-5 py-6 sm:px-6">
+                                <SectionHeading title="Información complementaria" />
+                                <CardContent className="px-4 py-5 sm:px-6 sm:py-6">
                                     <Label
                                         htmlFor="observaciones"
                                         className={labelClass}
                                     >
                                         Observaciones{' '}
-                                        <span className="font-normal text-foreground/45">
+                                        <span className="font-normal text-muted-foreground">
                                             (opcional)
                                         </span>
                                     </Label>
@@ -1204,8 +1146,7 @@ export default function CreatePersona({
                                                 event.target.value,
                                             )
                                         }
-                                        className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground shadow-none transition outline-none placeholder:text-foreground/35 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                        placeholder="Agregá información relevante para la gestión…"
+                                        className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground shadow-none transition outline-none placeholder:text-foreground/55 focus:border-primary focus:ring-2 focus:ring-primary/20"
                                     />
                                     <FieldError
                                         message={errors.observaciones}
@@ -1215,29 +1156,18 @@ export default function CreatePersona({
 
                             <Card
                                 id="abrir-legajo"
-                                className={`scroll-mt-6 overflow-hidden bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)] ${data.abrir_legajo ? 'border-primary/35' : 'border-border'}`}
+                                className={`scroll-mt-6 gap-0 overflow-hidden bg-card py-0 shadow-sm ${data.abrir_legajo ? 'border-primary/35' : 'border-border'}`}
                             >
                                 <SectionHeading
-                                    icon={<ClipboardPlus size={19} />}
-                                    eyebrow={
-                                        modoLegajo
-                                            ? 'Paso 04'
-                                            : 'Paso 04 · Opcional'
-                                    }
                                     title={
                                         modoLegajo
                                             ? 'Datos del legajo'
-                                            : 'Abrir legajo'
-                                    }
-                                    description={
-                                        modoLegajo
-                                            ? 'Registrá el motivo, riesgo, derivación y problemáticas asociadas.'
-                                            : 'Podés iniciar el legajo ahora o hacerlo más adelante.'
+                                            : 'Abrir legajo (opcional)'
                                     }
                                 />
-                                <CardContent className="px-5 py-6 sm:px-6">
+                                <CardContent className="px-4 py-5 sm:px-6 sm:py-6">
                                     {!modoLegajo && (
-                                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface-soft p-4 transition hover:border-primary/40">
+                                        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface-soft p-4 transition hover:border-primary/40">
                                             <input
                                                 type="checkbox"
                                                 checked={data.abrir_legajo}
@@ -1254,20 +1184,20 @@ export default function CreatePersona({
                                                     Abrir un legajo para esta
                                                     persona
                                                 </span>
-                                                <span className="mt-1 block text-xs leading-5 text-foreground/60">
-                                                    Se solicitarán los datos del
-                                                    caso y se generará
-                                                    automáticamente el número de
-                                                    legajo.
+                                                <span className="mt-1 block text-xs text-muted-foreground">
+                                                    El número de legajo se
+                                                    genera automáticamente.
                                                 </span>
                                             </span>
                                         </label>
                                     )}
 
                                     {data.abrir_legajo && (
-                                        <div className="mt-6 space-y-5 border-t border-border pt-5">
+                                        <div
+                                            className={`space-y-5 ${modoLegajo ? '' : 'mt-5 border-t border-border pt-5'}`}
+                                        >
                                             {previaLegajo && (
-                                                <div className="flex items-center justify-between gap-3 rounded-lg bg-secondary px-4 py-3">
+                                                <div className="rounded-lg bg-secondary px-4 py-3">
                                                     <div>
                                                         <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.12em] text-secondary-foreground uppercase">
                                                             Número estimado
@@ -1276,10 +1206,6 @@ export default function CreatePersona({
                                                             {previaLegajo}
                                                         </p>
                                                     </div>
-                                                    <ShieldCheck
-                                                        className="text-primary"
-                                                        size={20}
-                                                    />
                                                 </div>
                                             )}
                                             <fieldset className="m-0 border-0 p-0">
@@ -1358,7 +1284,7 @@ export default function CreatePersona({
                                                     <select
                                                         id="legajo_nivel_riesgo"
                                                         required
-                                                        className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
+                                                        className={selectClass}
                                                         value={
                                                             data.legajo_nivel_riesgo
                                                         }
@@ -1431,7 +1357,7 @@ export default function CreatePersona({
                                                     className={labelClass}
                                                 >
                                                     Observaciones del legajo{' '}
-                                                    <span className="font-normal text-foreground/45">
+                                                    <span className="font-normal text-muted-foreground">
                                                         (opcional)
                                                     </span>
                                                 </Label>
@@ -1447,7 +1373,7 @@ export default function CreatePersona({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground transition outline-none placeholder:text-foreground/35 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                    className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground transition outline-none placeholder:text-foreground/55 focus:border-primary focus:ring-2 focus:ring-primary/20"
                                                 />
                                                 <FieldError
                                                     message={
@@ -1460,17 +1386,17 @@ export default function CreatePersona({
                                 </CardContent>
                             </Card>
 
-                            <div className="sticky bottom-3 z-20 -mx-1 flex flex-col-reverse gap-3 rounded-lg border border-border bg-muted p-3 sm:flex-row sm:items-center sm:justify-end lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+                            <div className="sticky bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-sm sm:justify-end sm:gap-3 md:bottom-3 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
                                 <Link
                                     href={modoLegajo ? '/legajos' : '/'}
-                                    className="inline-flex h-11 items-center justify-center rounded-md px-5 text-sm font-semibold text-foreground/65 transition hover:bg-card hover:text-foreground"
+                                    className="inline-flex h-11 items-center justify-center rounded-md px-4 text-sm font-semibold text-foreground/80 transition hover:bg-muted hover:text-foreground sm:px-5"
                                 >
                                     Cancelar
                                 </Link>
                                 <Button
                                     type="submit"
                                     disabled={processing}
-                                    className="h-11 bg-[#2C4A5E] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#1F394B] dark:hover:bg-[#3a5873]"
+                                    className="h-11 flex-1 bg-[#2C4A5E] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#1F394B] sm:flex-none dark:hover:bg-[#3a5873]"
                                 >
                                     {processing
                                         ? 'Guardando…'
@@ -1481,77 +1407,51 @@ export default function CreatePersona({
                             </div>
                         </form>
 
-                        <aside className="order-first space-y-4 lg:sticky lg:top-6 lg:order-none">
-                            <Card className="border-border bg-card py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                                <CardHeader className="px-5 pt-5 pb-3">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-center gap-2">
-                                            <ShieldCheck
-                                                size={17}
-                                                className="text-primary"
-                                            />
-                                            <div>
-                                                <CardTitle className="text-sm font-semibold text-foreground">
-                                                    Tu progreso
-                                                </CardTitle>
-                                                <p className="mt-1 text-xs text-foreground/55">
-                                                    {seccionesCompletas} de{' '}
-                                                    {
-                                                        seccionesObligatorias.length
-                                                    }{' '}
-                                                    secciones listas
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <span className="text-xs font-semibold text-primary">
-                                            {Math.round(
-                                                (seccionesCompletas /
-                                                    seccionesObligatorias.length) *
-                                                    100,
-                                            )}
-                                            %
-                                        </span>
-                                    </div>
+                        <aside className="order-first min-w-0 lg:sticky lg:top-6 lg:order-none">
+                            <Card className="gap-0 border-border bg-card py-0 shadow-sm">
+                                <CardHeader className="flex flex-row items-center justify-between gap-3 px-4 pt-3 pb-2 lg:px-5 lg:pt-5 lg:pb-3">
+                                    <CardTitle className="text-sm font-semibold text-foreground">
+                                        Progreso
+                                    </CardTitle>
+                                    <span className="text-xs font-semibold text-muted-foreground">
+                                        {seccionesCompletas} de{' '}
+                                        {seccionesObligatorias.length}
+                                    </span>
                                 </CardHeader>
-                                <CardContent className="space-y-2 px-5 pb-5 text-sm text-foreground/65">
+                                <CardContent className="flex gap-1.5 overflow-x-auto px-4 pb-3 text-sm text-foreground/80 lg:block lg:space-y-1 lg:overflow-visible lg:px-5 lg:pb-5">
                                     {secciones.map((seccion) => (
                                         <a
                                             key={seccion.id}
                                             href={`#${seccion.id}`}
-                                            className="group flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-muted"
+                                            className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg border border-border px-3 transition hover:bg-muted lg:border-0 lg:px-2"
                                         >
                                             <span
-                                                className={`flex size-6 shrink-0 items-center justify-center rounded-full ${seccion.complete ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground'}`}
+                                                className={`flex size-5 shrink-0 items-center justify-center rounded-full ${seccion.complete ? 'bg-secondary text-secondary-foreground' : 'border border-border bg-card'}`}
                                             >
-                                                {seccion.complete ? (
+                                                {seccion.complete && (
                                                     <Check
-                                                        size={13}
+                                                        size={12}
                                                         strokeWidth={3}
+                                                        aria-hidden="true"
                                                     />
-                                                ) : (
-                                                    <span className="size-1.5 rounded-full bg-current" />
                                                 )}
                                             </span>
-                                            <span className="flex-1">
+                                            <span className="whitespace-nowrap lg:whitespace-normal">
                                                 {seccion.label}
+                                                {seccion.complete && (
+                                                    <span className="sr-only">
+                                                        {' '}
+                                                        (completa)
+                                                    </span>
+                                                )}
                                                 {'opcional' in seccion && (
-                                                    <span className="ml-1.5 text-xs text-foreground/40">
+                                                    <span className="ml-1.5 text-xs text-muted-foreground">
                                                         (opcional)
                                                     </span>
                                                 )}
                                             </span>
-                                            <ArrowDown
-                                                size={14}
-                                                className="text-foreground/30 transition group-hover:translate-y-0.5 group-hover:text-primary"
-                                            />
                                         </a>
                                     ))}
-                                    <Separator className="bg-border" />
-                                    <p className="text-xs leading-5 text-foreground/50">
-                                        Los campos con * son obligatorios. La
-                                        información queda disponible para el
-                                        equipo autorizado.
-                                    </p>
                                 </CardContent>
                             </Card>
                         </aside>
@@ -1566,17 +1466,16 @@ export default function CreatePersona({
                     <DialogHeader>
                         <DialogTitle>Vincular responsable</DialogTitle>
                         <DialogDescription>
-                            Antes de crear el legajo, seleccioná quién quedará a
-                            cargo del seguimiento del caso.
+                            Elegí quién queda a cargo del seguimiento.
                         </DialogDescription>
                     </DialogHeader>
                     <div>
                         <Label htmlFor="legajo_profesional_id">
-                            Equipo habilitado
+                            Responsable
                         </Label>
                         <select
                             id="legajo_profesional_id"
-                            className={`${inputClass} block w-full rounded-md border px-3 text-sm`}
+                            className={selectClass}
                             value={data.legajo_profesional_id}
                             onChange={(event) =>
                                 setData(

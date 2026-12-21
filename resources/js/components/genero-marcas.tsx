@@ -1,4 +1,4 @@
-import { AlertTriangle, ExternalLink, HeartHandshake } from 'lucide-react';
+import { AlertTriangle, ExternalLink } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,18 +31,14 @@ function Encabezado({
 }) {
     return (
         <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
-            <div className="flex items-center gap-2">
-                <HeartHandshake size={17} className="text-[#6B8F71]" />
-                <CardTitle
-                    className={tituloClassName}
-                    style={{ fontFamily: fontHeading }}
-                >
-                    Dirección de Género
-                </CardTitle>
-            </div>
-            <p className="mt-1 text-sm text-[#2B2F36]/60">
-                Marcas de solo lectura de la persona del legajo y de su red
-                familiar. El detalle se consulta en el sistema de Género.
+            <CardTitle
+                className={tituloClassName}
+                style={{ fontFamily: fontHeading }}
+            >
+                Dirección de Género
+            </CardTitle>
+            <p className="mt-1 text-sm text-[#5d6f78]">
+                Solo lectura. El detalle se consulta en Género.
             </p>
         </CardHeader>
     );
@@ -57,7 +53,7 @@ export function MarcasGeneroCargando({
     fontHeading: string;
 }) {
     return (
-        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
             <Encabezado
                 tituloClassName={tituloClassName}
                 fontHeading={fontHeading}
@@ -81,7 +77,7 @@ export default function GeneroMarcas({
     fontHeading: string;
 }) {
     return (
-        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
             <Encabezado
                 tituloClassName={tituloClassName}
                 fontHeading={fontHeading}
@@ -93,12 +89,11 @@ export default function GeneroMarcas({
                         className="flex items-start gap-2 rounded-lg border border-[#E8D7DA] bg-[#FCF1F3] px-3 py-2.5 text-sm text-[#9B4553]"
                     >
                         <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                        No se pudo consultar la Dirección de Género. Esto no
-                        significa que no haya registros: volvé a intentar en
-                        unos minutos.
+                        No se pudo consultar la Dirección de Género. Puede haber
+                        registros: intentá de nuevo más tarde.
                     </p>
                 ) : marcas.personas.length === 0 ? (
-                    <p className="text-sm text-[#2B2F36]/60">
+                    <p className="text-sm text-[#5d6f78]">
                         Sin registros en la Dirección de Género.
                     </p>
                 ) : (
@@ -112,7 +107,7 @@ export default function GeneroMarcas({
                                     <p className="text-sm font-semibold text-[#173247]">
                                         {persona.nombre}
                                     </p>
-                                    <p className="text-xs text-[#697586]">
+                                    <p className="text-xs text-[#616c7c]">
                                         {persona.rol}
                                     </p>
                                     <div className="mt-2 flex flex-wrap gap-1.5">
@@ -150,7 +145,7 @@ export default function GeneroMarcas({
                                         href={persona.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 text-sm font-semibold text-[#2C4A5E] hover:underline"
+                                        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#2C4A5E] underline sm:min-h-0 sm:no-underline sm:hover:underline"
                                     >
                                         Ver en Género
                                         <ExternalLink size={13} />

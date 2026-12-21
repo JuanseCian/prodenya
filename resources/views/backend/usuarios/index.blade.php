@@ -55,9 +55,9 @@
         .users-timeline-item { border-left: 2px solid #d7e9dd; padding-left: 12px; }
         .users-timeline-item strong { color: #3b4860; display: block; font-size: calc(0.76rem + 2px); }
         .users-timeline-item small { color: #9aa2b1; display: block; font-size: calc(0.68rem + 2px); margin-top: 3px; }
-        .users-page .bg-indigo-600 { background-color: #397461 !important; }
-        .users-page .bg-indigo-600:hover { background-color: #286047 !important; }
-        .users-page .text-indigo-600 { color: #397461 !important; }
+        .users-page .bg-[#2C4A5E] { background-color: #397461 !important; }
+        .users-page .bg-[#2C4A5E]:hover { background-color: #286047 !important; }
+        .users-page .text-[#2C4A5E] { color: #397461 !important; }
         .users-page input:focus, .users-page select:focus, .users-page textarea:focus { border-color: #7db493 !important; box-shadow: 0 0 0 3px rgba(125, 180, 147, 0.18) !important; }
         .users-page table thead { border-bottom: 1px solid #dce8e3; }
         .users-page table thead th { color: #3b6a57; letter-spacing: 0.09em; }
@@ -87,9 +87,9 @@
         html.dark .users-timeline-item { border-color: var(--admin-line); }
         html.dark .users-timeline-item strong { color: #c3d2d9; }
         html.dark .users-timeline-item small { color: var(--admin-muted); }
-        html.dark .users-page .bg-indigo-600 { background-color: #2f6350 !important; }
-        html.dark .users-page .bg-indigo-600:hover { background-color: #26503f !important; }
-        html.dark .users-page .text-indigo-600 { color: #8bc39a !important; }
+        html.dark .users-page .bg-[#2C4A5E] { background-color: #2f6350 !important; }
+        html.dark .users-page .bg-[#2C4A5E]:hover { background-color: #26503f !important; }
+        html.dark .users-page .text-[#2C4A5E] { color: #8bc39a !important; }
         html.dark .users-page input:focus, html.dark .users-page select:focus, html.dark .users-page textarea:focus { border-color: #4a916f !important; box-shadow: 0 0 0 3px rgba(139, 195, 154, 0.18) !important; }
         html.dark .users-page table thead { border-color: var(--admin-line); }
         html.dark .users-page table thead th { color: #8bc39a; }
@@ -123,29 +123,29 @@
         </section>
 
         <section class="users-filter p-4 md:p-5">
-            <form method="GET" action="{{ route('admin.usuarios.index') }}" class="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1.4fr)_180px_180px_150px_150px_150px_130px_auto]">
+            <form method="GET" action="{{ route('admin.usuarios.index') }}" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-[minmax(220px,1.4fr)_repeat(6,minmax(0,1fr))_auto]">
                 <label class="relative block">
                     <span class="sr-only">Buscar usuario</span>
-                    <i class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"></i>
-                    <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Nombre, email o DNI" class="w-full rounded-xl border border-slate-200 py-2.5 pr-3 pl-10 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+                    <i class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 text-slate-500"></i>
+                    <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Nombre, email o DNI" class="w-full rounded-xl border border-slate-200 py-2.5 pr-3 pl-10 text-sm outline-none transition focus:border-[#78AD8C] focus:ring-2 focus:ring-[#78AD8C]">
                 </label>
-                <select name="estado" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-indigo-400">
+                <select name="estado" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
                     <option value="">Todos los estados</option>
                     @foreach ($estadoLabels as $estadoKey => $label)
                         <option value="{{ $estadoKey }}" @selected($estado === $estadoKey)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <select name="rol_id" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-indigo-400">
+                <select name="rol_id" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
                     <option value="">Todos los roles</option>
                     @foreach ($roles as $role)
                         <option value="{{ $role->id }}" @selected((string) $rolId === (string) $role->id)>{{ ucfirst($role->nombre) }}</option>
                     @endforeach
                 </select>
-                <input type="date" name="desde" value="{{ request('desde') }}" aria-label="Desde" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-indigo-400">
-                <input type="date" name="hasta" value="{{ request('hasta') }}" aria-label="Hasta" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-indigo-400">
-                <select name="orden" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-indigo-400"><option value="created_at" @selected($orden === 'created_at')>Orden: registro</option><option value="name" @selected($orden === 'name')>Orden: nombre</option><option value="ultimo_acceso" @selected($orden === 'ultimo_acceso')>Orden: acceso</option><option value="estado_cuenta" @selected($orden === 'estado_cuenta')>Orden: estado</option></select>
-                <select name="direccion" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-indigo-400"><option value="desc" @selected($direccion === 'desc')>Descendente</option><option value="asc" @selected($direccion === 'asc')>Ascendente</option></select>
-                <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">Filtrar</button>
+                <input type="date" name="desde" value="{{ request('desde') }}" aria-label="Desde" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
+                <input type="date" name="hasta" value="{{ request('hasta') }}" aria-label="Hasta" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
+                <select name="orden" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]"><option value="created_at" @selected($orden === 'created_at')>Orden: registro</option><option value="name" @selected($orden === 'name')>Orden: nombre</option><option value="ultimo_acceso" @selected($orden === 'ultimo_acceso')>Orden: acceso</option><option value="estado_cuenta" @selected($orden === 'estado_cuenta')>Orden: estado</option></select>
+                <select name="direccion" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]"><option value="desc" @selected($direccion === 'desc')>Descendente</option><option value="asc" @selected($direccion === 'asc')>Ascendente</option></select>
+                <button type="submit" class="rounded-xl bg-[#2C4A5E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#173247]">Filtrar</button>
             </form>
         </section>
 
@@ -153,7 +153,7 @@
             <div class="flex flex-col gap-2 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div><h2 class="text-base font-bold text-slate-800">Listado de usuarios</h2><p class="mt-1 text-xs text-slate-500">{{ $usuarios->total() }} registros encontrados. Seleccioná una fila para abrir el detalle.</p></div>
                 @if ($buscar || $estado || $rolId || request('desde') || request('hasta'))
-                    <a href="{{ route('admin.usuarios.index') }}" class="text-xs font-bold text-indigo-600 hover:underline">Limpiar filtros</a>
+                    <a href="{{ route('admin.usuarios.index') }}" class="text-xs font-bold text-[#2C4A5E] hover:underline">Limpiar filtros</a>
                 @endif
             </div>
             <div class="overflow-x-auto">
@@ -169,7 +169,7 @@
                                 <td class="px-5 py-4 text-right"><a href="{{ $detailUrl($usuario->id) }}" class="users-action-open inline-flex h-9 w-9 items-center justify-center rounded-lg border transition" aria-label="Abrir detalle"><i class="bi bi-arrow-up-right"></i></a></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-5 py-16 text-center"><i class="bi bi-people text-3xl text-slate-300"></i><p class="mt-3 text-sm font-semibold text-slate-500">No hay usuarios para mostrar.</p><p class="mt-1 text-xs text-slate-400">Probá con otros filtros.</p></td></tr>
+                            <tr><td colspan="5" class="px-5 py-16 text-center"><i class="bi bi-people text-3xl text-slate-300"></i><p class="mt-3 text-sm font-semibold text-slate-500">No hay usuarios para mostrar.</p><p class="mt-1 text-xs text-slate-500">Probá con otros filtros.</p></td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -191,22 +191,22 @@
                 <section class="users-detail-section"><h3>Datos de la cuenta</h3><dl class="users-detail-grid"><div><dt>DNI</dt><dd>{{ $seleccionado->dni ?: '—' }}</dd></div><div><dt>Teléfono</dt><dd>{{ $seleccionado->telefono ?: '—' }}</dd></div><div><dt>Profesión</dt><dd>{{ $seleccionado->profesion ?: '—' }}</dd></div><div><dt>Correo</dt><dd>{{ $seleccionado->hasVerifiedEmail() ? 'Verificado' : 'Sin verificar' }}</dd></div><div><dt>Registro</dt><dd>{{ $seleccionado->created_at?->format('d/m/Y H:i') ?: '—' }}</dd></div><div><dt>Último acceso</dt><dd>{{ $seleccionado->ultimo_acceso?->format('d/m/Y H:i') ?: 'Nunca' }}</dd></div></dl></section>
 
                 @if ($seleccionado->estado_cuenta === 'pendiente')
-                    <section class="users-detail-section"><h3>Resolver solicitud</h3><div class="users-action-box"><h4>Aprobar y asignar rol</h4><form method="POST" action="{{ route('admin.usuarios.aprobar', $seleccionado) }}" class="grid gap-3" data-profession-role-form>@csrf<label class="grid gap-1 text-xs font-bold text-slate-600">Rol<select name="rol_id" required class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-role><option value="">Elegir rol</option>@foreach ($roles as $role)<option value="{{ $role->id }}" data-role-name="{{ $role->nombre }}">{{ ucfirst($role->nombre) }}</option>@endforeach</select></label><label class="grid gap-1 text-xs font-bold text-slate-600" data-profession-field>Profesión<select name="profesion" class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-select><option value="">Seleccionar profesión</option>@foreach ($profesiones as $profesion)<option value="{{ $profesion }}" @selected($seleccionado->profesion === $profesion)>{{ $profesion }}</option>@endforeach</select><span class="text-[length:calc(11px_+_2px)] font-normal text-slate-400">Obligatoria para el rol Profesional.</span></label><button class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Aprobar</button></form></div><div class="users-action-box"><h4>Rechazar solicitud</h4><form method="POST" action="{{ route('admin.usuarios.rechazar', $seleccionado) }}">@csrf<textarea name="motivo" required rows="3" placeholder="Motivo obligatorio" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></textarea><button class="mt-2 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700">Rechazar</button></form></div></section>
+                    <section class="users-detail-section"><h3>Resolver solicitud</h3><div class="users-action-box"><h4>Aprobar y asignar rol</h4><form method="POST" action="{{ route('admin.usuarios.aprobar', $seleccionado) }}" class="grid gap-3" data-profession-role-form>@csrf<label class="grid gap-1 text-xs font-bold text-slate-600">Rol<select name="rol_id" required class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-role><option value="">Elegir rol</option>@foreach ($roles as $role)<option value="{{ $role->id }}" data-role-name="{{ $role->nombre }}">{{ ucfirst($role->nombre) }}</option>@endforeach</select></label><label class="grid gap-1 text-xs font-bold text-slate-600" data-profession-field>Profesión<select name="profesion" class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-select><option value="">Seleccionar profesión</option>@foreach ($profesiones as $profesion)<option value="{{ $profesion }}" @selected($seleccionado->profesion === $profesion)>{{ $profesion }}</option>@endforeach</select><span class="text-[length:calc(11px_+_2px)] font-normal text-slate-500">Obligatoria para el rol Profesional.</span></label><button class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Aprobar</button></form></div><div class="users-action-box"><h4>Rechazar solicitud</h4><form method="POST" action="{{ route('admin.usuarios.rechazar', $seleccionado) }}">@csrf<textarea name="motivo" required rows="3" placeholder="Motivo obligatorio" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"></textarea><button class="mt-2 rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-700">Rechazar</button></form></div></section>
                 @endif
 
                 @if ($seleccionado->estado_cuenta === 'rechazado')
-                    <section class="users-detail-section"><h3>Solicitud</h3><div class="rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700"><strong>Motivo:</strong> {{ $seleccionado->motivo_rechazo ?: 'Sin motivo registrado.' }}</div><form method="POST" action="{{ route('admin.usuarios.reabrir', $seleccionado) }}" class="mt-3">@csrf<button class="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100">Devolver a pendientes</button></form></section>
+                    <section class="users-detail-section"><h3>Solicitud</h3><div class="rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700"><strong>Motivo:</strong> {{ $seleccionado->motivo_rechazo ?: 'Sin motivo registrado.' }}</div><form method="POST" action="{{ route('admin.usuarios.reabrir', $seleccionado) }}" class="mt-3">@csrf<button class="w-full rounded-lg border border-[#CBDAD3] bg-[#E7F2EB] px-3 py-2 text-xs font-bold text-[#2C4A5E] hover:bg-[#E7F2EB]">Devolver a pendientes</button></form></section>
                 @endif
 
                 @if ($seleccionado->estado_cuenta === 'aprobado')
-                    <section class="users-detail-section"><h3>Permisos</h3><div class="users-action-box"><h4>Cambiar rol</h4><form method="POST" action="{{ route('admin.usuarios.rol', $seleccionado) }}" class="grid gap-3" data-profession-role-form>@csrf @method('PATCH')<label class="grid gap-1 text-xs font-bold text-slate-600">Rol<select name="rol_id" required class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-role>@foreach ($roles as $role)<option value="{{ $role->id }}" data-role-name="{{ $role->nombre }}" @selected($seleccionado->rol_id === $role->id)>{{ ucfirst($role->nombre) }}</option>@endforeach</select></label><label class="grid gap-1 text-xs font-bold text-slate-600" data-profession-field>Profesión<select name="profesion" class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-select><option value="">Seleccionar profesión</option>@foreach ($profesiones as $profesion)<option value="{{ $profesion }}" @selected($seleccionado->profesion === $profesion)>{{ $profesion }}</option>@endforeach</select><span class="text-[length:calc(11px_+_2px)] font-normal text-slate-400">Obligatoria para el rol Profesional.</span></label><button class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700">Guardar</button></form></div></section>
+                    <section class="users-detail-section"><h3>Permisos</h3><div class="users-action-box"><h4>Cambiar rol</h4><form method="POST" action="{{ route('admin.usuarios.rol', $seleccionado) }}" class="grid gap-3" data-profession-role-form>@csrf @method('PATCH')<label class="grid gap-1 text-xs font-bold text-slate-600">Rol<select name="rol_id" required class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-role>@foreach ($roles as $role)<option value="{{ $role->id }}" data-role-name="{{ $role->nombre }}" @selected($seleccionado->rol_id === $role->id)>{{ ucfirst($role->nombre) }}</option>@endforeach</select></label><label class="grid gap-1 text-xs font-bold text-slate-600" data-profession-field>Profesión<select name="profesion" class="min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-sm" data-profession-select><option value="">Seleccionar profesión</option>@foreach ($profesiones as $profesion)<option value="{{ $profesion }}" @selected($seleccionado->profesion === $profesion)>{{ $profesion }}</option>@endforeach</select><span class="text-[length:calc(11px_+_2px)] font-normal text-slate-500">Obligatoria para el rol Profesional.</span></label><button class="rounded-lg bg-[#2C4A5E] px-3 py-2 text-xs font-bold text-white hover:bg-[#173247]">Guardar</button></form></div></section>
 
                     <section class="users-detail-section">
                         <h3>Secciones del legajo</h3>
                         @if ($seleccionado->rol?->nombre === 'admin')
-                            <p class="text-xs text-slate-400">Por ser administrador, este usuario siempre ve todas las secciones del legajo.</p>
+                            <p class="text-xs text-slate-500">Por ser administrador, este usuario siempre ve todas las secciones del legajo.</p>
                         @else
-                            <p class="mb-3 text-[length:calc(11px_+_2px)] font-normal text-slate-400">Los legajos contienen información sensible de menores. Elegí qué partes puede ver este usuario; por defecto ve todo.</p>
+                            <p class="mb-3 text-[length:calc(11px_+_2px)] font-normal text-slate-500">Los legajos contienen información sensible de menores. Elegí qué partes puede ver este usuario; por defecto ve todo.</p>
                             <form method="POST" action="{{ route('admin.usuarios.secciones-legajo', $seleccionado) }}" class="users-action-box" data-secciones-legajo-form>
                                 @csrf
                                 @method('PUT')
@@ -222,7 +222,7 @@
                                         </label>
                                     @endforeach
                                 </div>
-                                <button class="mt-3 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700">Guardar secciones</button>
+                                <button class="mt-3 rounded-lg bg-[#2C4A5E] px-3 py-2 text-xs font-bold text-white hover:bg-[#173247]">Guardar secciones</button>
                             </form>
                         @endif
                     </section>
@@ -237,10 +237,10 @@
                 @elseif ($seleccionado->estado_cuenta === 'suspendido')
                     <section class="users-detail-section"><h3>Acciones de acceso</h3><form method="POST" action="{{ route('admin.usuarios.reactivar', $seleccionado) }}">@csrf<button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Reactivar cuenta</button></form></section>
                 @elseif ($seleccionado->estado_cuenta === 'archivado')
-                    <section class="users-detail-section"><h3>Archivo</h3>@if ($seleccionado->motivo_archivado)<div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600"><strong>Motivo:</strong> {{ $seleccionado->motivo_archivado }}</div>@endif<form method="POST" action="{{ route('admin.usuarios.restaurar', $seleccionado) }}">@csrf<button class="w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700">Restaurar cuenta</button></form></section>
+                    <section class="users-detail-section"><h3>Archivo</h3>@if ($seleccionado->motivo_archivado)<div class="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600"><strong>Motivo:</strong> {{ $seleccionado->motivo_archivado }}</div>@endif<form method="POST" action="{{ route('admin.usuarios.restaurar', $seleccionado) }}">@csrf<button class="w-full rounded-lg bg-[#2C4A5E] px-3 py-2 text-xs font-bold text-white hover:bg-[#173247]">Restaurar cuenta</button></form></section>
                 @endif
 
-                <section class="users-detail-section"><h3>Actividad administrativa</h3>@if ($actividad->isNotEmpty())<div class="users-timeline">@foreach ($actividad as $evento)<div class="users-timeline-item"><strong>{{ ucfirst(str_replace('_', ' ', $evento->evento)) }}</strong><small>{{ $evento->creado_en?->format('d/m/Y H:i') }} · {{ $evento->usuario?->name ?: 'Sistema' }}</small></div>@endforeach</div>@else<p class="text-xs text-slate-400">Todavía no hay acciones administrativas registradas.</p>@endif</section>
+                <section class="users-detail-section"><h3>Actividad administrativa</h3>@if ($actividad->isNotEmpty())<div class="users-timeline">@foreach ($actividad as $evento)<div class="users-timeline-item"><strong>{{ ucfirst(str_replace('_', ' ', $evento->evento)) }}</strong><small>{{ $evento->creado_en?->format('d/m/Y H:i') }} · {{ $evento->usuario?->name ?: 'Sistema' }}</small></div>@endforeach</div>@else<p class="text-xs text-slate-500">Todavía no hay acciones administrativas registradas.</p>@endif</section>
             </div>
         </aside>
         <script>

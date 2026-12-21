@@ -30,7 +30,7 @@
 @section('content')
     <div class="catalog-form mx-auto max-w-3xl">
         <div class="mb-6 flex items-center gap-3 text-sm text-slate-500">
-            <a href="{{ route('admin.catalogos.index', ['catalog' => $catalog]) }}" class="transition hover:text-indigo-600">{{ $definition['title'] }}</a>
+            <a href="{{ route('admin.catalogos.index', ['catalog' => $catalog]) }}" class="transition hover:text-[#2C4A5E]">{{ $definition['title'] }}</a>
             <i class="bi bi-chevron-right text-xs"></i>
             <span>{{ $editing ? 'Editar' : 'Nuevo' }}</span>
         </div>
@@ -58,7 +58,7 @@
                         <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                             <input type="hidden" name="{{ $field['name'] }}" value="0">
                             <label class="flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-700">
-                                <input type="checkbox" name="{{ $field['name'] }}" value="1" @checked($fieldValue) class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <input type="checkbox" name="{{ $field['name'] }}" value="1" @checked($fieldValue) class="h-4 w-4 rounded border-slate-300 text-[#2C4A5E] focus:ring-[#78AD8C]">
                                 {{ $field['label'] }}
                             </label>
                         </div>
@@ -68,7 +68,7 @@
                             <div class="grid gap-2 sm:grid-cols-3">
                                 @foreach ($field['options'] ?? [] as $option)
                                     <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">
-                                        <input type="checkbox" name="{{ $field['name'] }}[]" value="{{ $option }}" @checked(in_array($option, (array) $fieldValue, true)) class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                        <input type="checkbox" name="{{ $field['name'] }}[]" value="{{ $option }}" @checked(in_array($option, (array) $fieldValue, true)) class="h-4 w-4 rounded border-slate-300 text-[#2C4A5E] focus:ring-[#78AD8C]">
                                         {{ $option }}
                                     </label>
                                 @endforeach
@@ -78,7 +78,7 @@
                     @elseif ($field['type'] === 'select')
                         <div>
                             <label for="{{ $field['name'] }}" class="mb-2 block text-sm font-bold text-slate-700">{{ $field['label'] }} @if ($field['required'] ?? false)<span class="text-rose-500">*</span>@endif</label>
-                            <select id="{{ $field['name'] }}" name="{{ $field['name'] }}" @required($field['required'] ?? false) class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+                            <select id="{{ $field['name'] }}" name="{{ $field['name'] }}" @required($field['required'] ?? false) class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-[#78AD8C] focus:ring-2 focus:ring-[#78AD8C]">
                                 <option value="">Seleccionar...</option>
                                 @foreach (($options[$field['option_key']] ?? []) as $option)
                                     <option value="{{ data_get($option, 'id') }}" @selected((string) $fieldValue === (string) data_get($option, 'id'))>{{ data_get($option, 'nombre') }}</option>
@@ -89,13 +89,13 @@
                     @elseif ($field['type'] === 'textarea')
                         <div>
                             <label for="{{ $field['name'] }}" class="mb-2 block text-sm font-bold text-slate-700">{{ $field['label'] }}</label>
-                            <textarea id="{{ $field['name'] }}" name="{{ $field['name'] }}" rows="4" maxlength="{{ $field['maxlength'] ?? '' }}" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">{{ $fieldValue }}</textarea>
+                            <textarea id="{{ $field['name'] }}" name="{{ $field['name'] }}" rows="4" maxlength="{{ $field['maxlength'] ?? '' }}" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-[#78AD8C] focus:ring-2 focus:ring-[#78AD8C]">{{ $fieldValue }}</textarea>
                             @error($field['name'])<p class="mt-1.5 text-xs font-semibold text-rose-600">{{ $message }}</p>@enderror
                         </div>
                     @else
                         <div>
                             <label for="{{ $field['name'] }}" class="mb-2 block text-sm font-bold text-slate-700">{{ $field['label'] }} @if ($field['required'] ?? false)<span class="text-rose-500">*</span>@endif</label>
-                            <input id="{{ $field['name'] }}" type="text" name="{{ $field['name'] }}" value="{{ $fieldValue }}" maxlength="{{ $field['maxlength'] ?? '' }}" @required($field['required'] ?? false) class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100">
+                            <input id="{{ $field['name'] }}" type="text" name="{{ $field['name'] }}" value="{{ $fieldValue }}" maxlength="{{ $field['maxlength'] ?? '' }}" @required($field['required'] ?? false) class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-[#78AD8C] focus:ring-2 focus:ring-[#78AD8C]">
                             @error($field['name'])<p class="mt-1.5 text-xs font-semibold text-rose-600">{{ $message }}</p>@enderror
                         </div>
                     @endif
@@ -104,7 +104,7 @@
 
             <div class="catalog-form-actions flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50 px-6 py-5 sm:flex-row sm:justify-end">
                 <a href="{{ route('admin.catalogos.index', ['catalog' => $catalog]) }}" class="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold text-slate-500 transition hover:bg-slate-100">Cancelar</a>
-                <button type="submit" class="catalog-submit inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
+                <button type="submit" class="catalog-submit inline-flex items-center justify-center gap-2 rounded-xl bg-[#2C4A5E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#173247]">
                     <i class="bi bi-check2"></i>
                     {{ $editing ? 'Guardar cambios' : 'Crear registro' }}
                 </button>

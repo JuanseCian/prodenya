@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { CheckCircle2, CircleDashed, ClipboardList } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 import { useFiltroCruzado } from '@/components/estadisticas-filtros';
 import {
@@ -50,7 +50,6 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                             label="Tareas creadas"
                             value={props.kpis.tareas}
                             detail="En el período"
-                            icon={ClipboardList}
                             delta={delta('tareas')}
                             deltaLabel={deltaLabel}
                             serie={props.tareasPorPeriodo}
@@ -68,7 +67,6 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                             label="Pendientes"
                             value={pendientes}
                             detail="Requieren seguimiento"
-                            icon={CircleDashed}
                             tone="orange"
                         />
                     </section>
@@ -92,7 +90,7 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Por estado"
-                            description="Clic en un estado para filtrar"
+                            description="Seleccioná un estado para filtrar"
                         >
                             <GraficoDona
                                 titulo="Tareas por estado"

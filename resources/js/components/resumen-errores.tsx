@@ -66,21 +66,23 @@ export default function ResumenErrores({
             onAnimationEnd={floating ? finalizarCierre : undefined}
             className={
                 floating
-                    ? `prodenya-toast-motion fixed top-4 right-4 z-50 w-[min(calc(100vw-2rem),420px)] overflow-hidden rounded-lg border border-[#E3B7AE] bg-white text-[#173247]${cerrando ? 'prodenya-toast-motion-out' : ''}`
+                    ? `prodenya-toast-motion fixed top-4 right-4 z-50 w-[min(calc(100vw-2rem),420px)] overflow-hidden rounded-lg border border-[#E3B7AE] bg-white text-[#173247] shadow-sm${cerrando ? 'prodenya-toast-motion-out' : ''}`
                     : 'rounded-lg border border-[#E3B7AE] bg-[#FBEFEC] p-4 sm:p-5'
             }
         >
             {floating ? (
                 <>
                     <div className="flex items-start gap-3 border-b border-[#F0D8D2] px-4 py-3.5">
-                        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-[#F8E1DD] text-[#A84635]">
-                            <CircleAlert size={20} strokeWidth={2.2} />
-                        </span>
+                        <CircleAlert
+                            size={20}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0 text-[#A84635]"
+                        />
                         <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-[#173247]">
-                                Revisá los datos antes de continuar
+                                Revisá los datos
                             </p>
-                            <p className="mt-0.5 text-xs text-[#2B2F36]/60">
+                            <p className="mt-0.5 text-xs text-[#2B2F36]/70">
                                 {entradas.length === 1
                                     ? 'Hay un campo pendiente.'
                                     : `Hay ${entradas.length} campos pendientes.`}
@@ -90,7 +92,7 @@ export default function ResumenErrores({
                             type="button"
                             aria-label="Cerrar aviso de errores"
                             onClick={cerrar}
-                            className="-mt-1 -mr-1 grid size-7 shrink-0 place-items-center rounded-lg text-[#2B2F36]/45 transition hover:bg-[#FBEFEC] hover:text-[#A84635] focus-visible:ring-2 focus-visible:ring-[#A84635]/30 focus-visible:outline-none"
+                            className="-my-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-lg text-[#2B2F36]/70 transition hover:bg-[#FBEFEC] hover:text-[#A84635] focus-visible:ring-2 focus-visible:ring-[#A84635]/30 focus-visible:outline-none"
                         >
                             <X size={16} />
                         </button>

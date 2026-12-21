@@ -40,7 +40,7 @@
         :root {
             --ink: #152d3b;
             --ink-soft: #36505c;
-            --muted: #6b7c83;
+            --muted: #606f75;
             --paper: #f3f5f1;
             --surface: #ffffff;
             --line: #dfe7e2;
@@ -82,17 +82,6 @@
             color: var(--ink);
             font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             margin: 0;
-        }
-
-        body::before {
-            background: radial-gradient(circle, rgba(76, 137, 112, 0.12), transparent 68%);
-            content: "";
-            height: 460px;
-            pointer-events: none;
-            position: fixed;
-            right: -180px;
-            top: -210px;
-            width: 460px;
         }
 
         button, input { font: inherit; }
@@ -272,7 +261,7 @@
         .match-message { color: var(--danger); font-size: calc(0.7rem + 2px); margin: -7px 0 0; }
         .match-message.is-valid { color: var(--accent); }
 
-        .auth-bottom { color: #80908c; font-size: calc(0.68rem + 2px); line-height: 1.5; margin: auto 0 0; padding-top: 28px; text-align: center; }
+        .auth-bottom { color: #616f6c; font-size: calc(0.68rem + 2px); line-height: 1.5; margin: auto 0 0; padding-top: 28px; text-align: center; }
         html.dark .auth-bottom { color: #5e7682; }
 
         @keyframes auth-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

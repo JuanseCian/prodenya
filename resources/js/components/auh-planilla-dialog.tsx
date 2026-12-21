@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { FileDown, FileText, PenLine, X } from 'lucide-react';
+import { FileDown, PenLine, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent, PointerEvent } from 'react';
 
@@ -345,16 +345,13 @@ export default function AuhPlanillaDialog({
         >
             <form
                 onSubmit={firmar}
-                className="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#EEF1EF] shadow-2xl"
+                className="flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#EEF1EF] shadow-xl"
             >
                 <header className="border-b border-[#DCE3DF] bg-[#FBFCFB] px-4 py-3 sm:px-5">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#EAF6EE] text-[#397461]">
-                                <FileText className="size-5" />
-                            </span>
                             <div className="min-w-0">
-                                <p className="text-[length:calc(11px_+_2px)] font-semibold tracking-[0.08em] text-[#6B8F71] uppercase">
+                                <p className="text-xs text-[#5d6f78]">
                                     Planilla AUH
                                 </p>
                                 <h2
@@ -368,14 +365,14 @@ export default function AuhPlanillaDialog({
                         <button
                             type="button"
                             onClick={cerrar}
-                            className="shrink-0 rounded-lg p-2 text-[#697586] hover:bg-[#F1F5F3]"
+                            className="grid size-11 shrink-0 place-items-center rounded-lg text-[#616c7c] hover:bg-[#F1F5F3] sm:size-9"
                             aria-label="Cerrar planilla"
                         >
                             <X className="size-5" />
                         </button>
                     </div>
                     <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm text-[#697586]">
+                        <p className="text-sm text-[#616c7c]">
                             Completá los espacios resaltados y firmá sobre cada
                             línea. Lo vacío sale punteado en el Word.
                         </p>
@@ -385,7 +382,7 @@ export default function AuhPlanillaDialog({
                                 onChange={(event) =>
                                     usarPersona(event.target.value)
                                 }
-                                className="h-9 w-full shrink-0 rounded-lg border border-[#D5D1C6] bg-white px-2 text-xs text-[#2C4A5E] sm:w-64"
+                                className="h-11 w-full shrink-0 rounded-lg border border-[#D5D1C6] bg-white px-2 text-sm text-[#2C4A5E] sm:h-9 sm:w-64 sm:text-xs"
                                 aria-label="Completar el responsable con una persona vinculada"
                             >
                                 <option value="" disabled>
@@ -433,7 +430,7 @@ export default function AuhPlanillaDialog({
                     />
                 </div>
 
-                <footer className="border-t border-[#DCE3DF] bg-[#FBFCFB] px-5 py-4">
+                <footer className="border-t border-[#DCE3DF] bg-[#FBFCFB] px-4 py-3 sm:px-5 sm:py-4">
                     {mensajesError.length > 0 && (
                         <ul className="mb-3 list-disc space-y-0.5 pl-5 text-sm text-[#9B5964]">
                             {mensajesError.map((mensaje) => (
@@ -441,11 +438,12 @@ export default function AuhPlanillaDialog({
                             ))}
                         </ul>
                     )}
-                    <div className="flex flex-wrap justify-end gap-2">
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
                         <Button
                             type="button"
                             variant="outline"
                             onClick={cerrar}
+                            className="min-h-11 sm:min-h-0"
                         >
                             Cancelar
                         </Button>
@@ -454,6 +452,7 @@ export default function AuhPlanillaDialog({
                             variant="outline"
                             disabled={generando || firmando}
                             onClick={() => void descargarSinFirmar()}
+                            className="min-h-11 sm:min-h-0"
                         >
                             <FileDown className="size-4" />
                             {generando
@@ -463,7 +462,7 @@ export default function AuhPlanillaDialog({
                         <Button
                             type="submit"
                             disabled={generando || firmando}
-                            className="bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                            className="min-h-11 bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0"
                         >
                             <PenLine className="size-4" />
                             {firmando

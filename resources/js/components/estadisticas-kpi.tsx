@@ -1,12 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
-import type { LucideIcon } from 'lucide-react';
-
 import { BI_COLORES, Sparkline } from '@/components/estadisticas-graficos';
 import type { EstadisticasData } from '@/components/estadisticas-types';
 
-/** Tono del ícono y de la mini tendencia de cada tarjeta. */
+/** Tono de la mini tendencia de cada tarjeta. */
 const tones = {
     blue: BI_COLORES.azul,
     green: BI_COLORES.verde,
@@ -53,14 +51,13 @@ export function crearComparador(
 }
 
 /**
- * Tarjeta KPI estilo Comunidad: título, valor, ícono, variación frente al
+ * Tarjeta KPI estilo Comunidad: título, valor, variación frente al
  * período comparado y mini tendencia del período (solo para indicadores de flujo).
  */
 export function EstadisticaKpi({
     label,
     value,
     detail,
-    icon: Icon,
     tone = 'blue',
     delta,
     deltaLabel = 'vs. período anterior',
@@ -70,7 +67,6 @@ export function EstadisticaKpi({
     label: string;
     value: number;
     detail?: string;
-    icon: LucideIcon;
     tone?: KpiTone;
     delta?: number | null;
     deltaLabel?: string;
@@ -82,22 +78,13 @@ export function EstadisticaKpi({
         <>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="truncate text-[0.72rem] font-bold tracking-wider text-[var(--bi-muted)] uppercase">
+                    <p className="truncate text-xs font-bold tracking-wide text-[var(--bi-muted)] uppercase">
                         {label}
                     </p>
                     <p className="mt-1.5 text-[1.85rem] leading-none font-bold tracking-tight text-[var(--bi-ink)] tabular-nums">
                         {value.toLocaleString('es-AR')}
                     </p>
                 </div>
-                <span
-                    className="grid size-12 shrink-0 place-items-center rounded-2xl"
-                    style={{
-                        color,
-                        backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
-                    }}
-                >
-                    <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
-                </span>
             </div>
 
             <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bi-muted)]">
@@ -132,7 +119,7 @@ export function EstadisticaKpi({
         return (
             <Link
                 href={href}
-                className={`${className} transition hover:-translate-y-0.5 hover:shadow-md`}
+                className={`${className} transition-shadow hover:shadow-md`}
             >
                 {content}
             </Link>

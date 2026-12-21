@@ -2,10 +2,6 @@ import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
     ClipboardCheck,
-    DoorClosed,
-    FolderOpen,
-    FolderPlus,
-    HeartPulse,
     TriangleAlert,
     UserRoundX,
 } from 'lucide-react';
@@ -156,7 +152,7 @@ function Territorio({ props }: { props: EstadisticasData }) {
     return (
         <StatsPanel
             title="Distribución territorial"
-            description="Legajos por barrio. Hacé clic en un barrio para filtrar el panel."
+            description="Legajos por barrio. Seleccioná uno para filtrar."
             action={
                 mapaDisponible && (
                     <div
@@ -227,7 +223,7 @@ export default function EstadisticasResumen(props: EstadisticasData) {
             <Head title="Estadísticas" />
             <EstadisticasShell
                 active="resumen"
-                title="Dashboard"
+                title="Resumen"
                 periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
                 filtros={{ datos: props, campos: CAMPOS_CASOS }}
@@ -270,14 +266,12 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                             label="En seguimiento"
                             value={props.kpis.enSeguimiento}
                             detail="Legajos abiertos hoy"
-                            icon={FolderOpen}
                             href={estadisticas.legajos.url()}
                         />
                         <EstadisticaKpi
                             label="Aperturas"
                             value={props.kpis.aperturas}
                             detail={`${props.kpis.personasAltas.toLocaleString('es-AR')} personas incorporadas`}
-                            icon={FolderPlus}
                             delta={delta('aperturas')}
                             deltaLabel={deltaLabel}
                             serie={props.legajosPorPeriodo}
@@ -286,7 +280,6 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                             label="Cierres"
                             value={props.kpis.cierres}
                             detail="En el período"
-                            icon={DoorClosed}
                             tone="green"
                             delta={delta('cierres')}
                             deltaLabel={deltaLabel}
@@ -296,7 +289,6 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                             label="Intervenciones"
                             value={props.kpis.intervenciones}
                             detail="En el período"
-                            icon={HeartPulse}
                             tone="orange"
                             delta={delta('intervenciones')}
                             deltaLabel={deltaLabel}
@@ -329,7 +321,7 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Estado actual de los legajos"
-                            description="Clic en un estado para filtrar"
+                            description="Seleccioná un estado para filtrar"
                         >
                             <GraficoDona
                                 titulo="Estado actual de los legajos"
@@ -344,7 +336,7 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                     <section className="grid gap-6 lg:grid-cols-2">
                         <StatsPanel
                             title="Problemáticas más frecuentes"
-                            description="Legajos activos en el período, abiertos y cerrados · clic para filtrar"
+                            description="Legajos activos en el período · seleccioná una para filtrar"
                             action={
                                 <VerMas
                                     href={estadisticas.problematicas.url()}
@@ -365,7 +357,7 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Intervenciones por tipo"
-                            description="Clic en una barra para filtrar el panel"
+                            description="Seleccioná una barra para filtrar"
                             action={
                                 <VerMas
                                     href={estadisticas.intervenciones.url()}
@@ -421,7 +413,7 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Subproblemáticas más frecuentes"
-                            description="Clic en una barra para filtrar el panel"
+                            description="Seleccioná una barra para filtrar"
                             action={
                                 <VerMas
                                     href={estadisticas.problematicas.url()}

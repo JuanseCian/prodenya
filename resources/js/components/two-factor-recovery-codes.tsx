@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
@@ -53,22 +53,21 @@ export default function TwoFactorRecoveryCodes({
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
     return (
-        <Card className="rounded-2xl border-border bg-background shadow-none">
+        <Card className="rounded-xl border-border bg-background shadow-none">
             <CardHeader className="gap-2">
-                <CardTitle className="flex items-center gap-2.5 text-sm">
-                    <LockKeyhole className="size-4" aria-hidden="true" />
-                    Códigos de recuperación de 2FA
+                <CardTitle className="text-sm">
+                    Códigos de recuperación
                 </CardTitle>
                 <CardDescription>
-                    Estos códigos te permiten recuperar el acceso si perdés tu
-                    dispositivo de 2FA. Guardalos en un lugar seguro.
+                    Sirven para ingresar si perdés el dispositivo. Guardalos en
+                    un lugar seguro.
                 </CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
                     <Button
                         onClick={toggleCodesVisibility}
-                        className="w-fit"
+                        className="min-h-11 w-full sm:w-fit"
                         aria-expanded={codesAreVisible}
                         aria-controls="recovery-codes-section"
                     >
@@ -92,6 +91,7 @@ export default function TwoFactorRecoveryCodes({
                                     type="submit"
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
+                                    className="min-h-11 w-full sm:w-auto"
                                 >
                                     <RefreshCw /> Regenerar códigos
                                 </Button>
@@ -111,7 +111,7 @@ export default function TwoFactorRecoveryCodes({
                             <>
                                 <div
                                     ref={codesSectionRef}
-                                    className="grid gap-1 rounded-2xl border border-border bg-surface-soft p-4 font-mono text-sm"
+                                    className="grid gap-1 rounded-xl border border-border bg-surface-soft p-4 font-mono text-sm"
                                     role="list"
                                     aria-label="Códigos de recuperación"
                                 >
@@ -146,14 +146,12 @@ export default function TwoFactorRecoveryCodes({
 
                                 <div className="text-xs text-muted-foreground select-none">
                                     <p id="regenerate-warning">
-                                        Cada código de recuperación se puede
-                                        usar una sola vez y se elimina después
-                                        de utilizarlo. Si necesitás nuevos,
-                                        seleccioná{' '}
+                                        Cada código se usa una sola vez. Para
+                                        obtener nuevos, usá{' '}
                                         <span className="font-bold">
                                             Regenerar códigos
-                                        </span>{' '}
-                                        arriba.
+                                        </span>
+                                        .
                                     </p>
                                 </div>
                             </>

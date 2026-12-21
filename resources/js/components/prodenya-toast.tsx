@@ -14,8 +14,8 @@ const styles: Record<
     success: {
         title: 'Listo',
         icon: <CheckCircle2 size={20} strokeWidth={2.2} />,
-        iconClass: 'bg-[#E3F0E6] text-[#41634A]',
-        accentClass: 'bg-[#6B8F71]',
+        iconClass: 'bg-[#E3F0E6] text-[#285E46]',
+        accentClass: 'bg-[#39795B]',
     },
     info: {
         title: 'Información',
@@ -26,8 +26,8 @@ const styles: Record<
     warning: {
         title: 'Atención',
         icon: <TriangleAlert size={20} strokeWidth={2.2} />,
-        iconClass: 'bg-[#FBF1DC] text-[#8A6420]',
-        accentClass: 'bg-[#C9963E]',
+        iconClass: 'bg-[#FBF1DC] text-[#8A5D10]',
+        accentClass: 'bg-[#8A5D10]',
     },
     error: {
         title: 'No se pudo completar',
@@ -56,7 +56,7 @@ export function ProdenyaToast({
             />
             <span
                 aria-hidden="true"
-                className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl ${variant.iconClass}`}
+                className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg ${variant.iconClass}`}
             >
                 {variant.icon}
             </span>
@@ -64,7 +64,7 @@ export function ProdenyaToast({
                 <p className="text-sm leading-5 font-semibold">
                     {title ?? variant.title}
                 </p>
-                <p className="mt-0.5 text-sm leading-5 text-[#2B2F36]/65 dark:text-white/65">
+                <p className="mt-0.5 text-sm leading-5 break-words text-[#2B2F36]/80 dark:text-white/70">
                     {message}
                 </p>
             </div>
@@ -72,7 +72,7 @@ export function ProdenyaToast({
                 type="button"
                 aria-label="Cerrar notificación"
                 onClick={onDismiss}
-                className="-mt-1 -mr-1 grid size-7 shrink-0 place-items-center rounded-lg text-[#2B2F36]/45 transition hover:bg-[#F4F6F5] hover:text-[#173247] focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none dark:text-white/45 dark:hover:bg-white/10 dark:hover:text-white"
+                className="-mt-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-lg text-[#5d6f78] transition hover:bg-[#F4F6F5] hover:text-[#173247] focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
             >
                 <X size={16} />
             </button>

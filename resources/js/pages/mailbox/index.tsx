@@ -5,7 +5,6 @@ import {
     Check,
     ChevronLeft,
     ChevronRight,
-    FileText,
     Inbox,
     LoaderCircle,
     Mail,
@@ -535,9 +534,9 @@ export default function Mailbox({
 
     const carpetaActual = folderItems.find((item) => item.key === folder);
     const selectClass =
-        'h-9 min-w-0 rounded-xl border-input bg-background px-3 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30';
+        'h-11 min-w-0 rounded-xl border-input bg-background px-3 text-sm sm:h-9 sm:text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30';
     const chipClass = (activo: boolean) =>
-        `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+        `inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs sm:h-8 font-semibold transition-colors ${
             activo
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -549,25 +548,20 @@ export default function Mailbox({
             <main className="admin-page-shell min-h-screen bg-background px-4 py-5 text-foreground sm:px-6 sm:py-6 lg:px-8">
                 <div className="mx-auto max-w-[1440px]">
                     <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <p className="text-[length:calc(11px_+_2px)] font-bold tracking-[0.18em] text-primary uppercase">
-                                Comunicaciones
-                            </p>
-                            <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
-                                Mailbox institucional
-                            </h1>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="min-w-0 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                            Mailbox institucional
+                        </h1>
+                        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
                             {googleConnected ? (
-                                <div className="flex h-9 items-center gap-2 rounded-xl border border-border bg-card pr-1 pl-3 text-xs">
+                                <div className="flex h-11 max-w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-card pr-1 pl-3 text-xs sm:h-9">
                                     <span className="size-2 rounded-full bg-success" />
-                                    <span className="max-w-[220px] truncate font-medium text-foreground">
+                                    <span className="max-w-[220px] min-w-0 truncate font-medium text-foreground">
                                         {googleEmail}
                                     </span>
                                     {googleConfigured && !googleSendAccess && (
                                         <a
                                             href={mailbox.google.redirect.url()}
-                                            className="rounded-lg bg-warning/10 px-2 py-1 font-semibold text-warning hover:bg-warning/15"
+                                            className="inline-flex h-9 shrink-0 items-center rounded-lg bg-warning/10 px-2 font-semibold text-warning hover:bg-warning/15 sm:h-7"
                                         >
                                             Autorizar envíos
                                         </a>
@@ -575,7 +569,7 @@ export default function Mailbox({
                                     <button
                                         type="button"
                                         onClick={desvincularGmail}
-                                        className="rounded-lg px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                                        className="inline-flex h-9 shrink-0 items-center rounded-lg px-2 text-muted-foreground hover:bg-accent hover:text-foreground sm:h-7"
                                     >
                                         Desvincular
                                     </button>
@@ -583,7 +577,7 @@ export default function Mailbox({
                             ) : googleConfigured ? (
                                 <a
                                     href={mailbox.google.redirect.url()}
-                                    className="inline-flex h-9 items-center gap-2 rounded-xl border border-input bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                                    className="inline-flex h-11 items-center gap-2 rounded-xl border border-input bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground sm:h-9"
                                 >
                                     <span className="size-2 rounded-full bg-muted-foreground/50" />
                                     Vincular Gmail
@@ -598,8 +592,11 @@ export default function Mailbox({
                                 variant="outline"
                                 onClick={sincronizar}
                                 disabled={syncing}
-                                className="h-9 rounded-xl bg-card text-xs"
+                                className="h-11 rounded-xl bg-card text-xs sm:h-9"
                                 title="Traer correos nuevos"
+                                aria-label={
+                                    syncing ? 'Actualizando…' : 'Actualizar'
+                                }
                             >
                                 <RefreshCw
                                     className={`size-3.5 ${syncing ? 'motion-safe:animate-spin motion-reduce:animate-none' : ''}`}
@@ -611,7 +608,7 @@ export default function Mailbox({
                             <Button
                                 type="button"
                                 onClick={abrirNuevoCorreo}
-                                className="h-9 rounded-xl px-4 text-xs"
+                                className="h-11 rounded-xl px-4 text-xs sm:h-9"
                             >
                                 <PenLine className="size-3.5" />
                                 Redactar
@@ -625,7 +622,7 @@ export default function Mailbox({
                         </div>
                     )}
 
-                    <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-[0_22px_60px_-38px_rgba(23,50,71,0.45)] lg:h-[calc(100svh-11rem)] lg:min-h-[560px] lg:grid-cols-[200px_minmax(320px,380px)_minmax(0,1fr)]">
+                    <section className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:h-[calc(100svh-11rem)] lg:min-h-[560px] lg:grid-cols-[200px_minmax(320px,380px)_minmax(0,1fr)]">
                         <aside className="min-w-0 border-b border-border bg-surface-soft p-3 lg:overflow-y-auto lg:border-r lg:border-b-0">
                             <nav
                                 aria-label="Carpetas"
@@ -645,7 +642,7 @@ export default function Mailbox({
                                                     ? 'page'
                                                     : undefined
                                             }
-                                            className={`flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${folder === key ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-card hover:text-foreground'}`}
+                                            className={`flex h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors lg:h-10 ${folder === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-card hover:text-foreground'}`}
                                         >
                                             <Icon className="size-4" />
                                             <span className="flex-1 truncate">
@@ -665,9 +662,8 @@ export default function Mailbox({
 
                             {clasificaciones.length > 0 && (
                                 <div className="mt-5 hidden border-t border-border pt-4 lg:block">
-                                    <p className="flex items-center justify-between px-3 text-[length:calc(11px_+_2px)] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                                    <p className="px-3 text-xs font-semibold text-muted-foreground">
                                         Categorías
-                                        <Tag className="size-3.5" />
                                     </p>
                                     <div className="mt-2 grid gap-0.5">
                                         {clasificaciones.map((item) => {
@@ -723,7 +719,7 @@ export default function Mailbox({
                                             }
                                             placeholder="Buscar remitente, asunto o contenido"
                                             aria-label="Buscar correos"
-                                            className="h-10 rounded-xl bg-background pl-9 text-sm"
+                                            className="h-11 rounded-xl bg-background pl-9 text-sm lg:h-10"
                                         />
                                     </div>
                                     <Button
@@ -734,12 +730,12 @@ export default function Mailbox({
                                         }
                                         aria-expanded={filtrosAbiertos}
                                         aria-controls="mailbox-filtros"
-                                        className={`h-10 rounded-xl text-xs ${filtrosAbiertos || filtrosActivos > 0 ? 'border-primary/40 bg-primary/5 text-primary' : 'bg-background'}`}
+                                        className={`h-11 rounded-xl text-xs lg:h-10 ${filtrosAbiertos || filtrosActivos > 0 ? 'border-primary/40 bg-primary/5 text-primary' : 'bg-background'}`}
                                     >
                                         <SlidersHorizontal className="size-3.5" />
                                         Filtros
                                         {filtrosActivos > 0 && (
-                                            <span className="rounded-full bg-primary px-1.5 text-[length:calc(10px_+_2px)] text-primary-foreground">
+                                            <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
                                                 {filtrosActivos}
                                             </span>
                                         )}
@@ -778,7 +774,7 @@ export default function Mailbox({
                                         <button
                                             type="button"
                                             onClick={limpiarFiltros}
-                                            className="ml-auto h-8 rounded-full px-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                                            className="ml-auto h-11 rounded-full px-2 text-xs font-semibold text-muted-foreground hover:text-foreground sm:h-8"
                                         >
                                             Limpiar
                                         </button>
@@ -787,7 +783,7 @@ export default function Mailbox({
                                 {filtrosAbiertos && (
                                     <div
                                         id="mailbox-filtros"
-                                        className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-border bg-surface-soft p-2"
+                                        className="mt-3 grid gap-2 rounded-xl border border-border bg-surface-soft p-2 sm:grid-cols-2"
                                     >
                                         <select
                                             value={estadoFiltro}
@@ -886,7 +882,7 @@ export default function Mailbox({
                             >
                                 {syncing && (
                                     <div
-                                        className="sticky top-0 z-10 flex items-center gap-2 border-b border-primary/15 bg-card/95 px-4 py-2 text-xs font-semibold text-primary backdrop-blur-sm"
+                                        className="sticky top-0 z-10 flex items-center gap-2 border-b border-primary/15 bg-card px-4 py-2 text-xs font-semibold text-primary"
                                         role="status"
                                         aria-live="polite"
                                     >
@@ -894,27 +890,17 @@ export default function Mailbox({
                                             <span className="absolute inline-flex size-full rounded-full bg-primary/45 motion-safe:animate-ping motion-reduce:animate-none" />
                                             <span className="relative inline-flex size-2 rounded-full bg-primary" />
                                         </span>
-                                        Actualizando bandeja
-                                        <span className="ml-auto font-normal text-muted-foreground">
-                                            Buscando mensajes nuevos
-                                        </span>
+                                        Buscando correos nuevos…
                                     </div>
                                 )}
                                 <div
                                     className={`space-y-1 p-2 transition-opacity duration-300 motion-reduce:transition-none ${syncing ? 'opacity-45' : 'opacity-100'}`}
                                 >
                                     {mensajes.data.length === 0 ? (
-                                        <div className="px-5 py-16 text-center">
-                                            <Mail className="mx-auto size-7 text-primary" />
-                                            <p className="mt-3 text-sm font-semibold text-foreground">
-                                                No hay comunicaciones para
-                                                mostrar.
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                Probá cambiar la carpeta o los
-                                                filtros.
-                                            </p>
-                                        </div>
+                                        <p className="px-5 py-12 text-center text-sm text-muted-foreground">
+                                            No hay correos. Probá con otra
+                                            carpeta o filtro.
+                                        </p>
                                     ) : (
                                         mensajes.data.map((mensaje) => (
                                             <button
@@ -952,7 +938,7 @@ export default function Mailbox({
                                                                 {mensaje.is_starred && (
                                                                     <Star className="size-3 fill-warning text-warning" />
                                                                 )}
-                                                                <time className="text-[length:calc(10px_+_2px)] text-muted-foreground">
+                                                                <time className="text-xs text-muted-foreground">
                                                                     {formatDate(
                                                                         mensaje.received_at ??
                                                                             mensaje.sent_at,
@@ -970,7 +956,7 @@ export default function Mailbox({
                                                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                                             {mensaje.estado && (
                                                                 <span
-                                                                    className={`rounded-full border px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold ${estadoClasses[mensaje.estado] ?? estadoClasses.Nuevo}`}
+                                                                    className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${estadoClasses[mensaje.estado] ?? estadoClasses.Nuevo}`}
                                                                 >
                                                                     {
                                                                         mensaje.estado
@@ -978,7 +964,7 @@ export default function Mailbox({
                                                                 </span>
                                                             )}
                                                             {mensaje.clasificacion_categoria_label && (
-                                                                <span className="max-w-[150px] truncate rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold text-primary">
+                                                                <span className="max-w-[150px] truncate rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary">
                                                                     {
                                                                         mensaje.clasificacion_categoria_label
                                                                     }
@@ -987,7 +973,7 @@ export default function Mailbox({
                                                             {mensaje.prioridad &&
                                                                 mensaje.prioridad !==
                                                                     'normal' && (
-                                                                    <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-[length:calc(10px_+_2px)] font-semibold text-warning">
+                                                                    <span className="rounded-full border border-warning/25 bg-warning/10 px-2 py-0.5 text-xs font-semibold text-warning">
                                                                         {
                                                                             mensaje.prioridad
                                                                         }
@@ -1017,7 +1003,7 @@ export default function Mailbox({
                                                 preserveScroll: true,
                                             })
                                         }
-                                        className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+                                        className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8"
                                         aria-label="Página anterior"
                                     >
                                         <ChevronLeft className="size-4" />
@@ -1036,7 +1022,7 @@ export default function Mailbox({
                                                 preserveScroll: true,
                                             })
                                         }
-                                        className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+                                        className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8"
                                         aria-label="Página siguiente"
                                     >
                                         <ChevronRight className="size-4" />
@@ -1050,16 +1036,9 @@ export default function Mailbox({
                         >
                             {!detalle ? (
                                 <div className="flex h-full min-h-[520px] items-center justify-center px-6 text-center">
-                                    <div>
-                                        <FileText className="mx-auto size-10 text-border" />
-                                        <h2 className="mt-4 text-lg font-semibold text-foreground/75">
-                                            Seleccioná un correo
-                                        </h2>
-                                        <p className="mt-1 max-w-xs text-sm leading-6 text-muted-foreground">
-                                            El contenido completo y las acciones
-                                            aparecerán en este panel.
-                                        </p>
-                                    </div>
+                                    <h2 className="text-base font-medium text-muted-foreground">
+                                        Seleccioná un correo
+                                    </h2>
                                 </div>
                             ) : (
                                 <>
@@ -1067,7 +1046,7 @@ export default function Mailbox({
                                         <button
                                             type="button"
                                             onClick={() => setMensajeId(null)}
-                                            className="inline-flex h-9 items-center gap-1 rounded-xl pr-3 pl-2 text-xs font-semibold text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
+                                            className="inline-flex h-11 items-center gap-1 rounded-xl pr-3 pl-2 text-sm font-semibold text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
                                         >
                                             <ChevronLeft className="size-4" />
                                             Bandeja
@@ -1081,7 +1060,7 @@ export default function Mailbox({
                                             disabled={
                                                 detalle.direction === 'outgoing'
                                             }
-                                            className="h-9 rounded-xl bg-background text-xs"
+                                            className="h-11 rounded-xl bg-background text-xs sm:h-9"
                                         >
                                             <Reply className="size-3.5" />
                                             Responder
@@ -1092,7 +1071,7 @@ export default function Mailbox({
                                             onClick={() =>
                                                 abrirClasificacion(detalle)
                                             }
-                                            className="h-9 rounded-xl bg-background text-xs"
+                                            className="h-11 rounded-xl bg-background text-xs sm:h-9"
                                         >
                                             <Tag className="size-3.5" />
                                             Clasificar
@@ -1106,7 +1085,7 @@ export default function Mailbox({
                                                         detalle,
                                                     )
                                                 }
-                                                className="h-9 rounded-xl text-xs"
+                                                className="h-11 rounded-xl text-xs sm:h-9"
                                             >
                                                 <Check className="size-3.5" />
                                                 Confirmar sugerencia
@@ -1137,29 +1116,24 @@ export default function Mailbox({
                                         className={`flex-1 px-4 py-5 transition-opacity duration-300 motion-reduce:transition-none sm:px-7 sm:py-6 lg:min-h-0 lg:overflow-y-auto ${cargandoDetalle ? 'opacity-55' : 'opacity-100'}`}
                                         aria-busy={cargandoDetalle}
                                     >
-                                        <p className="text-xs font-semibold tracking-[0.12em] text-primary uppercase">
-                                            {detalle.direction === 'outgoing'
-                                                ? 'Enviado'
-                                                : 'Comunicación recibida'}
-                                        </p>
-                                        <h2 className="mt-1 text-xl leading-snug font-semibold tracking-[-0.02em] break-words text-foreground">
+                                        <h2 className="text-xl leading-snug font-semibold tracking-tight break-words text-foreground">
                                             {detalle.subject}
                                         </h2>
                                         <div className="mt-3 flex flex-wrap gap-1.5">
                                             <span
-                                                className={`rounded-full border px-2.5 py-1 text-[length:calc(11px_+_2px)] font-semibold ${estadoClasses[detalle.estado] ?? estadoClasses.Nuevo}`}
+                                                className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${estadoClasses[detalle.estado] ?? estadoClasses.Nuevo}`}
                                             >
                                                 {detalle.estado}
                                             </span>
                                             {detalle.clasificacion_categoria_label && (
-                                                <span className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-[length:calc(11px_+_2px)] font-semibold text-primary">
+                                                <span className="rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary">
                                                     {
                                                         detalle.clasificacion_categoria_label
                                                     }
                                                 </span>
                                             )}
                                             {detalle.prioridad && (
-                                                <span className="rounded-full border border-warning/25 bg-warning/10 px-2.5 py-1 text-[length:calc(11px_+_2px)] font-semibold text-warning">
+                                                <span className="rounded-full border border-warning/25 bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
                                                     Prioridad{' '}
                                                     {detalle.prioridad}
                                                 </span>
@@ -1170,7 +1144,7 @@ export default function Mailbox({
                                                     href={legajosRoutes.show.url(
                                                         legajo.id,
                                                     )}
-                                                    className="rounded-full bg-muted px-2.5 py-1 text-[length:calc(11px_+_2px)] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                                    className="inline-flex min-h-11 items-center rounded-full bg-muted px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-7"
                                                 >
                                                     Legajo{' '}
                                                     {legajo.numero_legajo}
@@ -1178,7 +1152,7 @@ export default function Mailbox({
                                             ))}
                                         </div>
 
-                                        <div className="mt-5 flex items-start justify-between gap-3 rounded-2xl border border-border bg-surface-soft px-4 py-3">
+                                        <div className="mt-5 flex flex-wrap items-start justify-between gap-x-3 gap-y-1 rounded-xl border border-border bg-surface-soft px-4 py-3">
                                             <div className="flex min-w-0 items-center gap-3">
                                                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
                                                     {(
@@ -1227,11 +1201,11 @@ export default function Mailbox({
 
                                         {detalle.attachments.length > 0 && (
                                             <div className="mt-8 border-t border-border pt-5">
-                                                <p className="text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase">
+                                                <h3 className="text-sm font-semibold text-foreground">
                                                     Adjuntos (
                                                     {detalle.attachments.length}
                                                     )
-                                                </p>
+                                                </h3>
                                                 <div className="mt-3 flex flex-wrap gap-2">
                                                     {detalle.attachments.map(
                                                         (attachment) => (
@@ -1246,7 +1220,7 @@ export default function Mailbox({
                                                                     ],
                                                                 )}
                                                                 download
-                                                                className="inline-flex max-w-full items-center gap-2 rounded-xl border border-border bg-surface-soft px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-accent"
+                                                                className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-border bg-surface-soft px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-accent sm:min-h-0"
                                                             >
                                                                 <Paperclip className="size-3.5 shrink-0" />
                                                                 <span className="truncate">
@@ -1268,12 +1242,12 @@ export default function Mailbox({
 
                                         {detalle.clasificacion_motivos.length >
                                             0 && (
-                                            <div className="mt-6 rounded-2xl border border-border bg-surface-soft p-4">
+                                            <div className="mt-6 rounded-xl border border-border bg-surface-soft p-4">
                                                 <div className="flex items-center justify-between gap-3">
-                                                    <p className="text-xs font-bold tracking-[0.1em] text-muted-foreground uppercase">
-                                                        Trazabilidad de
+                                                    <h3 className="text-sm font-semibold text-foreground">
+                                                        Motivos de la
                                                         clasificación
-                                                    </p>
+                                                    </h3>
                                                     {detalle.clasificacion_confianza !==
                                                         null && (
                                                         <span className="text-xs font-semibold text-primary">
@@ -1312,15 +1286,14 @@ export default function Mailbox({
                     <DialogHeader>
                         <DialogTitle>Clasificar comunicación</DialogTitle>
                         <DialogDescription>
-                            Organizá el oficio, vinculalo a los legajos
-                            correspondientes y derivalo a una persona
-                            responsable.
+                            Vinculá el correo a legajos y, si corresponde,
+                            derivalo.
                         </DialogDescription>
                     </DialogHeader>
                     {mensajeSeleccionado && (
                         <div className="space-y-5">
-                            <div className="rounded-2xl border border-border bg-surface-soft p-4">
-                                <p className="text-sm font-semibold text-foreground">
+                            <div className="rounded-xl border border-border bg-surface-soft p-4">
+                                <p className="text-sm font-semibold break-words text-foreground">
                                     {mensajeSeleccionado.subject}
                                 </p>
                                 <p className="mt-1 text-xs text-muted-foreground">
@@ -1338,7 +1311,7 @@ export default function Mailbox({
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-xl border-input bg-background px-3 text-sm font-normal"
+                                    className="h-11 rounded-xl border-input bg-background px-3 text-sm font-normal sm:h-10"
                                 >
                                     <option value="">
                                         Sin cambiar categoría
@@ -1362,7 +1335,7 @@ export default function Mailbox({
                                             event.target.value,
                                         )
                                     }
-                                    className="h-10 rounded-xl border-input bg-background px-3 text-sm font-normal"
+                                    className="h-11 rounded-xl border-input bg-background px-3 text-sm font-normal sm:h-10"
                                 >
                                     {prioridades.map((item) => (
                                         <option key={item} value={item}>
@@ -1378,7 +1351,7 @@ export default function Mailbox({
                                     onChange={(event) =>
                                         setEstado(event.target.value)
                                     }
-                                    className="h-10 rounded-xl border-input bg-background px-3 text-sm font-normal"
+                                    className="h-11 rounded-xl border-input bg-background px-3 text-sm font-normal sm:h-10"
                                 >
                                     {estados.map((item) => (
                                         <option key={item} value={item}>
@@ -1395,7 +1368,7 @@ export default function Mailbox({
                                     {legajosSeleccionados.map((legajo) => (
                                         <span
                                             key={legajo.id}
-                                            className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground"
+                                            className="inline-flex items-center gap-1 rounded-full bg-secondary py-0.5 pr-0.5 pl-3 text-xs font-semibold text-secondary-foreground"
                                         >
                                             {legajo.numero_legajo}
                                             <button
@@ -1404,6 +1377,7 @@ export default function Mailbox({
                                                     alternarLegajo(legajo)
                                                 }
                                                 aria-label={`Quitar ${legajo.numero_legajo}`}
+                                                className="grid size-9 place-items-center rounded-full hover:bg-accent sm:size-7"
                                             >
                                                 <X className="size-3" />
                                             </button>
@@ -1418,7 +1392,7 @@ export default function Mailbox({
                                             setLegajoQuery(event.target.value)
                                         }
                                         placeholder="Buscar por DNI, nombre o número de legajo"
-                                        className="h-10 rounded-xl bg-background pl-9"
+                                        className="h-11 rounded-xl bg-background pl-9 sm:h-10"
                                     />
                                 </div>
                                 {legajosEncontrados.length > 0 && (
@@ -1430,9 +1404,9 @@ export default function Mailbox({
                                                 onClick={() =>
                                                     alternarLegajo(legajo)
                                                 }
-                                                className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-accent"
+                                                className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-accent"
                                             >
-                                                <span>
+                                                <span className="min-w-0">
                                                     <strong className="text-foreground">
                                                         {legajo.numero_legajo}
                                                     </strong>
@@ -1457,7 +1431,7 @@ export default function Mailbox({
                                             onChange={(event) =>
                                                 setAsignadoA(event.target.value)
                                             }
-                                            className="h-10 rounded-xl border-input bg-background px-3 text-sm font-normal"
+                                            className="h-11 rounded-xl border-input bg-background px-3 text-sm font-normal sm:h-10"
                                         >
                                             <option value="">
                                                 Seleccionar persona
@@ -1482,7 +1456,7 @@ export default function Mailbox({
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 rounded-xl bg-background"
+                                            className="h-11 rounded-xl bg-background sm:h-10"
                                         />
                                     </label>
                                 </div>
@@ -1525,8 +1499,7 @@ export default function Mailbox({
                                 : 'Nuevo correo'}
                         </DialogTitle>
                         <DialogDescription>
-                            El mensaje se enviará desde la cuenta institucional
-                            autorizada.
+                            Se envía desde la cuenta institucional vinculada.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={enviarCorreo} className="grid gap-4">

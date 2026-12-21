@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import { HeartPulse, Layers, UsersRound } from 'lucide-react';
 
 import {
     CAMPOS_CASOS,
@@ -45,7 +44,6 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                             label="Intervenciones"
                             value={props.kpis.intervenciones}
                             detail="Registradas en el período"
-                            icon={HeartPulse}
                             tone="orange"
                             delta={delta('intervenciones')}
                             deltaLabel={deltaLabel}
@@ -55,13 +53,11 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                             label="Tipos utilizados"
                             value={tiposUsados}
                             detail="Con al menos una intervención"
-                            icon={Layers}
                         />
                         <EstadisticaKpi
                             label="Profesionales activos"
                             value={profesionalesActivos}
                             detail="Con intervenciones en el período"
-                            icon={UsersRound}
                             tone="green"
                         />
                     </section>
@@ -85,7 +81,7 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
 
                     <StatsPanel
                         title="Por problemática"
-                        description="Intervenciones del período en legajos abiertos y cerrados · clic para filtrar"
+                        description="Legajos abiertos y cerrados · seleccioná un tipo para filtrar"
                     >
                         <GraficoBarrasApiladas
                             titulo="Intervenciones por problemática, en legajos abiertos y cerrados"
@@ -107,7 +103,7 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                     <section className="grid gap-6 lg:grid-cols-2">
                         <StatsPanel
                             title="Por tipo"
-                            description="Clic en una barra para filtrar"
+                            description="Seleccioná una barra para filtrar"
                         >
                             <GraficoBarras
                                 titulo="Intervenciones por tipo"
@@ -122,7 +118,7 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Por profesional"
-                            description="Clic en una barra para filtrar"
+                            description="Seleccioná una barra para filtrar"
                         >
                             <GraficoBarras
                                 titulo="Intervenciones por profesional"

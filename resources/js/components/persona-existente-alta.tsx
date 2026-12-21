@@ -97,7 +97,7 @@ function RedFamiliar({
                     </span>
                     : {vinculo.persona}
                     {vinculo.numero_legajo && (
-                        <span className="text-[#697586]">
+                        <span className="text-[#616c7c]">
                             {' '}
                             · Legajo {vinculo.numero_legajo}
                         </span>
@@ -214,14 +214,14 @@ export function SugerenciaPersonaExistente({
                         <button
                             type="button"
                             onClick={() => abrirAltaCon(persona.id)}
-                            className="inline-flex h-9 items-center rounded-lg bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B]"
+                            className="inline-flex h-11 items-center rounded-lg bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B] sm:h-9"
                         >
                             Sí, usar sus datos
                         </button>
                         <button
                             type="button"
                             onClick={onDescartar}
-                            className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-[#8A5D10] hover:bg-[#F7EBCB]"
+                            className="inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-[#8A5D10] hover:bg-[#F7EBCB] sm:h-9"
                         >
                             No, es otra persona
                         </button>
@@ -251,16 +251,15 @@ export function AvisoPersonaExistente({
                         : 'Esta persona ya estaba registrada sin legajo'}
                 </p>
                 <p className="mt-0.5 text-xs text-[#41634A]">
-                    Se usan los datos que ya estaban cargados y el legajo
-                    conserva sus vínculos familiares. El nombre y el documento
-                    no se pueden cambiar desde acá.
+                    Se usan los datos cargados y se conservan los vínculos
+                    familiares. El nombre y el DNI no se editan desde acá.
                 </p>
                 <RedFamiliar persona={persona} />
             </div>
             <button
                 type="button"
                 onClick={() => abrirAltaCon(null)}
-                className="shrink-0 rounded-md p-1.5 text-[#41634A] hover:bg-[#D9EADF]"
+                className="grid size-10 shrink-0 place-items-center rounded-md text-[#41634A] hover:bg-[#D9EADF] sm:size-8"
                 aria-label="No es esta persona"
                 title="No es esta persona"
             >

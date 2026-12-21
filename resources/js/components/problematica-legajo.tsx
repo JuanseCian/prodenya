@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { ArrowRight, History, RefreshCw } from 'lucide-react';
+import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -94,7 +94,7 @@ export default function ProblematicaLegajo({
         <div id="problematica" className="grid gap-3 sm:col-span-2">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-xs font-semibold tracking-wide text-[#2B2F36]/55 uppercase">
+                    <p className="text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#56735b] uppercase">
                         Problemática
                     </p>
                     {problematica ? (
@@ -111,7 +111,7 @@ export default function ProblematicaLegajo({
                             )}
                         </div>
                     ) : (
-                        <p className="mt-1.5 text-sm text-[#2B2F36]/60">
+                        <p className="mt-1.5 text-sm text-[#2B2F36]/70">
                             Sin problemática registrada.
                         </p>
                     )}
@@ -122,6 +122,7 @@ export default function ProblematicaLegajo({
                         variant="outline"
                         size="sm"
                         onClick={abrir}
+                        className="min-h-11 w-full sm:min-h-0 sm:w-auto"
                     >
                         <RefreshCw className="size-3.5" />
                         Cambiar problemática
@@ -131,8 +132,7 @@ export default function ProblematicaLegajo({
 
             {historial.length > 0 && (
                 <div className="rounded-lg border border-[#E4E8E5] bg-[#F8FAF9] px-4 py-3">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-[#2B2F36]/70">
-                        <History className="size-3.5" aria-hidden="true" />
+                    <p className="text-xs font-semibold text-[#5d6f78]">
                         Problemáticas anteriores
                     </p>
                     <ol className="mt-2 space-y-3">
@@ -142,18 +142,18 @@ export default function ProblematicaLegajo({
                                 className="border-l-2 border-[#C9D8CF] pl-3 text-sm"
                             >
                                 <p className="flex flex-wrap items-center gap-1.5 text-[#2B2F36]">
-                                    <span className="text-[#2B2F36]/60 line-through decoration-[#2B2F36]/30">
+                                    <span className="text-[#2B2F36]/70 line-through decoration-[#2B2F36]/30">
                                         {cambio.anterior ?? 'Sin problemática'}
                                     </span>
                                     <ArrowRight
-                                        className="size-3.5 text-[#2B2F36]/40"
+                                        className="size-3.5 text-[#2B2F36]/70"
                                         aria-label="pasó a"
                                     />
                                     <span className="font-medium">
                                         {cambio.nueva}
                                     </span>
                                 </p>
-                                <p className="mt-0.5 text-xs text-[#2B2F36]/60">
+                                <p className="mt-0.5 text-xs text-[#2B2F36]/70">
                                     {cambio.fecha}
                                     {cambio.registrado_por &&
                                         ` · ${cambio.registrado_por}`}
@@ -174,9 +174,8 @@ export default function ProblematicaLegajo({
                             <DialogHeader>
                                 <DialogTitle>Cambiar problemática</DialogTitle>
                                 <DialogDescription>
-                                    La problemática actual queda registrada en
-                                    el historial del legajo junto con la fecha y
-                                    el motivo del cambio.
+                                    La actual queda en el historial con la fecha
+                                    y el motivo.
                                 </DialogDescription>
                             </DialogHeader>
 

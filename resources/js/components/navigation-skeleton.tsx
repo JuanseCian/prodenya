@@ -374,7 +374,7 @@ function MainSkeleton({ variant }: { variant: SkeletonVariant }) {
 export function NavigationSkeleton({ targetUrl }: { targetUrl?: string }) {
     return (
         <div
-            className="fixed inset-0 z-50 overflow-y-auto bg-background/92 px-4 py-6 backdrop-blur-sm sm:px-6 sm:py-8"
+            className="fixed inset-0 z-50 overflow-y-auto bg-background px-4 py-6 sm:px-6 sm:py-8"
             role="status"
             aria-live="polite"
             aria-label="Cargando seccion"
@@ -393,7 +393,7 @@ export function NavigationSkeleton({ targetUrl }: { targetUrl?: string }) {
 export function SaveLoadingOverlay({ visible }: { visible: boolean }) {
     return (
         <div
-            className={`fixed inset-0 z-[80] flex items-center justify-center bg-background/72 p-6 backdrop-blur-[2px] transition-opacity duration-150 ${visible ? 'opacity-100' : 'pointer-events-none invisible opacity-0'}`}
+            className={`fixed inset-0 z-[80] flex items-center justify-center bg-background/72 p-6 transition-opacity duration-150 ${visible ? 'opacity-100' : 'pointer-events-none invisible opacity-0'}`}
             role="status"
             aria-live="polite"
             aria-label="Guardando cambios"

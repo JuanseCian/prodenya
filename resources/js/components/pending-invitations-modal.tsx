@@ -47,10 +47,9 @@ export default function PendingInvitationsModal({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent data-test="pending-invitations-modal">
                 <DialogHeader>
-                    <DialogTitle>Pending team invitations</DialogTitle>
+                    <DialogTitle>Invitaciones pendientes</DialogTitle>
                     <DialogDescription>
-                        Accept or decline the teams you have been invited to
-                        join.
+                        Aceptá o rechazá cada invitación.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -59,19 +58,18 @@ export default function PendingInvitationsModal({
                         <div
                             key={invitation.code}
                             data-test="pending-invitation-row"
-                            className="rounded-lg border p-4"
+                            className="min-w-0 rounded-lg border p-4"
                         >
                             <div className="space-y-1">
-                                <p className="font-medium">
+                                <p className="font-medium break-words">
                                     {invitation.team.name}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {invitation.inviterName} invited you to join
-                                    this team.
+                                    Invitación de {invitation.inviterName}.
                                 </p>
                             </div>
 
-                            <div className="mt-4 flex justify-end gap-2">
+                            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                 <Button
                                     variant="secondary"
                                     data-test="pending-invitation-decline"
@@ -82,7 +80,7 @@ export default function PendingInvitationsModal({
                                         declineInvitation(invitation)
                                     }
                                 >
-                                    Decline
+                                    Rechazar
                                 </Button>
 
                                 <Button
@@ -92,7 +90,7 @@ export default function PendingInvitationsModal({
                                     }
                                     onClick={() => acceptInvitation(invitation)}
                                 >
-                                    Accept
+                                    Aceptar
                                 </Button>
                             </div>
                         </div>

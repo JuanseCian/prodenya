@@ -4,8 +4,6 @@ import {
     CalendarClock,
     CheckCircle2,
     Send,
-    UserPlus,
-    Users,
     XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -130,7 +128,7 @@ function Plazo({ derivacion }: { derivacion: DerivacionResumen }) {
     const pendiente = derivacion.estado === 'pendiente';
     const fecha = fechaCorta(derivacion.fecha_limite);
     let texto = `Plazo: ${fecha}`;
-    let clase = 'text-[#697586]';
+    let clase = 'text-[#616c7c]';
 
     if (pendiente && dias < 0) {
         texto = `Venció el ${fecha}`;
@@ -206,7 +204,7 @@ function TarjetaDerivacion({
                     <span className={`size-1.5 rounded-full ${estado.dot}`} />
                     {estado.label}
                 </span>
-                <span className="text-xs text-[#697586]">
+                <span className="text-xs text-[#616c7c]">
                     {MODOS[derivacion.modo] ?? derivacion.modo}
                 </span>
                 {destacada && (
@@ -215,7 +213,7 @@ function TarjetaDerivacion({
                     </span>
                 )}
                 {derivacion.creada_en && (
-                    <span className="ml-auto text-xs text-[#697586]">
+                    <span className="ml-auto text-xs text-[#616c7c]">
                         {fechaCorta(derivacion.creada_en)}
                     </span>
                 )}
@@ -228,7 +226,7 @@ function TarjetaDerivacion({
                 {derivacion.solicitante ?? 'Sin datos'}
                 <ArrowRight
                     size={14}
-                    className="text-[#9AA5A0]"
+                    className="text-[#5d6f78]"
                     aria-label="derivó a"
                 />
                 <span className="font-medium text-[#2C4A5E]">
@@ -261,7 +259,7 @@ function TarjetaDerivacion({
                         type="button"
                         onClick={() => enviar('aceptar')}
                         disabled={enviando}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#397461] px-4 text-sm font-semibold text-white transition hover:bg-[#2F6150] disabled:opacity-60"
+                        className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#397461] px-4 sm:h-9 text-sm font-semibold text-white transition hover:bg-[#2F6150] disabled:opacity-60"
                     >
                         <CheckCircle2 size={15} />
                         Aceptar derivación
@@ -270,7 +268,7 @@ function TarjetaDerivacion({
                         type="button"
                         onClick={() => setRechazando(true)}
                         disabled={enviando}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E8D7DA] bg-white px-4 text-sm font-semibold text-[#9B4553] transition hover:bg-[#FCF1F3] disabled:opacity-60"
+                        className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E8D7DA] bg-white px-4 sm:h-9 text-sm font-semibold text-[#9B4553] transition hover:bg-[#FCF1F3] disabled:opacity-60"
                     >
                         <XCircle size={15} />
                         Rechazar
@@ -308,14 +306,14 @@ function TarjetaDerivacion({
                         <button
                             type="submit"
                             disabled={enviando || !motivoRechazo.trim()}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#9B4553] px-4 text-sm font-semibold text-white transition hover:bg-[#843845] disabled:opacity-60"
+                            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#9B4553] px-4 sm:h-9 text-sm font-semibold text-white transition hover:bg-[#843845] disabled:opacity-60"
                         >
                             Confirmar rechazo
                         </button>
                         <button
                             type="button"
                             onClick={() => setRechazando(false)}
-                            className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-[#697586] hover:bg-[#F3F5F4]"
+                            className="inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-[#616c7c] hover:bg-[#F3F5F4] sm:h-9"
                         >
                             Volver
                         </button>
@@ -382,19 +380,15 @@ export default function LegajoDerivacionesDialog({
         });
     };
 
-    const titulo =
-        'text-xs font-bold tracking-[0.12em] text-[#6B8F71] uppercase';
+    const titulo = 'text-sm font-semibold text-[#173247]';
     const campo =
         'h-10 rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm font-normal text-[#2B2F36]';
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden border-[#DCE3DF] bg-[#FBFCFB] p-0 sm:max-w-2xl">
-                <DialogHeader className="border-b border-[#E4E8E5] bg-white px-6 pt-6 pb-5 text-left">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-[#DCE3DF] bg-[#FBFCFB] p-0 sm:max-w-2xl">
+                <DialogHeader className="border-b border-[#E4E8E5] bg-white px-4 pt-5 pb-4 text-left sm:px-6 sm:pt-6 sm:pb-5">
                     <div className="flex items-start gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF3EF] text-[#397461]">
-                            <Send size={18} />
-                        </span>
                         <div className="min-w-0">
                             <DialogTitle
                                 className="text-lg font-semibold text-[#173247]"
@@ -402,13 +396,12 @@ export default function LegajoDerivacionesDialog({
                             >
                                 Derivaciones y responsables
                             </DialogTitle>
-                            <DialogDescription className="mt-1 text-sm text-[#2B2F36]/60">
-                                Enviá el caso a otro profesional y conservá el
-                                historial de decisiones.
+                            <DialogDescription className="sr-only">
+                                Responsables actuales, historial y nueva
+                                derivación.
                             </DialogDescription>
-                            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                            <div className="mt-2 flex flex-wrap gap-2 text-xs">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F5F4] px-2.5 py-1 font-medium text-[#2C4A5E]">
-                                    <Users size={13} />
                                     {responsables.length}{' '}
                                     {responsables.length === 1
                                         ? 'responsable'
@@ -428,7 +421,7 @@ export default function LegajoDerivacionesDialog({
                     </div>
                 </DialogHeader>
 
-                <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6">
                     {responsables.length > 0 && (
                         <section aria-labelledby="derivaciones-responsables">
                             <h3
@@ -454,7 +447,7 @@ export default function LegajoDerivacionesDialog({
                                                 {responsable.nombre ??
                                                     'Usuario sin nombre'}
                                             </p>
-                                            <p className="truncate text-xs text-[#697586]">
+                                            <p className="truncate text-xs text-[#616c7c]">
                                                 {[
                                                     responsable.profesion,
                                                     responsable.rol,
@@ -497,8 +490,8 @@ export default function LegajoDerivacionesDialog({
                                 ))}
                             </div>
                         ) : (
-                            <p className="mt-3 rounded-xl border border-dashed border-[#DCE3DF] bg-white px-4 py-6 text-center text-sm text-[#697586]">
-                                Todavía no hay derivaciones registradas.
+                            <p className="mt-3 rounded-xl border border-dashed border-[#DCE3DF] bg-white px-4 py-6 text-center text-sm text-[#616c7c]">
+                                Sin derivaciones registradas.
                             </p>
                         )}
                     </section>
@@ -510,12 +503,8 @@ export default function LegajoDerivacionesDialog({
                         >
                             <h3
                                 id="derivaciones-nueva"
-                                className="flex items-center gap-2 text-sm font-semibold text-[#173247]"
+                                className="text-sm font-semibold text-[#173247]"
                             >
-                                <UserPlus
-                                    size={16}
-                                    className="text-[#397461]"
-                                />
                                 Nueva derivación
                             </h3>
                             <form onSubmit={crear} className="mt-4 grid gap-4">
@@ -611,7 +600,7 @@ export default function LegajoDerivacionesDialog({
                                                     <span className="block font-semibold text-[#2C4A5E]">
                                                         {opcion.titulo}
                                                     </span>
-                                                    <span className="block text-xs text-[#697586]">
+                                                    <span className="block text-xs text-[#616c7c]">
                                                         {opcion.detalle}
                                                     </span>
                                                 </span>
@@ -619,12 +608,10 @@ export default function LegajoDerivacionesDialog({
                                         ))}
                                     </div>
                                     {alcanzoMaximo && (
-                                        <span className="text-xs text-[#B3541E]">
-                                            Este legajo ya tiene{' '}
-                                            {maxResponsables} responsables
-                                            activos, el máximo permitido. Elegí
-                                            «Reemplazar responsables» para sumar
-                                            a otra persona.
+                                        <span className="text-xs text-[#A84635]">
+                                            Ya hay {maxResponsables}{' '}
+                                            responsables activos (el máximo).
+                                            Elegí «Reemplazar responsables».
                                         </span>
                                     )}
                                     <InputError message={form.errors.modo} />
@@ -685,7 +672,7 @@ export default function LegajoDerivacionesDialog({
                                     <InputError message={form.errors.detalle} />
                                 </label>
 
-                                <div className="flex flex-wrap items-center justify-end gap-3">
+                                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                                     <MessageSendingIndicator
                                         visible={form.processing}
                                         label="Enviando derivación"
@@ -695,7 +682,7 @@ export default function LegajoDerivacionesDialog({
                                     <button
                                         type="submit"
                                         disabled={form.processing}
-                                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B] disabled:opacity-60"
+                                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B] disabled:opacity-60 sm:h-10"
                                     >
                                         <Send size={15} />
                                         {form.processing

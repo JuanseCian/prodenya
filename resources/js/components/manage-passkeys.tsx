@@ -1,5 +1,4 @@
 import { router } from '@inertiajs/react';
-import { KeyRound } from 'lucide-react';
 import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
 import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
@@ -12,15 +11,9 @@ export type Props = {
 
 const EmptyState = () => {
     return (
-        <div className="p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                <KeyRound className="h-7 w-7 text-muted-foreground" />
-            </div>
-            <p className="font-medium">Todavía no hay llaves de acceso</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-                Agregá una llave para iniciar sesión sin contraseña.
-            </p>
-        </div>
+        <p className="p-4 text-sm text-muted-foreground">
+            No hay llaves de acceso registradas.
+        </p>
     );
 };
 
@@ -43,22 +36,18 @@ export default function ManagePasskeys(props: Props) {
     }
 
     return (
-        <div className="space-y-6 rounded-2xl border border-border bg-surface-soft p-5 sm:p-6">
-            <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <KeyRound className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                    <h3 className="font-semibold text-foreground">
-                        Llaves de acceso
-                    </h3>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                        Administrá los métodos de acceso sin contraseña.
-                    </p>
-                </div>
+        <div className="space-y-4 rounded-xl border border-border bg-surface-soft p-4 sm:p-5">
+            <div>
+                <h3 className="font-semibold text-foreground">
+                    Llaves de acceso
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Ingreso sin contraseña con huella, rostro o bloqueo del
+                    dispositivo.
+                </p>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-border bg-background">
+            <div className="overflow-hidden rounded-xl border border-border bg-background">
                 {passkeys.length > 0 ? (
                     passkeys.map((passkey) => (
                         <PasskeyItem

@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { ChevronDown, Eye, FileText, Pencil } from 'lucide-react';
+import { ChevronDown, Eye, Pencil } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import FirmaGuardada from '@/components/firma-guardada';
@@ -36,7 +36,7 @@ interface Props {
 }
 
 const botonAccion =
-    'inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none';
+    'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 sm:h-9 sm:min-w-0 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none';
 
 /**
  * Intervención compacta: una fila con lo esencial que se despliega para ver
@@ -72,17 +72,17 @@ export default function IntervencionDesplegable({
                     onClick={() => setAbierta((actual) => !actual)}
                     aria-expanded={abierta}
                     aria-controls={panelId}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 text-left focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none"
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-1 text-left focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none"
                 >
                     <ChevronDown
                         size={16}
-                        className={`shrink-0 text-[#697586] transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${abierta ? 'rotate-180' : ''}`}
+                        className={`shrink-0 text-[#616c7c] transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${abierta ? 'rotate-180' : ''}`}
                         aria-hidden="true"
                     />
                     <span className="w-[4.75rem] shrink-0 text-xs leading-tight font-semibold text-[#2C4A5E] tabular-nums">
                         {intervencion.fecha ?? '—'}
                         {intervencion.hora && (
-                            <span className="block font-normal text-[#697586]">
+                            <span className="block font-normal text-[#616c7c]">
                                 {intervencion.hora.slice(0, 5)}
                             </span>
                         )}
@@ -93,8 +93,7 @@ export default function IntervencionDesplegable({
                                 {intervencion.tipo ?? 'Registro'}
                             </span>
                             {acta && (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-[#EDF3EF] px-1.5 py-0.5 text-[length:calc(0.68rem_+_2px)] font-semibold text-[#41634A]">
-                                    <FileText size={11} aria-hidden="true" />
+                                <span className="inline-flex items-center rounded-md bg-[#EDF3EF] px-1.5 py-0.5 text-[length:calc(0.68rem_+_2px)] font-semibold text-[#41634A]">
                                     {acta.requiere_firma
                                         ? acta.firmado
                                             ? 'Firmada'
@@ -103,7 +102,7 @@ export default function IntervencionDesplegable({
                                 </span>
                             )}
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-[#697586]">
+                        <span className="mt-0.5 block truncate text-xs text-[#616c7c]">
                             {intervencion.profesional ?? 'Sin responsable'}
                             {!abierta && intervencion.detalle
                                 ? ` · ${intervencion.detalle}`
@@ -150,7 +149,7 @@ export default function IntervencionDesplegable({
                         <p className="text-sm leading-6 whitespace-pre-line text-[#2B2F36]">
                             {intervencion.detalle || 'Sin detalle.'}
                         </p>
-                        <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs text-[#697586] sm:grid-cols-2">
+                        <dl className="mt-3 grid gap-x-6 gap-y-2 text-xs text-[#616c7c] sm:grid-cols-2">
                             <div>
                                 <dt className="inline font-semibold text-[#2B2F36]">
                                     Responsable:{' '}

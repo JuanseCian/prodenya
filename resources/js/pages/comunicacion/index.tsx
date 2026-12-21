@@ -5,7 +5,6 @@ import {
     CheckCheck,
     Clock3,
     FileText,
-    MessageCircle,
     Paperclip,
     Plus,
     RefreshCw,
@@ -253,7 +252,7 @@ function AdjuntosDelMensaje({
 }) {
     const estiloEnlace = propio
         ? 'border-white/20 bg-white/10 text-white hover:bg-white/15'
-        : 'border-[#CFE1D4] bg-[#EAF3ED] text-[#267148] hover:bg-[#DDEBE1]';
+        : 'border-[#CFE1D4] bg-[#EAF3ED] text-[#285E46] hover:bg-[#DDEBE1]';
     const pendiente = mensaje.estado_entrega === 'enviando';
 
     return (
@@ -268,14 +267,14 @@ function AdjuntosDelMensaje({
                                     ? (recurso.url ?? '#')
                                     : undefined
                             }
-                            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${recurso.accesible ? estiloEnlace : 'border-[#E4E8E5] bg-[#F8FAF9] text-[#697586]'}`}
+                            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${recurso.accesible ? estiloEnlace : 'border-[#E4E8E5] bg-[#F8FAF9] text-[#616c7c]'}`}
                         >
                             <Paperclip size={14} className="shrink-0" />
                             <span className="truncate font-semibold">
                                 {recurso.label}
                             </span>
                             {!recurso.accesible && (
-                                <span className="ml-auto shrink-0 text-[11px]">
+                                <span className="ml-auto shrink-0 text-xs">
                                     Sin acceso
                                 </span>
                             )}
@@ -356,7 +355,7 @@ function EstadoEntrega({
 
     return (
         <span
-            className={`inline-flex items-center ${estado === 'entregado' ? (propio ? 'text-[#8EC9FF]' : 'text-[#2684C2]') : propio ? 'text-white/65' : 'text-[#8A9AA1]'}`}
+            className={`inline-flex items-center ${estado === 'entregado' ? (propio ? 'text-[#8EC9FF]' : 'text-[#2684C2]') : propio ? 'text-white/65' : 'text-[#5f6f76]'}`}
             title={etiqueta}
             aria-label={etiqueta}
         >
@@ -667,13 +666,13 @@ export default function Comunicacion({
                         <DialogTitle className="text-[#173247]">
                             Compartir legajo o acta
                         </DialogTitle>
-                        <DialogDescription className="text-[#697586]">
-                            Se comparte un acceso al registro, no una copia.
-                            Solo lo abre quien tenga permiso.
+                        <DialogDescription className="text-[#616c7c]">
+                            Se comparte un acceso, no una copia. Solo lo abre
+                            quien tenga permiso.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="relative">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#697586]" />
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#616c7c]" />
                         <input
                             autoFocus
                             value={buscarRecurso}
@@ -681,7 +680,7 @@ export default function Comunicacion({
                                 setBuscarRecurso(event.target.value)
                             }
                             placeholder="Buscar por número, nombre o título…"
-                            className="h-11 w-full rounded-xl border border-[#D5D1C6] bg-white pr-3 pl-10 text-sm text-[#2B2F36] transition outline-none placeholder:text-[#697586] focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
+                            className="h-11 w-full rounded-xl border border-[#D5D1C6] bg-white pr-3 pl-10 text-sm text-[#2B2F36] transition outline-none placeholder:text-[#616c7c] focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
                         />
                     </div>
                     <div className="max-h-72 overflow-y-auto rounded-xl border border-[#E4E8E5] bg-white p-1">
@@ -695,14 +694,14 @@ export default function Comunicacion({
                                 >
                                     <Paperclip
                                         size={16}
-                                        className="mt-0.5 shrink-0 text-[#6B8F71]"
+                                        className="mt-0.5 shrink-0 text-[#285E46]"
                                     />
                                     <span className="min-w-0">
                                         <span className="block truncate text-sm font-semibold text-[#2C4A5E]">
                                             {recurso.label}
                                         </span>
                                         {recurso.detail && (
-                                            <span className="mt-1 block truncate text-xs text-[#697586]">
+                                            <span className="mt-1 block truncate text-xs text-[#616c7c]">
                                                 {recurso.detail}
                                             </span>
                                         )}
@@ -710,7 +709,7 @@ export default function Comunicacion({
                                 </button>
                             ))
                         ) : (
-                            <p className="px-3 py-8 text-center text-sm text-[#697586]">
+                            <p className="px-3 py-8 text-center text-sm text-[#616c7c]">
                                 {buscarRecurso.trim().length >= 2
                                     ? 'No encontramos recursos con esa búsqueda.'
                                     : 'Escribí al menos dos caracteres para buscar.'}
@@ -722,7 +721,7 @@ export default function Comunicacion({
 
             <main className="admin-page-shell bg-background px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
                 <div className="mx-auto max-w-7xl">
-                    <div className="grid h-[calc(100dvh-var(--site-header-height,0px)-2rem)] min-h-[520px] overflow-hidden rounded-2xl border border-[#D5E0DA] bg-white shadow-[0_18px_48px_rgba(23,50,71,0.08)] sm:h-[calc(100dvh-var(--site-header-height,0px)-3rem)] lg:grid-cols-[320px_minmax(0,1fr)]">
+                    <div className="grid h-[calc(100dvh-var(--site-header-height,0px)-2rem-72px-env(safe-area-inset-bottom))] min-h-[420px] overflow-hidden rounded-2xl border border-[#D5E0DA] bg-white shadow-sm md:h-[calc(100dvh-var(--site-header-height,0px)-3rem)] md:min-h-[520px] lg:grid-cols-[320px_minmax(0,1fr)]">
                         {/* Conversaciones */}
                         <aside
                             className={`min-h-0 flex-col border-[#E4E8E5] bg-[#F8FAF9] lg:flex lg:border-r ${conversacionSeleccionada ? 'hidden' : 'flex'}`}
@@ -732,7 +731,7 @@ export default function Comunicacion({
                                     <h1 className="text-lg font-semibold text-[#173247]">
                                         Mensajes
                                     </h1>
-                                    <p className="text-xs text-[#697586]">
+                                    <p className="text-xs text-[#616c7c]">
                                         {conversaciones.length === 1
                                             ? '1 conversación'
                                             : `${conversaciones.length} conversaciones`}
@@ -744,7 +743,7 @@ export default function Comunicacion({
                                         setMostrarNuevo((value) => !value)
                                     }
                                     aria-expanded={mostrarNuevo}
-                                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${mostrarNuevo ? 'border border-[#DCE3DF] bg-white text-[#2C4A5E]' : 'bg-[#2C4A5E] text-white hover:bg-[#1F394B]'}`}
+                                    className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition sm:h-9 sm:text-xs ${mostrarNuevo ? 'border border-[#DCE3DF] bg-white text-[#2C4A5E]' : 'bg-[#2C4A5E] text-white hover:bg-[#1F394B]'}`}
                                 >
                                     {mostrarNuevo ? (
                                         <>
@@ -760,7 +759,7 @@ export default function Comunicacion({
 
                             <div className="px-4 pb-3">
                                 <div className="relative">
-                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#8a9aa1]" />
+                                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#5f6f76]" />
                                     <input
                                         type="search"
                                         value={
@@ -787,7 +786,7 @@ export default function Comunicacion({
                                                 ? 'Buscar persona'
                                                 : 'Buscar conversación'
                                         }
-                                        className="h-9 w-full rounded-lg border border-[#DCE3DF] bg-white pr-3 pl-9 text-sm text-[#2B2F36] outline-none placeholder:text-[#8a9aa1] focus:border-[#7db493] focus:ring-2 focus:ring-[#d8eee0]"
+                                        className="h-11 w-full rounded-lg border border-[#DCE3DF] bg-white pr-3 pl-9 text-sm text-[#2B2F36] outline-none placeholder:text-[#5f6f76] focus:border-[#7db493] focus:ring-2 focus:ring-[#d8eee0] sm:h-9"
                                     />
                                 </div>
                             </div>
@@ -795,7 +794,7 @@ export default function Comunicacion({
                             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
                                 {mostrarNuevo ? (
                                     personasVisibles.length === 0 ? (
-                                        <p className="px-4 py-10 text-center text-sm text-[#697586]">
+                                        <p className="px-4 py-10 text-center text-sm text-[#616c7c]">
                                             No encontramos personas con esa
                                             búsqueda.
                                         </p>
@@ -822,7 +821,7 @@ export default function Comunicacion({
                                                     <span className="block truncate text-sm font-semibold text-[#2C4A5E]">
                                                         {usuario.name}
                                                     </span>
-                                                    <span className="block truncate text-xs text-[#697586]">
+                                                    <span className="block truncate text-xs text-[#616c7c]">
                                                         {usuario.profesion ??
                                                             usuario.email}
                                                     </span>
@@ -831,25 +830,18 @@ export default function Comunicacion({
                                                     usuario.id && (
                                                     <RefreshCw
                                                         size={14}
-                                                        className="animate-spin text-[#6B8F71]"
+                                                        className="animate-spin text-[#285E46]"
                                                     />
                                                 )}
                                             </button>
                                         ))
                                     )
                                 ) : conversaciones.length === 0 ? (
-                                    <div className="px-4 py-12 text-center">
-                                        <MessageCircle className="mx-auto size-8 text-[#6B8F71]" />
-                                        <p className="mt-3 text-sm font-semibold text-[#2C4A5E]">
-                                            Todavía no tenés conversaciones
-                                        </p>
-                                        <p className="mt-1 text-xs leading-5 text-[#697586]">
-                                            Tocá “Nuevo chat” para escribirle a
-                                            alguien del equipo.
-                                        </p>
-                                    </div>
+                                    <p className="px-4 py-10 text-center text-sm text-[#616c7c]">
+                                        No tenés conversaciones.
+                                    </p>
                                 ) : conversacionesVisibles.length === 0 ? (
-                                    <p className="px-4 py-10 text-center text-sm text-[#697586]">
+                                    <p className="px-4 py-10 text-center text-sm text-[#616c7c]">
                                         Ninguna conversación coincide con “
                                         {buscarConversacion}”.
                                     </p>
@@ -900,7 +892,7 @@ export default function Comunicacion({
                                                                     'Conversación'}
                                                             </span>
                                                             <span
-                                                                className={`shrink-0 text-[11px] ${sinLeer ? 'font-semibold text-[#267148]' : 'text-[#8a9aa1]'}`}
+                                                                className={`shrink-0 text-xs ${sinLeer ? 'font-semibold text-[#285E46]' : 'text-[#5f6f76]'}`}
                                                             >
                                                                 {fechaCorta(
                                                                     conversacion.ultimo_mensaje_en,
@@ -909,14 +901,14 @@ export default function Comunicacion({
                                                         </span>
                                                         <span className="mt-0.5 flex items-center justify-between gap-2">
                                                             <span
-                                                                className={`truncate text-xs ${sinLeer ? 'font-medium text-[#2B2F36]' : 'text-[#697586]'}`}
+                                                                className={`truncate text-xs ${sinLeer ? 'font-medium text-[#2B2F36]' : 'text-[#616c7c]'}`}
                                                             >
                                                                 {
                                                                     conversacion.ultimo_mensaje
                                                                 }
                                                             </span>
                                                             {sinLeer && (
-                                                                <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#267148] px-1.5 text-[11px] font-bold text-white">
+                                                                <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#285E46] px-1.5 text-xs font-bold text-white">
                                                                     {
                                                                         conversacion.no_leidos
                                                                     }
@@ -944,7 +936,7 @@ export default function Comunicacion({
                                             onClick={() =>
                                                 router.visit('/comunicacion')
                                             }
-                                            className="inline-flex size-9 items-center justify-center rounded-lg text-[#2C4A5E] hover:bg-[#F4F6F5] lg:hidden"
+                                            className="-ml-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[#2C4A5E] hover:bg-[#F4F6F5] lg:hidden"
                                             aria-label="Volver a las conversaciones"
                                         >
                                             <ArrowLeft size={18} />
@@ -960,16 +952,15 @@ export default function Comunicacion({
                                                 {nombreConversacion ||
                                                     'Conversación'}
                                             </h2>
-                                            <p className="text-xs text-[#697586]">
-                                                Conversación interna · solo la
-                                                ven sus participantes
+                                            <p className="truncate text-xs text-[#616c7c]">
+                                                Solo la ven sus participantes
                                             </p>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={actualizar}
                                             disabled={actualizando}
-                                            className="inline-flex size-9 items-center justify-center rounded-lg border border-[#DCE3DF] text-[#2C4A5E] transition hover:bg-[#F4F6F5] disabled:opacity-50"
+                                            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#DCE3DF] text-[#2C4A5E] transition hover:bg-[#F4F6F5] disabled:opacity-50 sm:size-9"
                                             aria-label="Buscar mensajes nuevos"
                                             title="Buscar mensajes nuevos"
                                         >
@@ -1012,11 +1003,6 @@ export default function Comunicacion({
                                                         Empezá la conversación
                                                         con {nombreConversacion}
                                                     </p>
-                                                    <p className="mt-1 max-w-xs text-xs leading-5 text-[#697586]">
-                                                        Podés escribir, adjuntar
-                                                        archivos o compartir un
-                                                        legajo o un acta.
-                                                    </p>
                                                 </div>
                                             ) : (
                                                 dias.map((dia) => (
@@ -1025,7 +1011,7 @@ export default function Comunicacion({
                                                             className="sticky top-0 z-10 my-3 flex justify-center"
                                                             role="separator"
                                                         >
-                                                            <span className="rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#5e747d] shadow-sm ring-1 ring-[#E4E8E5]">
+                                                            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#5d6f78] ring-1 ring-[#E4E8E5]">
                                                                 {dia.dia}
                                                             </span>
                                                         </div>
@@ -1094,13 +1080,13 @@ export default function Comunicacion({
                                                                                             {!propio &&
                                                                                                 indice ===
                                                                                                     0 && (
-                                                                                                    <MessageHeader className="px-1 text-xs font-semibold text-[#41634A]">
+                                                                                                    <MessageHeader className="px-1 text-xs font-semibold text-[#285E46]">
                                                                                                         {mensaje.usuario ??
                                                                                                             'Usuario'}
                                                                                                     </MessageHeader>
                                                                                                 )}
                                                                                             <div
-                                                                                                className={`w-fit max-w-full rounded-2xl px-3.5 py-2 text-sm leading-6 shadow-sm ${propio ? `bg-[#2C4A5E] text-white ${ultimo ? 'rounded-br-md' : ''}` : `bg-white text-[#2B2F36] ring-1 ring-[#E4E8E5] ${ultimo ? 'rounded-bl-md' : ''}`}`}
+                                                                                                className={`w-fit max-w-full rounded-2xl px-3.5 py-2 text-sm leading-6 break-words ${propio ? `bg-[#2C4A5E] text-white ${ultimo ? 'rounded-br-md' : ''}` : `bg-white text-[#2B2F36] ring-1 ring-[#E4E8E5] ${ultimo ? 'rounded-bl-md' : ''}`}`}
                                                                                             >
                                                                                                 {mensaje.cuerpo && (
                                                                                                     <p className="whitespace-pre-wrap">
@@ -1118,7 +1104,7 @@ export default function Comunicacion({
                                                                                                     }
                                                                                                 />
                                                                                                 <span
-                                                                                                    className={`mt-0.5 flex items-center justify-end gap-1 text-[10.5px] tabular-nums ${propio ? 'text-white/65' : 'text-[#8a9aa1]'}`}
+                                                                                                    className={`mt-0.5 flex items-center justify-end gap-1 text-xs tabular-nums ${propio ? 'text-white/75' : 'text-[#5f6f76]'}`}
                                                                                                 >
                                                                                                     <time
                                                                                                         dateTime={
@@ -1169,7 +1155,7 @@ export default function Comunicacion({
                                                 0) && (
                                             <div className="mb-2 flex flex-wrap gap-2">
                                                 {recursoSeleccionado && (
-                                                    <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#CFE1D4] bg-[#EAF3ED] px-2.5 py-1.5 text-xs text-[#267148]">
+                                                    <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#CFE1D4] bg-[#EAF3ED] py-0.5 pr-0.5 pl-2.5 text-xs text-[#285E46]">
                                                         <Paperclip
                                                             size={13}
                                                             className="shrink-0"
@@ -1184,7 +1170,7 @@ export default function Comunicacion({
                                                             onClick={
                                                                 quitarRecurso
                                                             }
-                                                            className="rounded p-0.5 hover:bg-[#DDEBE1]"
+                                                            className="grid size-9 shrink-0 place-items-center rounded-md hover:bg-[#DDEBE1]"
                                                             aria-label="Quitar recurso"
                                                         >
                                                             <X size={13} />
@@ -1195,11 +1181,11 @@ export default function Comunicacion({
                                                     (archivo, index) => (
                                                         <span
                                                             key={`${archivo.name}-${index}`}
-                                                            className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#DCE3DF] bg-[#F8FAF9] px-2.5 py-1.5 text-xs text-[#2C4A5E]"
+                                                            className="inline-flex max-w-full items-center gap-2 rounded-lg border border-[#DCE3DF] bg-[#F8FAF9] py-0.5 pr-0.5 pl-2.5 text-xs text-[#2C4A5E]"
                                                         >
                                                             <FileText
                                                                 size={13}
-                                                                className="shrink-0 text-[#6B8F71]"
+                                                                className="shrink-0 text-[#285E46]"
                                                             />
                                                             <span className="max-w-48 truncate font-semibold">
                                                                 {archivo.name}
@@ -1211,7 +1197,7 @@ export default function Comunicacion({
                                                                         index,
                                                                     )
                                                                 }
-                                                                className="rounded p-0.5 text-[#697586] hover:bg-[#EAF3ED] hover:text-[#2C4A5E]"
+                                                                className="grid size-9 shrink-0 place-items-center rounded-md text-[#616c7c] hover:bg-[#EAF3ED] hover:text-[#2C4A5E]"
                                                                 aria-label={`Quitar ${archivo.name}`}
                                                             >
                                                                 <X size={13} />
@@ -1230,7 +1216,7 @@ export default function Comunicacion({
                                                             (value) => !value,
                                                         )
                                                     }
-                                                    className="inline-flex size-10 items-center justify-center rounded-full text-[#2C4A5E] transition hover:bg-[#F4F6F5]"
+                                                    className="inline-flex size-11 items-center justify-center rounded-full text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:size-10"
                                                     aria-label="Adjuntar"
                                                     aria-expanded={
                                                         mostrarAdjuntos
@@ -1239,17 +1225,17 @@ export default function Comunicacion({
                                                     <Plus size={20} />
                                                 </button>
                                                 {mostrarAdjuntos && (
-                                                    <div className="absolute bottom-full left-0 z-30 mb-2 w-60 rounded-xl border border-[#DCE3DF] bg-white p-1.5 shadow-[0_15px_35px_rgba(23,50,71,0.15)]">
+                                                    <div className="absolute bottom-full left-0 z-30 mb-2 w-60 rounded-xl border border-[#DCE3DF] bg-white p-1.5 shadow-md">
                                                         <button
                                                             type="button"
                                                             onClick={
                                                                 abrirSelectorRecursos
                                                             }
-                                                            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#2C4A5E] hover:bg-[#F4F6F5]"
+                                                            className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#2C4A5E] hover:bg-[#F4F6F5] sm:min-h-9"
                                                         >
                                                             <Paperclip
                                                                 size={16}
-                                                                className="text-[#6B8F71]"
+                                                                className="text-[#285E46]"
                                                             />
                                                             Legajo o acta
                                                         </button>
@@ -1261,11 +1247,11 @@ export default function Comunicacion({
                                                                 );
                                                                 archivoInputRef.current?.click();
                                                             }}
-                                                            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#2C4A5E] hover:bg-[#F4F6F5]"
+                                                            className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#2C4A5E] hover:bg-[#F4F6F5] sm:min-h-9"
                                                         >
                                                             <FileText
                                                                 size={16}
-                                                                className="text-[#6B8F71]"
+                                                                className="text-[#285E46]"
                                                             />
                                                             Foto o archivo
                                                         </button>
@@ -1298,12 +1284,12 @@ export default function Comunicacion({
                                                 rows={1}
                                                 placeholder="Escribí un mensaje"
                                                 aria-label="Mensaje"
-                                                className="block max-h-40 min-h-10 flex-1 resize-none rounded-2xl border border-[#DCE3DF] bg-[#F8FAF9] px-4 py-2 text-sm leading-6 text-[#2B2F36] outline-none placeholder:text-[#8a9aa1] focus:border-[#7db493] focus:bg-white focus:ring-2 focus:ring-[#d8eee0]"
+                                                className="block max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-[#DCE3DF] bg-[#F8FAF9] px-4 py-2 text-sm leading-6 text-[#2B2F36] outline-none placeholder:text-[#5f6f76] focus:border-[#7db493] focus:bg-white focus:ring-2 focus:ring-[#d8eee0]"
                                             />
                                             <button
                                                 type="submit"
                                                 disabled={!puedeEnviar}
-                                                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-[#2C4A5E] text-white transition hover:bg-[#1F394B] disabled:cursor-not-allowed disabled:opacity-40"
+                                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[#2C4A5E] text-white transition hover:bg-[#1F394B] disabled:cursor-not-allowed disabled:opacity-40"
                                                 aria-label={
                                                     mensajeForm.processing
                                                         ? etiquetaEnvio
@@ -1325,7 +1311,7 @@ export default function Comunicacion({
                                                 />
                                             </button>
                                         </div>
-                                        <p className="mt-1.5 pl-12 text-[11px] text-[#8a9aa1]">
+                                        <p className="mt-1.5 hidden pl-12 text-xs text-[#5f6f76] md:block">
                                             Enter para enviar · Shift + Enter
                                             para un salto de línea
                                         </p>
@@ -1338,20 +1324,13 @@ export default function Comunicacion({
                                 </>
                             ) : (
                                 <div className="flex flex-1 flex-col items-center justify-center bg-[#F4F7F5] px-6 py-16 text-center">
-                                    <span className="flex size-16 items-center justify-center rounded-2xl bg-[#EAF3ED] text-[#267148]">
-                                        <MessageCircle size={30} />
-                                    </span>
-                                    <h2 className="mt-5 text-lg font-semibold text-[#2C4A5E]">
+                                    <h2 className="text-lg font-semibold text-[#2C4A5E]">
                                         Elegí una conversación
                                     </h2>
-                                    <p className="mt-2 max-w-sm text-sm leading-6 text-[#697586]">
-                                        O empezá una nueva con cualquier persona
-                                        del equipo.
-                                    </p>
                                     <button
                                         type="button"
                                         onClick={() => setMostrarNuevo(true)}
-                                        className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B]"
+                                        className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B]"
                                     >
                                         <UserPlus size={15} />
                                         Nuevo chat

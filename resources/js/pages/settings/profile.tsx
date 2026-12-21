@@ -1,20 +1,13 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import {
-    ArrowUpRight,
-    BriefcaseBusiness,
-    CalendarDays,
     Camera,
     Check,
-    Clock3,
-    Copy,
+    ChevronRight,
     ImageOff,
     Mail,
-    Palette,
     ShieldCheck,
-    UserRound,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
@@ -52,58 +45,45 @@ function formatDate(value: string | null, withTime = false): string {
     });
 }
 
-function AccountFact({
-    icon: Icon,
-    label,
-    value,
-}: {
-    icon: LucideIcon;
-    label: string;
-    value: string;
-}) {
+function AccountFact({ label, value }: { label: string; value: string }) {
     return (
-        <div className="rounded-2xl border border-border bg-surface-soft p-4 transition-colors hover:border-primary/30">
-            <div className="flex items-center gap-2 text-primary">
-                <Icon className="size-4" aria-hidden="true" />
-                <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.13em] uppercase">
-                    {label}
-                </p>
-            </div>
-            <p className="mt-3 text-sm font-semibold text-foreground">
+        <div className="min-w-0 rounded-xl border border-border bg-surface-soft p-3.5">
+            <dt className="text-xs font-semibold text-muted-foreground">
+                {label}
+            </dt>
+            <dd className="mt-1 text-sm font-semibold break-words text-foreground">
                 {value}
-            </p>
+            </dd>
         </div>
     );
 }
 
 function QuickLink({
     href,
-    icon: Icon,
     title,
     description,
 }: {
     href: NonNullable<InertiaLinkProps['href']>;
-    icon: LucideIcon;
     title: string;
     description: string;
 }) {
     return (
         <Link
             href={href}
-            className="group flex items-start gap-3 rounded-2xl border border-border bg-surface-soft p-4 transition-[border-color,background-color,transform] hover:-translate-y-0.5 hover:border-primary/35 hover:bg-accent"
+            className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-surface-soft p-4 transition-colors hover:border-primary/35 hover:bg-accent"
         >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                <Icon className="size-4" aria-hidden="true" />
-            </span>
             <span className="min-w-0">
-                <span className="flex items-center gap-1 text-sm font-semibold text-foreground">
+                <span className="block text-sm font-semibold text-foreground">
                     {title}
-                    <ArrowUpRight className="size-3.5 text-primary opacity-0 transition-opacity group-hover:opacity-100" />
                 </span>
                 <span className="mt-1 block text-xs leading-5 text-muted-foreground">
                     {description}
                 </span>
             </span>
+            <ChevronRight
+                className="size-4 shrink-0 text-primary"
+                aria-hidden="true"
+            />
         </Link>
     );
 }
@@ -144,58 +124,50 @@ export default function Profile({
             <Head title="Mi perfil" />
 
             <div className="space-y-6 sm:space-y-8">
-                <section className="relative overflow-hidden rounded-[1.75rem] bg-brand-strong text-white shadow-[0_24px_60px_-32px_rgba(23,50,71,0.75)] dark:bg-[#173247]">
-                    <div className="absolute -top-20 -right-14 size-56 rounded-full border border-white/10" />
-                    <div className="absolute -right-2 -bottom-28 size-64 rounded-full border border-primary-foreground/10" />
-                    <div className="relative p-5 sm:p-7 lg:p-8">
-                        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-                            <div className="flex min-w-0 items-end gap-4 sm:gap-5">
-                                <Avatar className="size-20 shrink-0 rounded-[1.35rem] border-4 border-white/20 bg-white/10 shadow-xl sm:size-24">
-                                    <AvatarImage
-                                        src={auth.user.avatar}
-                                        alt={`Foto de ${auth.user.name}`}
+                <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex min-w-0 items-center gap-4">
+                            <Avatar className="size-16 shrink-0 rounded-xl sm:size-20">
+                                <AvatarImage
+                                    src={auth.user.avatar}
+                                    alt={`Foto de ${auth.user.name}`}
+                                />
+                                <AvatarFallback className="rounded-xl bg-brand-strong text-xl font-semibold text-white">
+                                    {initials}
+                                </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                                <h2 className="truncate text-xl font-semibold text-foreground sm:text-2xl">
+                                    {auth.user.name}
+                                </h2>
+                                <p className="mt-1 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                                    <Mail
+                                        className="size-4 shrink-0"
+                                        aria-hidden="true"
                                     />
-                                    <AvatarFallback className="rounded-[1rem] bg-white/15 text-2xl font-semibold text-white">
-                                        {initials}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div className="min-w-0 pb-1">
-                                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                                        <span className="rounded-full bg-white/10 px-2.5 py-1 text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.13em] text-white/80 uppercase ring-1 ring-white/15">
-                                            Perfil personal
-                                        </span>
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-success/20 px-2.5 py-1 text-[length:calc(0.65rem_+_2px)] font-semibold text-[#b9f0cf]">
-                                            <span className="size-1.5 rounded-full bg-[#9ce0bf]" />
-                                            Activa
-                                        </span>
-                                    </div>
-                                    <h1 className="truncate text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">
-                                        {auth.user.name}
-                                    </h1>
-                                    <p className="mt-2 flex items-center gap-2 truncate text-sm text-white/65">
-                                        <Mail className="size-4 shrink-0" />
+                                    <span className="truncate">
                                         {auth.user.email}
-                                    </p>
-                                </div>
+                                    </span>
+                                </p>
                             </div>
-                            <Link
-                                href={editSecurity()}
-                                className="inline-flex w-fit items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
-                            >
-                                <ShieldCheck className="size-4 text-[#9ce0bf]" />
-                                Revisar seguridad
-                                <ArrowUpRight className="size-3.5" />
-                            </Link>
                         </div>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="min-h-11 w-full sm:w-auto"
+                        >
+                            <Link href={editSecurity()}>
+                                <ShieldCheck
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                                Revisar seguridad
+                            </Link>
+                        </Button>
                     </div>
                 </section>
 
-                <SettingsSection
-                    icon={UserRound}
-                    eyebrow="Identidad"
-                    title="Información personal"
-                    description="Estos datos identifican tu cuenta dentro de la plataforma."
-                >
+                <SettingsSection title="Información personal">
                     <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
                         <Form
                             {...ProfileController.update.form()}
@@ -263,10 +235,8 @@ export default function Profile({
                                             null && (
                                             <div className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-foreground">
                                                 <p>
-                                                    Verificá tu correo para
-                                                    mantener protegida tu cuenta
-                                                    y recibir comunicaciones
-                                                    importantes.
+                                                    Tu correo todavía no está
+                                                    verificado.
                                                 </p>
                                                 <Link
                                                     href={send()}
@@ -293,6 +263,7 @@ export default function Profile({
                                         <Button
                                             disabled={processing}
                                             data-test="update-profile-button"
+                                            className="min-h-11 w-full sm:w-auto"
                                         >
                                             {processing
                                                 ? 'Guardando...'
@@ -347,12 +318,12 @@ export default function Profile({
                                         <>
                                             <Label
                                                 htmlFor="avatar"
-                                                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-background px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                                                className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-background px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                                             >
                                                 <Camera className="size-4" />
                                                 Elegir imagen
                                             </Label>
-                                            <Input
+                                            <input
                                                 id="avatar"
                                                 name="avatar"
                                                 type="file"
@@ -373,8 +344,7 @@ export default function Profile({
                                             />
                                             <Button
                                                 type="submit"
-                                                size="sm"
-                                                className="mt-2 w-full rounded-xl"
+                                                className="mt-2 min-h-11 w-full rounded-xl"
                                                 disabled={processing}
                                             >
                                                 {processing
@@ -399,8 +369,7 @@ export default function Profile({
                                             <Button
                                                 type="submit"
                                                 variant="ghost"
-                                                size="sm"
-                                                className="w-full rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                className="min-h-11 w-full rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
                                                 disabled={processing}
                                             >
                                                 <ImageOff className="size-4" />
@@ -415,72 +384,44 @@ export default function Profile({
                 </SettingsSection>
 
                 <SettingsSection
-                    icon={BriefcaseBusiness}
-                    eyebrow="Contexto de trabajo"
-                    title="Tu cuenta en Prodenya"
-                    description="Información operativa que se asigna desde la gestión institucional."
+                    title="Datos de la cuenta"
+                    description="El equipo y el rol los asigna la administración."
                 >
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                         <AccountFact
-                            icon={BriefcaseBusiness}
                             label="Equipo"
                             value={account.team ?? 'Sin equipo asignado'}
                         />
                         <AccountFact
-                            icon={ShieldCheck}
                             label="Rol"
                             value={account.role ?? 'Sin rol asignado'}
                         />
                         <AccountFact
-                            icon={Copy}
                             label="Identificador"
                             value={String(auth.user.id)}
                         />
                         <AccountFact
-                            icon={CalendarDays}
                             label="Alta"
                             value={formatDate(account.createdAt)}
                         />
-                        <div className="rounded-2xl border border-border bg-surface-soft p-4 sm:col-span-2 lg:col-span-4">
-                            <div className="flex items-center gap-2 text-primary">
-                                <Clock3 className="size-4" />
-                                <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.13em] uppercase">
-                                    Último acceso
-                                </p>
-                            </div>
-                            <p className="mt-3 text-sm font-semibold text-foreground">
-                                {formatDate(account.lastAccess, true)}
-                            </p>
-                        </div>
-                    </div>
-                    <div className="mt-5 flex items-start gap-2 rounded-2xl border border-primary/15 bg-secondary/60 p-4 text-xs leading-5 text-muted-foreground">
-                        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-                        <p>
-                            El equipo y el rol se administran desde la gestión
-                            institucional para mantener consistencia en tus
-                            permisos.
-                        </p>
-                    </div>
+                        <AccountFact
+                            label="Último acceso"
+                            value={formatDate(account.lastAccess, true)}
+                        />
+                    </dl>
                 </SettingsSection>
 
-                <SettingsSection
-                    icon={ShieldCheck}
-                    eyebrow="Accesos rápidos"
-                    title="Protegé tu experiencia"
-                    description="Revisá las opciones que mantienen tu cuenta segura y adaptada a tu forma de trabajar."
-                >
+                <SettingsSection title="Otras opciones">
                     <div className="grid gap-3 md:grid-cols-2">
                         <QuickLink
                             href={editSecurity()}
-                            icon={ShieldCheck}
                             title="Seguridad y accesos"
                             description="Contraseña, sesiones activas, 2FA y llaves de acceso."
                         />
                         <QuickLink
                             href={editAppearance()}
-                            icon={Palette}
                             title="Preferencias visuales"
-                            description="Elegí el modo de visualización que acompaña tu jornada."
+                            description="Modo claro, oscuro o del sistema."
                         />
                     </div>
                 </SettingsSection>

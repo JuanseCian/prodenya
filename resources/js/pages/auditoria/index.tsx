@@ -837,7 +837,7 @@ function ListaDatos({ datos }: { datos: Dato[] }) {
                 <dl className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
                     {cortos.map((dato) => (
                         <div key={dato.campo} className="min-w-0">
-                            <dt className="text-[11px] font-semibold text-[#8a9aa1]">
+                            <dt className="text-[11px] font-semibold text-[#5f6f76]">
                                 {dato.etiqueta}
                             </dt>
                             <dd className="truncate text-sm text-[#294455]">
@@ -849,7 +849,7 @@ function ListaDatos({ datos }: { datos: Dato[] }) {
             )}
             {largos.map((dato) => (
                 <div key={dato.campo}>
-                    <p className="text-[11px] font-semibold text-[#8a9aa1]">
+                    <p className="text-[11px] font-semibold text-[#5f6f76]">
                         {dato.etiqueta}
                     </p>
                     <TextoLargo
@@ -913,7 +913,7 @@ function DetalleEvento({
                 <ListaDatos datos={datosNuevos} />
                 {datosPrevios.length > 0 && (
                     <div className="border-t border-[#edf3f0]">
-                        <p className="px-4 pt-3 text-[11px] font-bold tracking-wider text-[#8a9aa1] uppercase">
+                        <p className="px-4 pt-3 text-[11px] font-bold tracking-wider text-[#5f6f76] uppercase">
                             Cómo estaba antes
                         </p>
                         <ListaDatos datos={datosPrevios} />
@@ -937,7 +937,7 @@ function DetalleEvento({
                 {titulo}
             </p>
             {contenido}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#e8f0ec] px-4 py-2 text-xs text-[#8a9aa1]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#e8f0ec] px-4 py-2 text-xs text-[#5f6f76]">
                 <span className="inline-flex items-center gap-1">
                     <CalendarDays className="size-3.5" />
                     {formatoCompleto(evento.creado_en)}
@@ -966,14 +966,14 @@ function DetalleEvento({
             </div>
             {verTecnico && (
                 <div className="grid gap-3 border-t border-[#e8f0ec] bg-white p-3 sm:grid-cols-2">
-                    <p className="text-xs text-[#8a9aa1] sm:col-span-2">
+                    <p className="text-xs text-[#5f6f76] sm:col-span-2">
                         Datos tal como los guarda el sistema. Útil solo para
                         soporte técnico.
                     </p>
                     {(['datos_antes', 'datos_despues'] as const).map(
                         (clave) => (
                             <div key={clave} className="min-w-0">
-                                <p className="text-[10px] font-bold tracking-wider text-[#8a9aa1] uppercase">
+                                <p className="text-[10px] font-bold tracking-wider text-[#5f6f76] uppercase">
                                     {clave === 'datos_antes'
                                         ? 'Antes'
                                         : 'Después'}
@@ -1079,7 +1079,7 @@ function FilaEvento({
                         )}
                     </span>
                     {(resumen || legajo) && (
-                        <span className="mt-0.5 block truncate text-xs text-[#8a9aa1]">
+                        <span className="mt-0.5 block truncate text-xs text-[#5f6f76]">
                             {legajo && (
                                 <span className="inline-flex items-center gap-1 text-[#5e747d]">
                                     <Paperclip className="size-3" />
@@ -1102,7 +1102,7 @@ function FilaEvento({
                 <time
                     dateTime={evento.creado_en ?? undefined}
                     title={formatoCompleto(evento.creado_en)}
-                    className="shrink-0 text-xs text-[#8a9aa1] tabular-nums"
+                    className="shrink-0 text-xs text-[#5f6f76] tabular-nums"
                 >
                     {formatoHora(evento.creado_en)}
                 </time>
@@ -1216,7 +1216,7 @@ export default function Auditoria({
                     </header>
 
                     <div className="overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-[0_10px_30px_rgba(21,52,72,0.05)]">
-                        <div className="sticky top-0 z-10 space-y-2.5 border-b border-[#e1ece6] bg-white/95 px-4 py-3 backdrop-blur sm:px-5">
+                        <div className="sticky top-0 z-10 space-y-2.5 border-b border-[#e1ece6] bg-white px-4 py-3 sm:px-5">
                             <div className="relative">
                                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#397461]/60" />
                                 <input
@@ -1233,7 +1233,7 @@ export default function Auditoria({
                                         type="button"
                                         onClick={() => setBuscar('')}
                                         aria-label="Limpiar búsqueda"
-                                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-[#8a9aa1] hover:bg-[#eef4f1] hover:text-[#397461]"
+                                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-[#5f6f76] hover:bg-[#eef4f1] hover:text-[#397461]"
                                     >
                                         <X className="size-3.5" />
                                     </button>

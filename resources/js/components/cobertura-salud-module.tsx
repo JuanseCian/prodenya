@@ -120,7 +120,7 @@ const estadoClass: Record<string, string> = {
 };
 
 const inputClass =
-    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c] focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
 const formatDate = (value: string | null): string => {
     if (!value) {
@@ -220,15 +220,12 @@ export default function CoberturaSaludModule({
 
     return (
         <>
-            <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+            <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
                 <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                            <HeartPulse size={17} className="text-[#6B8F71]" />
-                            <CardTitle className="text-base font-semibold text-[#2C4A5E]">
-                                Cobertura de salud
-                            </CardTitle>
-                        </div>
+                        <CardTitle className="min-w-0 text-base font-semibold text-[#2C4A5E]">
+                            Cobertura de salud
+                        </CardTitle>
                         {cobertura && (
                             <Badge
                                 className={`border-0 ${estadoClass[cobertura.estado] ?? 'bg-[#F1F5F3] text-[#60756B]'}`}
@@ -237,15 +234,12 @@ export default function CoberturaSaludModule({
                             </Badge>
                         )}
                     </div>
-                    <p className="mt-1 text-sm text-[#2B2F36]/60">
-                        Obra social, prepaga, cobertura pública o programa municipal.
-                    </p>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
                     {cobertura ? (
                         <dl className="grid gap-3 sm:grid-cols-3">
                             <div>
-                                <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                     Tipo
                                 </dt>
                                 <dd className="mt-1 text-sm font-semibold text-[#173247]">
@@ -253,7 +247,7 @@ export default function CoberturaSaludModule({
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                     Entidad / programa
                                 </dt>
                                 <dd className="mt-1 text-sm text-[#2B2F36]">
@@ -261,7 +255,7 @@ export default function CoberturaSaludModule({
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                     Desde
                                 </dt>
                                 <dd className="mt-1 text-sm text-[#2B2F36]">
@@ -270,14 +264,14 @@ export default function CoberturaSaludModule({
                             </div>
                         </dl>
                     ) : (
-                        <p className="text-sm text-[#697586]">
-                            Todavía no hay información de cobertura cargada.
+                        <p className="text-sm text-[#616c7c]">
+                            Sin cobertura cargada.
                         </p>
                     )}
                     <Button
                         type="button"
                         onClick={() => setOpen(true)}
-                        className="shrink-0 bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                        className="min-h-11 w-full shrink-0 bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0 sm:w-auto"
                     >
                         <HeartPulse className="size-4" />
                         Ver cobertura
@@ -288,14 +282,11 @@ export default function CoberturaSaludModule({
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto border-[#DCE3DF] bg-[#FBFCFB] sm:max-w-3xl">
                     <DialogHeader>
-                        <div className="flex items-center gap-2">
-                            <HeartPulse size={18} className="text-[#6B8F71]" />
-                            <DialogTitle className="text-base font-semibold text-[#2C4A5E]">
-                                Cobertura de salud
-                            </DialogTitle>
-                        </div>
-                        <DialogDescription className="text-sm text-[#2B2F36]/60">
-                            Registrá la cobertura principal vigente y conservá sus cambios históricos.
+                        <DialogTitle className="text-base font-semibold text-[#2C4A5E]">
+                            Cobertura de salud
+                        </DialogTitle>
+                        <DialogDescription className="sr-only">
+                            Cobertura vigente e historial.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -303,15 +294,15 @@ export default function CoberturaSaludModule({
                         <div className="space-y-4 px-1 py-2">
                             <div className="grid gap-4 rounded-xl border border-[#DCE3DF] bg-white p-4 sm:grid-cols-3">
                                 <div>
-                                    <p className="text-xs font-bold tracking-wide text-[#697586] uppercase">Tipo</p>
+                                    <p className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">Tipo</p>
                                     <p className="mt-1 text-sm font-semibold text-[#173247]">{tipoLabels[cobertura.tipo]}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold tracking-wide text-[#697586] uppercase">Entidad / programa</p>
+                                    <p className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">Entidad / programa</p>
                                     <p className="mt-1 text-sm text-[#2B2F36]">{cobertura.programa ?? cobertura.entidad ?? 'Sin informar'}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold tracking-wide text-[#697586] uppercase">Afiliado</p>
+                                    <p className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">Afiliado</p>
                                     <p className="mt-1 text-sm text-[#2B2F36]">{cobertura.numero_afiliado ?? 'Sin número informado'}</p>
                                 </div>
                             </div>
@@ -331,9 +322,9 @@ export default function CoberturaSaludModule({
                                             <div key={archivo.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#E4E8E5] bg-white px-3 py-2.5">
                                                 <span className="min-w-0 truncate text-sm text-[#2B2F36]">
                                                     {archivo.nombre}
-                                                    <small className="ml-2 text-xs text-[#8A9692]">{formatSize(archivo.tamanio)}</small>
+                                                    <small className="ml-2 text-xs text-[#5d6f78]">{formatSize(archivo.tamanio)}</small>
                                                 </span>
-                                                <a href={archivo.descarga_url} className="shrink-0 rounded-md p-2 text-[#2C4A5E] hover:bg-[#F4F6F5]" title={`Descargar ${archivo.nombre}`}>
+                                                <a href={archivo.descarga_url} className="grid size-11 shrink-0 place-items-center rounded-md text-[#2C4A5E] hover:bg-[#F4F6F5] sm:size-9" title={`Descargar ${archivo.nombre}`} aria-label={`Descargar ${archivo.nombre}`}>
                                                     <Download className="size-4" />
                                                 </a>
                                             </div>
@@ -356,9 +347,9 @@ export default function CoberturaSaludModule({
                                     <div key={version.id} className="rounded-lg border border-[#E4E8E5] bg-white p-3">
                                         <div className="flex flex-wrap justify-between gap-2">
                                             <p className="text-sm font-semibold text-[#173247]">{tipoLabels[version.tipo]}</p>
-                                            <span className="text-xs text-[#697586]">{formatDate(version.fecha_desde)} al {formatDate(version.fecha_hasta)}</span>
+                                            <span className="text-xs text-[#616c7c]">{formatDate(version.fecha_desde)} al {formatDate(version.fecha_hasta)}</span>
                                         </div>
-                                        <p className="mt-1 text-xs text-[#697586]">{version.programa ?? version.entidad ?? 'Sin entidad'} · {version.archivos.length} archivo(s)</p>
+                                        <p className="mt-1 text-xs text-[#616c7c]">{version.programa ?? version.entidad ?? 'Sin entidad'} · {version.archivos.length} archivo(s)</p>
                                     </div>
                                 ))}
                             </div>
@@ -369,7 +360,7 @@ export default function CoberturaSaludModule({
                         <form onSubmit={guardar} className="space-y-4 border-t border-[#E4E8E5] px-1 pt-5">
                             <div>
                                 <h3 className="text-sm font-semibold text-[#2C4A5E]">{cobertura ? 'Reemplazar o actualizar cobertura' : 'Cargar cobertura'}</h3>
-                                <p className="mt-1 text-xs text-[#697586]">Al guardar una nueva cobertura, la anterior queda en el historial.</p>
+                                <p className="mt-1 text-xs text-[#616c7c]">Al guardar una nueva cobertura, la anterior queda en el historial.</p>
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-2">
@@ -414,7 +405,7 @@ export default function CoberturaSaludModule({
                                             <Input value={form.data.numero_afiliado} onChange={(event) => form.setData('numero_afiliado', event.target.value)} className={inputClass} />
                                         </label>
                                     </div>
-                                    <label className="flex items-center gap-2 text-sm font-semibold text-[#2C4A5E]">
+                                    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#2C4A5E] sm:min-h-0">
                                         <input type="checkbox" checked={form.data.persona_es_titular} onChange={(event) => form.setData('persona_es_titular', event.target.checked)} className="size-4 accent-[#2C4A5E]" />
                                         El destinatario es el titular
                                     </label>
@@ -436,15 +427,15 @@ export default function CoberturaSaludModule({
                             <label className="grid gap-1 text-xs font-semibold text-[#2C4A5E]">Observaciones<textarea value={form.data.observaciones} onChange={(event) => form.setData('observaciones', event.target.value)} rows={3} className={`${inputClass} h-auto py-2 text-sm font-normal`} /></label>
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <label className="grid gap-1 text-xs font-semibold text-[#2C4A5E]">Credencial<Input type="file" accept="application/pdf,image/jpeg,image/png" onChange={(event) => form.setData('credencial', event.target.files?.[0] ?? null)} className={`${inputClass} py-2 text-xs`} /></label>
-                                <label className="grid gap-1 text-xs font-semibold text-[#2C4A5E]">Constancias <span className="text-xs font-normal text-[#697586]">Podés seleccionar varias.</span><Input type="file" multiple accept="application/pdf,image/jpeg,image/png" onChange={(event) => form.setData('constancias', Array.from(event.target.files ?? []))} className={`${inputClass} py-2 text-xs`} /></label>
+                                <label className="grid gap-1 text-xs font-semibold text-[#2C4A5E]">Constancias <span className="text-xs font-normal text-[#616c7c]">Podés seleccionar varias.</span><Input type="file" multiple accept="application/pdf,image/jpeg,image/png" onChange={(event) => form.setData('constancias', Array.from(event.target.files ?? []))} className={`${inputClass} py-2 text-xs`} /></label>
                             </div>
                             {form.progress && <progress value={form.progress.percentage} max="100" className="h-2 w-full accent-[#6B8F71]" />}
-                            <div className="flex justify-end"><Button type="submit" disabled={form.processing} className="bg-[#2C4A5E] text-white hover:bg-[#173247]"><Upload className="size-4" />{form.processing ? 'Guardando...' : 'Guardar cobertura'}</Button></div>
+                            <div className="flex justify-end"><Button type="submit" disabled={form.processing} className="min-h-11 w-full bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0 sm:w-auto"><Upload className="size-4" />{form.processing ? 'Guardando...' : 'Guardar cobertura'}</Button></div>
                         </form>
                     )}
 
                     {!cobertura && !puedeGestionar && (
-                        <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-white px-4 py-5 text-sm text-[#697586]">No hay información de cobertura cargada.</p>
+                        <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-white px-4 py-5 text-sm text-[#616c7c]">Sin cobertura cargada.</p>
                     )}
                 </DialogContent>
             </Dialog>

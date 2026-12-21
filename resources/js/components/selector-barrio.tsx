@@ -138,8 +138,8 @@ export default function SelectorBarrio({
             <span
                 className={
                     variante === 'campo'
-                        ? 'block w-full border-b border-dotted border-[#2B2F36]/50 px-1 font-semibold text-[#173247]'
-                        : `mx-1 border-b border-dotted border-[#2B2F36]/50 px-1 align-baseline font-semibold text-[#173247] ${value ? 'inline break-words' : `inline-block ${ancho}`}`
+                        ? 'block w-full border-b border-dotted border-[#2B2F36]/70 px-1 font-semibold text-[#173247]'
+                        : `mx-1 border-b border-dotted border-[#2B2F36]/70 px-1 align-baseline font-semibold text-[#173247] ${value ? 'inline break-words' : `inline-block ${ancho}`}`
                 }
             >
                 {value || '\u00a0'}
@@ -190,11 +190,11 @@ export default function SelectorBarrio({
                 id={id}
                 className={
                     variante === 'campo'
-                        ? `h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#2B2F36] outline-none placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 ${error ? 'border-[#D59A8E]' : 'border-[#D5D1C6]'}`
+                        ? `h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#2B2F36] outline-none placeholder:text-[#616c7c]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 ${error ? 'border-[#D59A8E]' : 'border-[#D5D1C6]'}`
                         : `inline-block max-w-full ${ancho} rounded-sm border-0 border-b-2 border-dotted px-1 py-0 align-baseline font-[inherit] leading-snug text-[#173247] text-[inherit] outline-none placeholder:font-normal placeholder:text-[#8A6A35]/60 focus:border-solid focus:border-[#2C4A5E] focus:bg-[#FFF3C4] ${
                               error
                                   ? 'border-[#9B5964] bg-[#FCF1F3]'
-                                  : 'border-[#2B2F36]/50 bg-[#FFFBEA]'
+                                  : 'border-[#2B2F36]/70 bg-[#FFFBEA]'
                           }`
                 }
             />
@@ -205,7 +205,7 @@ export default function SelectorBarrio({
                     className="absolute top-full left-0 z-30 mt-1 max-h-60 w-64 max-w-[80vw] overflow-y-auto rounded-lg border border-[#DCE3DF] bg-white p-1 font-sans text-sm leading-5 font-normal text-[#2B2F36] shadow-lg"
                 >
                     {coincidencias.length === 0 ? (
-                        <li className="px-3 py-2 text-[#697586]">
+                        <li className="px-3 py-2 text-[#616c7c]">
                             No hay {etiqueta}s con «{texto}».
                         </li>
                     ) : (

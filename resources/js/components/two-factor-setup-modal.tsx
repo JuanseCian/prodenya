@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { Check, Copy, ScanLine } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import InputError from '@/components/input-error';
@@ -22,32 +22,6 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { confirm } from '@/routes/two-factor';
-
-function GridScanIcon() {
-    return (
-        <div className="mb-3 rounded-full border border-border bg-card p-0.5 shadow-sm">
-            <div className="relative overflow-hidden rounded-full border border-border bg-muted p-2.5">
-                <div className="absolute inset-0 grid grid-cols-5 opacity-50">
-                    {Array.from({ length: 5 }, (_, i) => (
-                        <div
-                            key={`col-${i + 1}`}
-                            className="border-r border-border last:border-r-0"
-                        />
-                    ))}
-                </div>
-                <div className="absolute inset-0 grid grid-rows-5 opacity-50">
-                    {Array.from({ length: 5 }, (_, i) => (
-                        <div
-                            key={`row-${i + 1}`}
-                            className="border-b border-border last:border-b-0"
-                        />
-                    ))}
-                </div>
-                <ScanLine className="relative z-20 size-6 text-foreground" />
-            </div>
-        </div>
-    );
-}
 
 function TwoFactorSetupStep({
     qrCodeSvg,
@@ -123,10 +97,15 @@ function TwoFactorSetupStep({
                                         className="h-full w-full bg-background p-3 text-foreground outline-none"
                                     />
                                     <button
+                                        type="button"
                                         onClick={() => copy(manualSetupKey)}
-                                        className="border-l border-border px-3 hover:bg-muted"
+                                        aria-label="Copiar clave"
+                                        className="min-w-11 border-l border-border px-3 hover:bg-muted"
                                     >
-                                        <IconComponent className="w-4" />
+                                        <IconComponent
+                                            className="w-4"
+                                            aria-hidden="true"
+                                        />
                                     </button>
                                 </>
                             )}
@@ -264,7 +243,7 @@ export default function TwoFactorSetupModal({
             return {
                 title: 'Autenticación en dos pasos activada',
                 description:
-                    'La autenticación en dos pasos está activa. Escaneá el código QR o ingresá la clave en tu aplicación autenticadora.',
+                    'Escaneá el código QR o ingresá la clave en tu aplicación autenticadora.',
                 buttonText: 'Cerrar',
             };
         }
@@ -273,7 +252,7 @@ export default function TwoFactorSetupModal({
             return {
                 title: 'Verificar código de autenticación',
                 description:
-                    'Ingresá el código de 6 dígitos de tu aplicación autenticadora',
+                    'Ingresá el código de 6 dígitos de tu aplicación autenticadora.',
                 buttonText: 'Continuar',
             };
         }
@@ -281,7 +260,7 @@ export default function TwoFactorSetupModal({
         return {
             title: 'Activar autenticación en dos pasos',
             description:
-                'Para finalizar, escaneá el código QR o ingresá la clave en tu aplicación autenticadora',
+                'Escaneá el código QR o ingresá la clave en tu aplicación autenticadora.',
             buttonText: 'Continuar',
         };
     }, [twoFactorEnabled, showVerificationStep]);
@@ -326,7 +305,6 @@ export default function TwoFactorSetupModal({
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader className="flex items-center justify-center">
-                    <GridScanIcon />
                     <DialogTitle>{modalConfig.title}</DialogTitle>
                     <DialogDescription className="text-center">
                         {modalConfig.description}

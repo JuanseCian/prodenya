@@ -4,7 +4,6 @@ import {
     ExternalLink,
     Link2,
     RefreshCw,
-    Scale,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 
@@ -64,7 +63,7 @@ const tipoLegible = (tipo: string | null) =>
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
     return (
         <div>
-            <dt className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.12em] text-[#6B8F71] uppercase">
+            <dt className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.12em] text-[#56735b] uppercase">
                 {etiqueta}
             </dt>
             <dd className="mt-0.5 text-sm text-[#2B2F36]">{valor}</dd>
@@ -86,7 +85,7 @@ function VincularManual({ legajoId }: { legajoId: number }) {
     return (
         <form
             onSubmit={vincular}
-            className="mt-4 flex flex-wrap items-start gap-2 border-t border-[#E4E8E5] pt-4"
+            className="mt-4 flex flex-col gap-2 border-t border-[#E4E8E5] pt-4 sm:flex-row sm:items-start"
         >
             <label className="grid flex-1 gap-1.5 text-xs font-semibold text-[#2C4A5E]">
                 Vincular con un legajo de Entramados
@@ -96,7 +95,7 @@ function VincularManual({ legajoId }: { legajoId: number }) {
                         form.setData('numero_entramados', event.target.value)
                     }
                     placeholder="Número de legajo en Entramados"
-                    className="h-9 rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm font-normal text-[#2B2F36] outline-none focus:border-[#2C4A5E]"
+                    className="h-11 rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm font-normal text-[#2B2F36] outline-none focus:border-[#2C4A5E] sm:h-9"
                 />
                 <InputError message={form.errors.numero_entramados} />
             </label>
@@ -105,7 +104,7 @@ function VincularManual({ legajoId }: { legajoId: number }) {
                 disabled={
                     form.processing || form.data.numero_entramados.trim() === ''
                 }
-                className="mt-[22px] inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2C4A5E] px-3 text-sm font-semibold text-white disabled:opacity-60"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#2C4A5E] px-3 text-sm font-semibold text-white disabled:opacity-60 sm:mt-[22px] sm:h-9"
             >
                 <Link2 size={14} />
                 Vincular
@@ -134,26 +133,18 @@ export default function EntramadosPenal({
     const legajo = resumen.legajo;
 
     return (
-        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
             <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <Scale size={17} className="text-[#6B8F71]" />
-                        <CardTitle
-                            className={tituloClassName}
-                            style={{ fontFamily: fontHeading }}
-                        >
-                            Responsabilidad penal juvenil · Entramados
-                        </CardTitle>
-                    </div>
-                    {resumen.estado !== 'sin_configurar' && (
-                        <span className="text-xs text-[#697586]">
-                            Consultado a las {hora(resumen.consultado_en)}
-                        </span>
-                    )}
-                </div>
-                <p className="mt-1 text-sm text-[#2B2F36]/60">
-                    Información de solo lectura del sistema Entramados.
+                <CardTitle
+                    className={tituloClassName}
+                    style={{ fontFamily: fontHeading }}
+                >
+                    Responsabilidad penal juvenil · Entramados
+                </CardTitle>
+                <p className="mt-1 text-xs text-[#5d6f78]">
+                    Solo lectura
+                    {resumen.estado !== 'sin_configurar' &&
+                        ` · Consultado a las ${hora(resumen.consultado_en)}`}
                 </p>
             </CardHeader>
             <CardContent className="space-y-5 px-5 py-5">
@@ -163,23 +154,21 @@ export default function EntramadosPenal({
                         className="flex items-start gap-2 rounded-lg border border-[#E8D7DA] bg-[#FCF1F3] px-3 py-2.5 text-sm text-[#9B4553]"
                     >
                         <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                        No se pudo consultar Entramados. Esto no significa que
-                        no haya causas: volvé a intentar en unos minutos.
+                        No se pudo consultar Entramados. Puede haber causas:
+                        intentá de nuevo más tarde.
                     </p>
                 )}
 
                 {resumen.estado === 'sin_configurar' && (
-                    <p className="text-sm text-[#2B2F36]/60">
-                        La conexión con Entramados no está configurada en este
-                        entorno.
+                    <p className="text-sm text-[#2B2F36]/70">
+                        La conexión con Entramados no está configurada.
                     </p>
                 )}
 
                 {resumen.estado === 'sin_legajo' && (
-                    <p className="text-sm text-[#2B2F36]/60">
-                        No se encontró un legajo en Entramados para esta
-                        persona. Si existe con otro DNI, vinculalo con su
-                        número.
+                    <p className="text-sm text-[#2B2F36]/70">
+                        Sin legajo en Entramados para este DNI. Si existe con
+                        otro, vinculalo con su número.
                     </p>
                 )}
 
@@ -215,7 +204,7 @@ export default function EntramadosPenal({
                                         );
                                     }
                                 }}
-                                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#8A5D10] px-3 text-xs font-semibold text-white hover:bg-[#6F4A0C]"
+                                className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-[#8A5D10] px-3 text-xs font-semibold text-white hover:bg-[#6F4A0C] sm:h-8"
                             >
                                 <RefreshCw size={13} />
                                 Usar la de Entramados
@@ -257,7 +246,7 @@ export default function EntramadosPenal({
                                 href={legajo.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
+                                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] underline sm:min-h-0 sm:no-underline sm:hover:underline"
                             >
                                 Ver el legajo en Entramados
                                 <ExternalLink size={13} />
@@ -284,7 +273,7 @@ export default function EntramadosPenal({
                         </div>
 
                         <section>
-                            <h4 className="text-xs font-bold tracking-[0.12em] text-[#6B8F71] uppercase">
+                            <h4 className="text-sm font-semibold text-[#2C4A5E]">
                                 Causas penales
                             </h4>
                             {resumen.causas.length > 0 ? (
@@ -323,14 +312,14 @@ export default function EntramadosPenal({
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="mt-2 text-sm text-[#2B2F36]/60">
+                                <p className="mt-2 text-sm text-[#2B2F36]/70">
                                     Sin causas registradas en Entramados.
                                 </p>
                             )}
                         </section>
 
                         <section>
-                            <h4 className="text-xs font-bold tracking-[0.12em] text-[#6B8F71] uppercase">
+                            <h4 className="text-sm font-semibold text-[#2C4A5E]">
                                 Intervenciones en Entramados
                             </h4>
                             {resumen.intervenciones.length > 0 ? (
@@ -341,7 +330,7 @@ export default function EntramadosPenal({
                                                 key={`${intervencion.fecha}-${indice}`}
                                                 className="text-sm"
                                             >
-                                                <p className="text-xs text-[#697586]">
+                                                <p className="text-xs text-[#616c7c]">
                                                     {fecha(intervencion.fecha)}
                                                     {intervencion.derivacion &&
                                                         ` · ${intervencion.derivacion}`}
@@ -363,7 +352,7 @@ export default function EntramadosPenal({
                                     )}
                                 </ol>
                             ) : (
-                                <p className="mt-2 text-sm text-[#2B2F36]/60">
+                                <p className="mt-2 text-sm text-[#2B2F36]/70">
                                     Sin intervenciones registradas en
                                     Entramados.
                                 </p>

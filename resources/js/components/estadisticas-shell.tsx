@@ -60,7 +60,7 @@ const modulos: Array<{
 }> = [
     {
         key: 'resumen',
-        label: 'Dashboard',
+        label: 'Resumen',
         href: estadisticasRoute().url,
         icon: LayoutDashboard,
     },
@@ -204,7 +204,7 @@ export default function EstadisticasShell({
             <button
                 type="button"
                 onClick={() => setMenuMovil(true)}
-                className="stats-no-print fixed top-3 left-3 z-[45] grid size-10 place-items-center rounded-xl border border-[var(--bi-line)] bg-[var(--bi-sidebar)] text-[var(--bi-icon)] shadow-sm lg:hidden"
+                className="stats-no-print fixed top-3 left-3 z-[45] grid size-11 place-items-center rounded-xl border border-[var(--bi-line)] bg-[var(--bi-sidebar)] text-[var(--bi-icon)] shadow-sm lg:hidden"
                 aria-label="Abrir el menú de estadísticas"
             >
                 <Menu size={19} />
@@ -222,7 +222,7 @@ export default function EstadisticasShell({
                 <div
                     className={`mb-3 flex min-h-[50px] items-center gap-2.5 border-b border-[var(--bi-line)] px-4 pb-3 ${colapsada ? 'lg:flex-col lg:px-2' : ''}`}
                 >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full border border-sky-200 bg-gradient-to-br from-sky-100 to-sky-200 p-1.5 dark:border-sky-900 dark:from-sky-950 dark:to-sky-900">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full border border-sky-200 bg-sky-50 p-1.5 dark:border-sky-900 dark:bg-sky-950">
                         <img
                             src="/assets/img/SN.png"
                             alt=""
@@ -230,7 +230,7 @@ export default function EstadisticasShell({
                         />
                     </span>
                     <span className={`min-w-0 ${textoColapsable}`}>
-                        <strong className="block bg-gradient-to-br from-[#1e70e4] to-[#3b82f6] bg-clip-text text-base font-bold text-transparent">
+                        <strong className="block text-base font-bold text-[var(--bi-blue)]">
                             PRODENYA
                         </strong>
                         <span className="block text-[0.68rem] font-medium text-[var(--bi-muted)]">
@@ -256,7 +256,7 @@ export default function EstadisticasShell({
                     </button>
                     <button
                         type="button"
-                        className="ml-auto grid size-8 place-items-center rounded-md text-[var(--bi-muted)] lg:hidden"
+                        className="ml-auto grid size-11 place-items-center rounded-md text-[var(--bi-muted)] lg:hidden"
                         onClick={() => setMenuMovil(false)}
                         aria-label="Cerrar el menú de estadísticas"
                     >
@@ -381,7 +381,7 @@ export default function EstadisticasShell({
                         <a
                             href="/"
                             title={colapsada ? 'Volver al inicio' : undefined}
-                            className={`flex items-center gap-2 rounded-xl bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-500 transition hover:bg-rose-500/15 ${colapsada ? 'lg:justify-center lg:px-0' : ''}`}
+                            className={`flex items-center gap-2 rounded-xl bg-[#A84635]/10 px-3 py-2.5 text-sm font-semibold text-[#A84635] transition hover:bg-[#A84635]/15 dark:text-[#f0a493] ${colapsada ? 'lg:justify-center lg:px-0' : ''}`}
                         >
                             <LogOut size={16} aria-hidden="true" />
                             <span className={textoColapsable}>
@@ -394,10 +394,24 @@ export default function EstadisticasShell({
 
             <div className="flex min-w-0 flex-1">
                 <main className="min-w-0 flex-1 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-6 pl-16 sm:px-6 sm:pl-16 lg:px-8 lg:pl-8">
-                        <h1 className="text-2xl font-bold tracking-tight text-[var(--bi-ink)]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 pl-16 sm:px-6 sm:pt-6 sm:pl-16 lg:px-8 lg:pl-8">
+                        <h1 className="min-h-11 content-center text-2xl font-bold tracking-tight text-[var(--bi-ink)]">
                             {title}
                         </h1>
+                        {filtros && (
+                            <button
+                                type="button"
+                                onClick={() => setHojaFiltros(true)}
+                                className="stats-no-print ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--bi-line)] bg-[var(--bi-card)] px-3.5 text-sm font-semibold text-[var(--bi-ink)] xl:hidden"
+                            >
+                                <SlidersHorizontal
+                                    size={16}
+                                    className="text-[var(--bi-blue)]"
+                                    aria-hidden="true"
+                                />
+                                Filtros
+                            </button>
+                        )}
                         {periodo && (
                             <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--bi-line)] bg-[var(--bi-card)] px-2.5 py-1 text-xs font-semibold text-[var(--bi-ink)]">
                                 <CalendarRange
@@ -434,7 +448,7 @@ export default function EstadisticasShell({
                             <button
                                 type="button"
                                 onClick={alternarFiltros}
-                                className="grid size-7 place-items-center rounded-md text-[var(--bi-muted)] hover:bg-[var(--bi-icon-bg)]"
+                                className="grid size-9 place-items-center rounded-md text-[var(--bi-muted)] hover:bg-[var(--bi-icon-bg)]"
                                 aria-label="Ocultar el panel de filtros"
                             >
                                 <X size={15} />

@@ -1,9 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
-    CalendarDays,
     Download,
-    ShieldCheck,
     Trash2,
     Upload,
 } from 'lucide-react';
@@ -60,7 +58,7 @@ interface FormData {
 }
 
 const inputClass =
-    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#697586]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c] focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
 const formatDate = (value: string | null): string => {
     if (!value) {
@@ -82,7 +80,7 @@ const formatSize = (bytes: number): string => {
 
 const estadoClass: Record<string, string> = {
     Vigente: 'bg-[#EAF6EE] text-[#397461]',
-    'Próximo a vencer': 'bg-[#FBF5EA] text-[#9A6C2D]',
+    'Próximo a vencer': 'bg-[#FBF5EA] text-[#8A5D10]',
     Vencido: 'bg-[#FCF1F3] text-[#9B5964]',
 };
 
@@ -129,26 +127,23 @@ export default function Documentacion({
     return (
         <>
             <Head title={`Documentación · ${legajo.numero_legajo}`} />
-            <main className="admin-page-shell min-h-screen bg-background px-4 py-7 sm:px-6 sm:py-8 lg:px-8">
+            <main className="admin-page-shell min-h-screen bg-background px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
                 <div className="mx-auto max-w-6xl">
                     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <Link
                                 href={legajosRoutes.show.url(legajo.id)}
-                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
+                                className="-my-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
                             >
                                 <ArrowLeft className="size-4" />
                                 Volver al legajo
                             </Link>
-                            <p className="mt-4 text-xs font-semibold tracking-[0.14em] text-[#6B8F71] uppercase">
-                                Legajo {legajo.numero_legajo}
-                            </p>
-                            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl">
-                                Documentación
+                            <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#173247] sm:text-3xl">
+                                Documentación CUD
                             </h1>
-                            <p className="mt-2 text-sm text-[#697586]">
+                            <p className="mt-1 text-sm text-[#616c7c]">
                                 {legajo.persona ?? 'Persona sin asociar'} ·
-                                Certificado Único de Discapacidad
+                                Legajo {legajo.numero_legajo}
                             </p>
                         </div>
                         {cud && (
@@ -168,24 +163,17 @@ export default function Documentacion({
                     )}
 
                     <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-                        <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
                             <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
-                                <div className="flex items-center gap-2">
-                                    <ShieldCheck className="size-5 text-[#6B8F71]" />
-                                    <CardTitle className="text-base font-semibold text-[#2C4A5E]">
-                                        CUD vigente
-                                    </CardTitle>
-                                </div>
-                                <p className="mt-1 text-sm text-[#2B2F36]/60">
-                                    Los archivos reemplazados quedan conservados
-                                    en el historial.
-                                </p>
+                                <CardTitle className="text-base font-semibold text-[#2C4A5E]">
+                                    CUD vigente
+                                </CardTitle>
                             </CardHeader>
                             <CardContent className="px-5 py-5">
                                 {cud ? (
                                     <dl className="grid gap-4 sm:grid-cols-2">
                                         <div>
-                                            <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                            <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                                 Número CUD
                                             </dt>
                                             <dd className="mt-1 font-mono text-sm font-semibold text-[#173247]">
@@ -193,7 +181,7 @@ export default function Documentacion({
                                             </dd>
                                         </div>
                                         <div>
-                                            <dt className="text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                            <dt className="text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                                 Vigencia
                                             </dt>
                                             <dd className="mt-1 text-sm text-[#2B2F36]">
@@ -206,8 +194,8 @@ export default function Documentacion({
                                         </div>
                                     </dl>
                                 ) : (
-                                    <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-5 text-sm text-[#697586]">
-                                        Todavía no hay un CUD cargado.
+                                    <p className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-5 text-sm text-[#616c7c]">
+                                        Sin CUD cargado.
                                     </p>
                                 )}
                                 {cud?.observaciones && (
@@ -218,26 +206,23 @@ export default function Documentacion({
                             </CardContent>
                         </Card>
 
-                        <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                        <Card className="rounded-2xl border-[#DCE3DF] !bg-white py-0">
                             <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
-                                <div className="flex items-center gap-2">
-                                    <CalendarDays className="size-5 text-[#6B8F71]" />
-                                    <CardTitle className="text-base font-semibold text-[#2C4A5E]">
-                                        Archivos actuales
-                                    </CardTitle>
-                                </div>
+                                <CardTitle className="text-base font-semibold text-[#2C4A5E]">
+                                    Archivos actuales
+                                </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-3 px-5 py-5">
                                 {(['frente', 'dorso', 'receta'] as const).map(
                                     (tipo) => (
                                         <div key={tipo}>
-                                            <p className="mb-1 text-xs font-bold tracking-wide text-[#697586] uppercase">
+                                            <p className="mb-1 text-xs font-bold tracking-wide text-[#616c7c] uppercase">
                                                 {tipo === 'receta'
                                                     ? 'Recetas'
                                                     : `CUD ${tipo}`}
                                             </p>
                                             {archivos(tipo).length === 0 ? (
-                                                <p className="text-sm text-[#8A9692]">
+                                                <p className="text-sm text-[#616c7c]">
                                                     No adjuntado
                                                 </p>
                                             ) : (
@@ -249,7 +234,7 @@ export default function Documentacion({
                                                         >
                                                             <span className="min-w-0 truncate text-[#2B2F36]">
                                                                 {archivo.nombre}
-                                                                <small className="ml-2 text-xs text-[#8A9692]">
+                                                                <small className="ml-2 text-xs text-[#5d6f78]">
                                                                     {formatSize(
                                                                         archivo.tamanio,
                                                                     )}
@@ -260,8 +245,9 @@ export default function Documentacion({
                                                                     href={
                                                                         archivo.descarga_url
                                                                     }
-                                                                    className="rounded-md p-1.5 text-[#2C4A5E] hover:bg-[#F4F6F5]"
+                                                                    className="grid size-11 place-items-center rounded-md text-[#2C4A5E] hover:bg-[#F4F6F5] sm:size-8"
                                                                     title="Descargar"
+                                                                    aria-label={`Descargar ${archivo.nombre}`}
                                                                 >
                                                                     <Download className="size-4" />
                                                                 </a>
@@ -273,8 +259,9 @@ export default function Documentacion({
                                                                                 archivo,
                                                                             )
                                                                         }
-                                                                        className="rounded-md p-1.5 text-[#9B5964] hover:bg-[#FCF1F3]"
+                                                                        className="grid size-11 place-items-center rounded-md text-[#9B5964] hover:bg-[#FCF1F3] sm:size-8"
                                                                         title="Quitar"
+                                                                        aria-label={`Quitar ${archivo.nombre}`}
                                                                     >
                                                                         <Trash2 className="size-4" />
                                                                     </button>
@@ -292,13 +279,19 @@ export default function Documentacion({
                     </div>
 
                     {puedeGestionar && (
-                        <Card className="mt-5 border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                        <Card className="mt-5 rounded-2xl border-[#DCE3DF] !bg-white py-0">
                             <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
                                 <CardTitle className="text-base font-semibold text-[#2C4A5E]">
                                     {cud
                                         ? 'Reemplazar o actualizar CUD'
                                         : 'Cargar CUD'}
                                 </CardTitle>
+                                {cud && (
+                                    <p className="mt-1 text-sm text-[#5d6f78]">
+                                        Los archivos reemplazados quedan en el
+                                        historial.
+                                    </p>
+                                )}
                             </CardHeader>
                             <CardContent className="px-5 py-5">
                                 <form onSubmit={guardar} className="grid gap-4">
@@ -399,9 +392,8 @@ export default function Documentacion({
                                     </div>
                                     <label className="grid gap-2 text-sm font-semibold text-[#2B2F36]">
                                         Recetas{' '}
-                                        <span className="text-xs font-normal text-[#697586]">
-                                            Opcionales, podés seleccionar
-                                            varias.
+                                        <span className="text-xs font-normal text-[#616c7c]">
+                                            Opcional. Podés elegir varias.
                                         </span>
                                         <Input
                                             type="file"
@@ -423,7 +415,7 @@ export default function Documentacion({
                                         <Button
                                             type="submit"
                                             disabled={form.processing}
-                                            className="bg-[#2C4A5E] text-white hover:bg-[#173247]"
+                                            className="min-h-11 w-full bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0 sm:w-auto"
                                         >
                                             <Upload className="size-4" />
                                             {form.processing
@@ -436,7 +428,7 @@ export default function Documentacion({
                         </Card>
                     )}
 
-                    <Card className="mt-5 border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
+                    <Card className="mt-5 rounded-2xl border-[#DCE3DF] !bg-white py-0">
                         <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
                             <CardTitle className="text-base font-semibold text-[#2C4A5E]">
                                 Historial de certificados
@@ -444,8 +436,8 @@ export default function Documentacion({
                         </CardHeader>
                         <CardContent className="px-5 py-5">
                             {historial.length === 0 ? (
-                                <p className="text-sm text-[#697586]">
-                                    No hay versiones anteriores.
+                                <p className="text-sm text-[#616c7c]">
+                                    Sin versiones anteriores.
                                 </p>
                             ) : (
                                 <div className="space-y-3">
@@ -458,7 +450,7 @@ export default function Documentacion({
                                                 <p className="font-mono text-sm font-semibold text-[#173247]">
                                                     {version.numero_cud}
                                                 </p>
-                                                <span className="text-xs text-[#697586]">
+                                                <span className="text-xs text-[#616c7c]">
                                                     Cargado{' '}
                                                     {formatDate(
                                                         version.creado_en?.slice(
@@ -468,7 +460,7 @@ export default function Documentacion({
                                                     )}
                                                 </span>
                                             </div>
-                                            <p className="mt-1 text-xs text-[#697586]">
+                                            <p className="mt-1 text-xs text-[#616c7c]">
                                                 Vigencia:{' '}
                                                 {formatDate(
                                                     version.fecha_vigencia,
