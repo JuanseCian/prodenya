@@ -75,6 +75,9 @@ function respuestaEntramados(int $id = 77, ?string $dni = '45032239', ?int $prob
             'fecha_nacimiento' => '2008-01-01',
             'telefono' => '3364 111111',
             'direccion' => 'Mitre 100',
+            'provincia' => 'Buenos Aires',
+            'localidad' => 'SAN NICOLÁS DE LOS ARROYOS',
+            'barrio' => 'Un barrio que no existe en Prodenya',
             'problematica' => $problematicaId ? ['id' => $problematicaId, 'nombre' => 'Responsabilidad penal juvenil'] : null,
             'sub_problematica' => null,
             'prodenya' => null,
@@ -233,6 +236,7 @@ test('while creating a legajo, a DNI with a legajo in Entramados is reported wit
     $rpj = Problematica::firstOrCreate(['nombre' => Problematica::NOMBRE_PENAL_JUVENIL]);
     Http::fake(['entramados.test/api/penal*' => Http::response(respuestaEntramados(77, '45032239', $rpj->id))]);
     $admin = User::factory()->create(['rol_id' => 1]);
+    crearLegajoConProblematicas(['Salud'], $admin);
 
     $respuesta = $this->actingAs($admin)
         ->getJson(route('legajos.entramados.buscar', ['dni' => '45.032.239']))
@@ -240,7 +244,9 @@ test('while creating a legajo, a DNI with a legajo in Entramados is reported wit
         ->assertJsonPath('estado', 'encontrado')
         ->assertJsonPath('legajo.numero', 'RPJ-77')
         ->assertJsonPath('legajo.problematica.id', $rpj->id)
-        ->assertJsonPath('legajo.telefono', '3364 111111');
+        ->assertJsonPath('legajo.telefono', '3364 111111')
+        ->assertJsonPath('legajo.localidad_id', DB::table('localidades')->where('nombre', 'San Nicolás de los Arroyos')->value('id'))
+        ->assertJsonPath('legajo.barrio_id', null);
 
     expect($respuesta->json('legajo'))->not->toHaveKeys(['causas', 'intervenciones', 'dni', 'prodenya']);
 });

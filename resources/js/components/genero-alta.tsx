@@ -11,6 +11,10 @@ export interface PersonaGeneroAlta {
     telefono: string | null;
     direccion: string | null;
     genero: 'M' | 'F' | 'X' | null;
+    /** Ids de Prodenya, buscados por nombre. */
+    provincia_id: number | null;
+    localidad_id: number | null;
+    barrio_id: number | null;
 }
 
 /**

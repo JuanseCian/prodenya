@@ -206,6 +206,17 @@ export default function CreatePersona({
         return campo === 'genero' ? 'NO_ESPECIFICA' : '';
     };
 
+    /** Provincia, localidad y barrio: se precargan juntos. */
+    const ubicacion: CampoAlta[] = [
+        'provincia_id',
+        'localidad_id',
+        'barrio_id',
+    ];
+
+    /** Ids de ubicación como los usa el formulario (texto). */
+    const textoId = (id: number | null | undefined) =>
+        id ? String(id) : undefined;
+
     /** Campos que la precarga reemplaza aunque ya tengan valor (vienen de Entramados). */
     const reemplaza = (campo: CampoAlta): boolean =>
         campo === 'entramados_legajo_id' ||
@@ -247,6 +258,10 @@ export default function CreatePersona({
             const siguiente = { ...previo } as Record<CampoAlta, unknown>;
 
             (Object.keys(valores) as CampoAlta[]).forEach((campo) => {
+                if (ubicacion.includes(campo)) {
+                    return;
+                }
+
                 const valor = valores[campo];
                 const vacio =
                     previo[campo] === '' ||
@@ -262,6 +277,14 @@ export default function CreatePersona({
                     siguiente[campo] = valor;
                 }
             });
+
+            // La ubicación se completa en bloque y solo si todavía no se eligió la localidad,
+            // para no mezclar la provincia de un sistema con la localidad de otro.
+            if (valores.localidad_id && !previo.localidad_id) {
+                siguiente.provincia_id = valores.provincia_id ?? '';
+                siguiente.localidad_id = valores.localidad_id;
+                siguiente.barrio_id = valores.barrio_id ?? '';
+            }
 
             // La sub-problemática acompaña a la problemática de Entramados, aunque venga vacía.
             if (valores.legajo_problematica_id) {
@@ -335,6 +358,9 @@ export default function CreatePersona({
                 fecha_nacimiento: legajo.fecha_nacimiento,
                 telefono: legajo.telefono,
                 direccion_calle: legajo.direccion,
+                provincia_id: textoId(legajo.provincia_id),
+                localidad_id: textoId(legajo.localidad_id),
+                barrio_id: textoId(legajo.barrio_id),
                 legajo_problematica_id: problematica?.id ?? null,
                 legajo_sub_problematica_id: problematica
                     ? (sub?.id ?? null)
@@ -353,6 +379,9 @@ export default function CreatePersona({
                 telefono: persona.telefono,
                 direccion_calle: persona.direccion,
                 genero: persona.genero,
+                provincia_id: textoId(persona.provincia_id),
+                localidad_id: textoId(persona.localidad_id),
+                barrio_id: textoId(persona.barrio_id),
             });
         },
     );

@@ -104,8 +104,13 @@ test('while creating a legajo, a DNI registered in Género is reported with only
         'sexo' => 'Femenino',
         'direccion' => 'Mitre 200',
         'provincia_id' => 1,
+        'provincia' => 'BUENOS AIRES',
+        'localidad' => 'San Nicolas de los Arroyos',
+        'barrio' => 'centro',
     ]])]);
     $admin = User::factory()->create(['rol_id' => 1]);
+    $localidad = personaParaGenero('10000001')->localidad;
+    $barrio = DB::table('barrios')->insertGetId(['nombre' => 'Centro', 'localidad_id' => $localidad->id]);
 
     $this->actingAs($admin)
         ->getJson(route('legajos.genero.buscar', ['dni' => '30.111.222']))
@@ -117,6 +122,9 @@ test('while creating a legajo, a DNI registered in Género is reported with only
             'telefono' => '3364 222222',
             'direccion' => 'Mitre 200',
             'genero' => 'F',
+            'provincia_id' => $localidad->provincia_id,
+            'localidad_id' => $localidad->id,
+            'barrio_id' => $barrio,
         ]]);
 
     expect(AuditoriaEvento::where('evento', 'legajo.genero_consultado_alta')->sole())

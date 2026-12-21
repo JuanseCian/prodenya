@@ -15,6 +15,10 @@ export interface LegajoEntramadosAlta {
     fecha_nacimiento: string | null;
     telefono: string | null;
     direccion: string | null;
+    /** Ids de Prodenya, buscados por nombre. */
+    provincia_id: number | null;
+    localidad_id: number | null;
+    barrio_id: number | null;
     problematica: { id: number; nombre: string } | null;
     sub_problematica: { id: number; nombre: string } | null;
 }

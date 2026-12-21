@@ -34,7 +34,7 @@ class GeneroLookupService
     /**
      * Datos personales de una persona registrada en Género.
      *
-     * @return array{estado: string, persona: ?array{nombre: ?string, apellido: ?string, fecha_nacimiento: ?string, telefono: ?string, direccion: ?string, genero: ?string}}
+     * @return array{estado: string, persona: ?array{nombre: ?string, apellido: ?string, fecha_nacimiento: ?string, telefono: ?string, direccion: ?string, genero: ?string, provincia: ?string, localidad: ?string, barrio: ?string}}
      */
     public function personaPorDni(string $dni): array
     {
@@ -70,6 +70,9 @@ class GeneroLookupService
                 'fecha_nacimiento' => isset($datos['fecha_nacimiento']) ? substr((string) $datos['fecha_nacimiento'], 0, 10) : null,
                 'telefono' => $datos['telefono'] ?? null,
                 'direccion' => $datos['direccion'] ?? null,
+                'provincia' => $datos['provincia'] ?? null,
+                'localidad' => $datos['localidad'] ?? null,
+                'barrio' => $datos['barrio'] ?? null,
                 'genero' => match ($datos['sexo'] ?? null) {
                     'Femenino' => 'F',
                     'Masculino' => 'M',

@@ -32,6 +32,7 @@ use App\Services\LegajoEstadisticasService;
 use App\Services\LegajoWordExportService;
 use App\Support\Barrios;
 use App\Support\MarcoNormativo;
+use App\Support\UbicacionPorNombre;
 use App\Support\ValidacionProblematica;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -473,10 +474,13 @@ class LegajoController extends Controller
 
         return response()->json([
             'estado' => $resultado['estado'],
-            'legajo' => $legajo === null ? null : collect($legajo)->only([
-                'id', 'numero', 'url', 'organismo', 'archivado', 'nombre', 'apellido',
-                'fecha_nacimiento', 'telefono', 'direccion', 'problematica', 'sub_problematica',
-            ]),
+            'legajo' => $legajo === null ? null : [
+                ...collect($legajo)->only([
+                    'id', 'numero', 'url', 'organismo', 'archivado', 'nombre', 'apellido',
+                    'fecha_nacimiento', 'telefono', 'direccion', 'problematica', 'sub_problematica',
+                ])->all(),
+                ...UbicacionPorNombre::resolver($legajo['provincia'] ?? null, $legajo['localidad'] ?? null, $legajo['barrio'] ?? null),
+            ],
         ]);
     }
 
@@ -494,6 +498,14 @@ class LegajoController extends Controller
 
         $dni = $request->validate(['dni' => ['required', 'string', 'regex:/^[\d.\s]{7,12}$/']])['dni'];
         $resultado = $genero->personaPorDni($dni);
+
+        if ($resultado['persona'] !== null) {
+            $persona = $resultado['persona'];
+            $resultado['persona'] = [
+                ...collect($persona)->except(['provincia', 'localidad', 'barrio'])->all(),
+                ...UbicacionPorNombre::resolver($persona['provincia'], $persona['localidad'], $persona['barrio']),
+            ];
+        }
 
         AuditoriaEvento::registrar('legajo.genero_consultado_alta', null, null, [
             'dni' => preg_replace('/\D/', '', $dni),
