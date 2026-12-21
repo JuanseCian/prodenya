@@ -3,6 +3,7 @@
 use App\Models\Legajo;
 use App\Models\Persona;
 use App\Models\Problematica;
+use App\Models\SubProblematica;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
@@ -249,6 +250,22 @@ test('while creating a legajo, a DNI with a legajo in Entramados is reported wit
         ->assertJsonPath('legajo.barrio_id', null);
 
     expect($respuesta->json('legajo'))->not->toHaveKeys(['causas', 'intervenciones', 'dni', 'prodenya']);
+});
+
+test('while creating a legajo, the problematica and sub-problematica of Entramados are sent to preload them', function () {
+    configurarEntramados();
+    $rpj = Problematica::firstOrCreate(['nombre' => Problematica::NOMBRE_PENAL_JUVENIL]);
+    $sub = SubProblematica::create(['nombre' => 'Delito contra la propiedad', 'problematica_id' => $rpj->id]);
+    $respuesta = respuestaEntramados(77, '45032239', $rpj->id);
+    $respuesta['legajo']['sub_problematica'] = ['id' => $sub->id, 'nombre' => 'DELITO CONTRA LA PROPIEDAD'];
+    Http::fake(['entramados.test/api/penal*' => Http::response($respuesta)]);
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)
+        ->getJson(route('legajos.entramados.buscar', ['dni' => '45032239']))
+        ->assertOk()
+        ->assertJsonPath('legajo.problematica', ['id' => $rpj->id, 'nombre' => 'Responsabilidad penal juvenil'])
+        ->assertJsonPath('legajo.sub_problematica.id', $sub->id);
 });
 
 test('users who cannot see personal data or the situation are not told about Entramados', function () {

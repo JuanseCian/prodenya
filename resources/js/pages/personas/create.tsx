@@ -329,8 +329,8 @@ export default function CreatePersona({
         (texto ?? '')
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
-            .trim()
-            .toLowerCase();
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '');
 
     const legajoEntramados = useLegajoEntramados(
         data.sin_dni ? '' : data.dni,
