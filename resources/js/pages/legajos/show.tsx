@@ -1,4 +1,11 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Deferred,
+    Head,
+    Link,
+    router,
+    useForm,
+    usePage,
+} from '@inertiajs/react';
 import {
     ArrowLeft,
     AlertTriangle,
@@ -39,6 +46,8 @@ import {
 } from '@/components/detalle';
 import EntramadosPenal from '@/components/entramados-penal';
 import type { ResumenEntramados } from '@/components/entramados-penal';
+import GeneroMarcas, { MarcasGeneroCargando } from '@/components/genero-marcas';
+import type { MarcasGenero } from '@/components/genero-marcas';
 import InputError from '@/components/input-error';
 import IntervencionDesplegable from '@/components/intervencion-desplegable';
 import LegajoDerivacionesDialog from '@/components/legajo-derivaciones-dialog';
@@ -205,6 +214,8 @@ interface Props {
     problematicaOtrosId?: number | null;
     entramados?: ResumenEntramados | null;
     puedeVincularEntramados?: boolean;
+    /** Diferida: llega después de la carga del legajo. `null` si no corresponde consultar. */
+    genero?: MarcasGenero | null;
 }
 
 const tituloCard = 'text-base font-semibold text-[#2C4A5E]';
@@ -259,6 +270,7 @@ export default function LegajoShow({
     problematicaOtrosId = null,
     entramados = null,
     puedeVincularEntramados = false,
+    genero,
 }: Props) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const cerrado = legajo.estado === 'Cerrado';
@@ -1482,6 +1494,34 @@ export default function LegajoShow({
                                                     fontHeading={FONT_HEADING}
                                                 />
                                             )}
+
+                                        {genero !== null && (
+                                            <Deferred
+                                                data="genero"
+                                                fallback={
+                                                    <MarcasGeneroCargando
+                                                        tituloClassName={
+                                                            tituloCard
+                                                        }
+                                                        fontHeading={
+                                                            FONT_HEADING
+                                                        }
+                                                    />
+                                                }
+                                            >
+                                                {genero ? (
+                                                    <GeneroMarcas
+                                                        marcas={genero}
+                                                        tituloClassName={
+                                                            tituloCard
+                                                        }
+                                                        fontHeading={
+                                                            FONT_HEADING
+                                                        }
+                                                    />
+                                                ) : null}
+                                            </Deferred>
+                                        )}
                                     </div>
                                 </section>
                             </div>

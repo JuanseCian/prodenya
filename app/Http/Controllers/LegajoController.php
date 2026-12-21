@@ -7,6 +7,7 @@ use App\Http\Requests\CerrarLegajoRequest;
 use App\Http\Requests\StorePersonaRequest;
 use App\Http\Requests\UpdateLegajoRequest;
 use App\Models\Acta;
+use App\Models\AuditoriaEvento;
 use App\Models\Auh;
 use App\Models\AuhArchivo;
 use App\Models\CasoResponsable;
@@ -25,6 +26,7 @@ use App\Models\VinculoFamiliar;
 use App\Services\AuhPlanillaService;
 use App\Services\CoberturaSaludService;
 use App\Services\EntramadosLookupService;
+use App\Services\GeneroLookupService;
 use App\Services\LegajoEstadisticasExcelService;
 use App\Services\LegajoEstadisticasService;
 use App\Services\LegajoWordExportService;
@@ -479,6 +481,103 @@ class LegajoController extends Controller
     }
 
     /**
+     * Datos personales de la Dirección de Género para precargar el alta. No devuelve casos:
+     * las marcas de víctima o agresor solo se ven dentro del legajo.
+     */
+    public function generoPorDni(Request $request, GeneroLookupService $genero): JsonResponse
+    {
+        $usuario = $request->user();
+
+        if (! $usuario->puedeVerSeccionLegajo('persona') || ! $usuario->puedeVerSeccionLegajo('situacion')) {
+            return response()->json(['estado' => GeneroLookupService::ESTADO_SIN_REGISTRO, 'persona' => null]);
+        }
+
+        $dni = $request->validate(['dni' => ['required', 'string', 'regex:/^[\d.\s]{7,12}$/']])['dni'];
+        $resultado = $genero->personaPorDni($dni);
+
+        AuditoriaEvento::registrar('legajo.genero_consultado_alta', null, null, [
+            'dni' => preg_replace('/\D/', '', $dni),
+            'estado' => $resultado['estado'],
+        ]);
+
+        return response()->json($resultado);
+    }
+
+    /**
+     * Marcas de la Dirección de Género del niño y de su red familiar. Solo se consultan con la
+     * sección «situación»; la red llega vacía a quien no ve «vínculos». La marca de IVE solo
+     * llega a admin y coordinación. Cada consulta queda en la auditoría.
+     *
+     * @param  list<array<string, mixed>>  $vinculos
+     * @return array{estado: string, personas: list<array<string, mixed>>}
+     */
+    private function marcasGenero(Legajo $legajo, User $usuario, array $vinculos, GeneroLookupService $genero): array
+    {
+        $personas = collect();
+
+        if (filled($legajo->persona?->dni)) {
+            $personas->push([
+                'rol' => 'Persona del legajo',
+                // Sin la sección «persona» no se muestra el nombre, solo el rol.
+                'nombre' => $usuario->puedeVerSeccionLegajo('persona')
+                    ? "{$legajo->persona->apellido}, {$legajo->persona->nombre}"
+                    : 'Persona del legajo',
+                'dni' => preg_replace('/\D/', '', (string) $legajo->persona->dni),
+            ]);
+        }
+
+        foreach ($vinculos as $vinculo) {
+            if (filled($vinculo['persona']['dni'] ?? null)) {
+                $personas->push([
+                    'rol' => ucfirst((string) $vinculo['tipo']),
+                    'nombre' => $vinculo['persona']['nombre'],
+                    'dni' => preg_replace('/\D/', '', (string) $vinculo['persona']['dni']),
+                ]);
+            }
+        }
+
+        $personas = $personas->unique('dni')->values();
+        $resultado = $genero->marcas($personas->pluck('dni')->all());
+        $verIve = $usuario->tieneRol('admin', 'coordinador');
+
+        $conMarcas = $personas
+            ->map(function (array $persona) use ($resultado, $verIve) {
+                $marcas = $resultado['personas'][$persona['dni']] ?? null;
+
+                if ($marcas === null) {
+                    return null;
+                }
+
+                $victima = (array) ($marcas['victima'] ?? []);
+                $masculinidades = (array) ($marcas['agresor']['masculinidades'] ?? []);
+                $fila = [
+                    'rol' => $persona['rol'],
+                    'nombre' => $persona['nombre'],
+                    'url' => $marcas['url'] ?? null,
+                    'victima' => ['casos' => (int) ($victima['casos'] ?? 0), 'abiertos' => (int) ($victima['abiertos'] ?? 0)],
+                    'agresor_genero' => (bool) ($marcas['agresor']['genero'] ?? false),
+                    'masculinidades' => ['casos' => (int) ($masculinidades['casos'] ?? 0), 'abiertos' => (int) ($masculinidades['abiertos'] ?? 0)],
+                    'ive_menor' => $verIve && ($marcas['ive_menor'] ?? false) === true,
+                ];
+
+                $tieneMarcas = $fila['victima']['casos'] > 0 || $fila['agresor_genero']
+                    || $fila['masculinidades']['casos'] > 0 || $fila['ive_menor'];
+
+                return $tieneMarcas ? $fila : null;
+            })
+            ->filter()
+            ->values();
+
+        AuditoriaEvento::registrar('legajo.genero_consultado', $legajo, null, [
+            'personas_consultadas' => $personas->count(),
+            'personas_con_marcas' => $conMarcas->count(),
+            'estado' => $resultado['estado'],
+        ]);
+
+        return ['estado' => $resultado['estado'], 'personas' => $conMarcas->all()];
+    }
+
+    /**
      * Copia en Prodenya la problemática que tiene el legajo en Entramados (se consulta de nuevo,
      * no se confía en lo que manda el navegador). Queda en el historial de problemáticas.
      */
@@ -634,6 +733,7 @@ class LegajoController extends Controller
         Legajo $legajo,
         CoberturaSaludService $coberturaSaludService,
         EntramadosLookupService $entramadosLookupService,
+        GeneroLookupService $generoLookupService,
     ): Response {
         $legajo->load([
             'persona.localidad.provincia',
@@ -854,6 +954,9 @@ class LegajoController extends Controller
             'problematicasDisponibles' => $puedeEditarLegajo ? ValidacionProblematica::catalogo() : [],
             'problematicaOtrosId' => $puedeEditarLegajo ? Problematica::idOtros() : null,
             'entramados' => $entramados,
+            'genero' => $generoLookupService->configurado() && $secciones['situacion']
+                ? Inertia::defer(fn () => $this->marcasGenero($legajo, $usuario, $vinculos, $generoLookupService))
+                : null,
             'puedeCambiarEstado' => $request->user()->tieneRol('admin', 'operador', 'coordinador', 'administrativo')
                 && $secciones['seguimiento'],
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')

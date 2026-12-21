@@ -15,6 +15,7 @@ import {
     AvisoLegajoEntramados,
     useLegajoEntramados,
 } from '@/components/entramados-alta';
+import { AvisoPersonaGenero, usePersonaGenero } from '@/components/genero-alta';
 import {
     AvisoPersonaExistente,
     SugerenciaPersonaExistente,
@@ -190,16 +191,81 @@ export default function CreatePersona({
         ...(personaExistente ? datosDesdePersona(personaExistente) : {}),
     });
 
-    /** Legajos de Entramados que ya precargaron el formulario (una sola vez cada uno). */
-    const precargadosEntramados = useRef<number[]>([]);
+    type DatosAlta = typeof data;
+    type CampoAlta = keyof DatosAlta;
+
+    /**
+     * Precargas hechas desde Entramados o Género, con el DNI que las originó. Si después el
+     * DNI cambia (por ejemplo, se precargó con 7 dígitos y faltaba uno), se deshacen los
+     * campos que siguen con el valor precargado.
+     */
+    const precargas = useRef<
+        {
+            origen: 'entramados' | 'genero';
+            dni: string;
+            campos: Partial<
+                Record<CampoAlta, { antes: unknown; despues: unknown }>
+            >;
+        }[]
+    >([]);
+
+    const precargar = (
+        origen: 'entramados' | 'genero',
+        dni: string,
+        cambios: Partial<DatosAlta>,
+    ) => {
+        if (
+            precargas.current.some(
+                (precarga) =>
+                    precarga.origen === origen && precarga.dni === dni,
+            )
+        ) {
+            return;
+        }
+
+        const campos: Partial<
+            Record<CampoAlta, { antes: unknown; despues: unknown }>
+        > = {};
+
+        (Object.keys(cambios) as CampoAlta[]).forEach((campo) => {
+            if (data[campo] !== cambios[campo]) {
+                campos[campo] = { antes: data[campo], despues: cambios[campo] };
+            }
+        });
+
+        precargas.current.push({ origen, dni, campos });
+        setData({ ...data, ...cambios });
+    };
+
+    /** Cambia el DNI y deshace lo precargado con otro DNI que nadie tocó después. */
+    const cambiarDni = (valor: string, extra: Partial<DatosAlta> = {}) => {
+        const dni = valor.replace(/\D/g, '');
+        const deshacer: Partial<Record<CampoAlta, unknown>> = {};
+
+        precargas.current
+            .filter((precarga) => precarga.dni !== dni)
+            .reverse()
+            .forEach((precarga) => {
+                (Object.keys(precarga.campos) as CampoAlta[]).forEach(
+                    (campo) => {
+                        const { antes, despues } = precarga.campos[campo]!;
+
+                        if (data[campo] === despues) {
+                            deshacer[campo] = antes;
+                        }
+                    },
+                );
+            });
+
+        precargas.current = precargas.current.filter(
+            (precarga) => precarga.dni === dni,
+        );
+        setData({ ...data, ...deshacer, ...extra, dni: valor } as DatosAlta);
+    };
+
     const legajoEntramados = useLegajoEntramados(
         data.sin_dni ? '' : data.dni,
         (legajo) => {
-            if (precargadosEntramados.current.includes(legajo.id)) {
-                return;
-            }
-
-            precargadosEntramados.current.push(legajo.id);
             const problematica = problematicas.find(
                 (opcion) => opcion.id === legajo.problematica?.id,
             );
@@ -208,23 +274,41 @@ export default function CreatePersona({
             );
 
             // Solo se completan los datos vacíos; la problemática se toma de Entramados.
-            setData((previo) => ({
-                ...previo,
+            precargar('entramados', data.dni.replace(/\D/g, ''), {
                 entramados_legajo_id: String(legajo.id),
-                nombre: previo.nombre || legajo.nombre || '',
-                apellido: previo.apellido || legajo.apellido || '',
+                nombre: data.nombre || legajo.nombre || '',
+                apellido: data.apellido || legajo.apellido || '',
                 fecha_nacimiento:
-                    previo.fecha_nacimiento || legajo.fecha_nacimiento || '',
-                telefono: previo.telefono || legajo.telefono || '',
-                direccion_calle:
-                    previo.direccion_calle || legajo.direccion || '',
+                    data.fecha_nacimiento || legajo.fecha_nacimiento || '',
+                telefono: data.telefono || legajo.telefono || '',
+                direccion_calle: data.direccion_calle || legajo.direccion || '',
                 ...(problematica
                     ? {
                           legajo_problematica_id: problematica.id,
                           legajo_sub_problematica_id: sub?.id ?? null,
                       }
                     : {}),
-            }));
+            });
+        },
+    );
+
+    const personaGenero = usePersonaGenero(
+        data.sin_dni || personaExistente ? '' : data.dni,
+        (persona, dni) => {
+            // Solo se completan los datos vacíos, así no pisa lo de Entramados ni lo escrito.
+            precargar('genero', dni, {
+                nombre: data.nombre || persona.nombre || '',
+                apellido: data.apellido || persona.apellido || '',
+                fecha_nacimiento:
+                    data.fecha_nacimiento || persona.fecha_nacimiento || '',
+                telefono: data.telefono || persona.telefono || '',
+                direccion_calle:
+                    data.direccion_calle || persona.direccion || '',
+                genero:
+                    data.genero === 'NO_ESPECIFICA' && persona.genero
+                        ? persona.genero
+                        : data.genero,
+            });
         },
     );
 
@@ -496,6 +580,7 @@ export default function CreatePersona({
                                             }
                                         />
                                     )}
+                                    {personaGenero && <AvisoPersonaGenero />}
                                     {personaElegida ? (
                                         <div className="sm:col-span-2">
                                             <AvisoPersonaExistente
@@ -584,10 +669,7 @@ export default function CreatePersona({
                                             readOnly={dniBloqueado}
                                             value={data.dni}
                                             onChange={(event) =>
-                                                setData(
-                                                    'dni',
-                                                    event.target.value,
-                                                )
+                                                cambiarDni(event.target.value)
                                             }
                                             className={`${inputClass} disabled:cursor-not-allowed disabled:bg-muted`}
                                             inputMode="numeric"
@@ -610,16 +692,16 @@ export default function CreatePersona({
                                                     const sinDni =
                                                         event.target.checked;
 
-                                                    setData((previo) => ({
-                                                        ...previo,
-                                                        sin_dni: sinDni,
-                                                        dni: sinDni
-                                                            ? ''
-                                                            : previo.dni,
-                                                        motivo_sin_dni: sinDni
-                                                            ? previo.motivo_sin_dni
-                                                            : '',
-                                                    }));
+                                                    cambiarDni(
+                                                        sinDni ? '' : data.dni,
+                                                        {
+                                                            sin_dni: sinDni,
+                                                            motivo_sin_dni:
+                                                                sinDni
+                                                                    ? data.motivo_sin_dni
+                                                                    : '',
+                                                        },
+                                                    );
                                                 }}
                                                 className="size-4 rounded border-input text-primary focus:ring-primary/30"
                                             />

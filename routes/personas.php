@@ -23,6 +23,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('legajos/create/entramados', [LegajoController::class, 'entramadosPorDni'])
             ->middleware('throttle:coincidencias-legajo')
             ->name('legajos.entramados.buscar');
+        Route::get('legajos/create/genero', [LegajoController::class, 'generoPorDni'])
+            ->middleware('throttle:coincidencias-legajo')
+            ->name('legajos.genero.buscar');
         Route::get('legajos/create/coincidencias', [LegajoController::class, 'coincidencias'])
             ->middleware('throttle:coincidencias-legajo')
             ->name('legajos.coincidencias');

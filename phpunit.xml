@@ -33,5 +33,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="ENTRAMADOS_API_URL" value=""/>
+        <env name="ENTRAMADOS_API_KEY" value=""/>
+        <env name="GENERO_API_URL" value=""/>
+        <env name="GENERO_API_KEY" value=""/>
     </php>
 </phpunit>

@@ -45,6 +45,16 @@ return [
         'timeout' => (int) env('ENTRAMADOS_API_TIMEOUT', 3),
     ],
 
+    /*
+    | API de la Dirección de Género: autocompletado por DNI (abierto) y marcas de víctima o
+    | agresor para el legajo (con la misma clave que usan Género y Entramados).
+    */
+    'genero' => [
+        'url' => env('GENERO_API_URL'),
+        'key' => env('GENERO_API_KEY'),
+        'timeout' => (int) env('GENERO_API_TIMEOUT', 3),
+    ],
+
     'mapbox' => [
         'token' => env('MAPBOX_ACCESS_TOKEN'),
     ],
