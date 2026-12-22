@@ -10,6 +10,7 @@ use App\Models\Auh;
 use App\Models\AuhArchivo;
 use App\Models\Legajo;
 use App\Services\AuhPlanillaService;
+use App\Services\PerAdjuntosService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -82,7 +83,7 @@ class AuhController extends Controller
         string $tipo,
         AuhPlanillaService $planillas,
     ): BinaryFileResponse {
-        $datos = $request->validated();
+        $datos = Arr::except($request->validated(), ['per_archivos']);
         $usuarioId = $request->user()->id;
 
         $auh = $this->auhDelLegajo($legajo, $usuarioId);
@@ -112,17 +113,19 @@ class AuhController extends Controller
         Legajo $legajo,
         string $tipo,
         AuhPlanillaService $planillas,
+        PerAdjuntosService $adjuntos,
     ): RedirectResponse {
-        $datos = Arr::except($request->validated(), ['firmas']);
+        $datos = Arr::except($request->validated(), ['firmas', 'per_archivos']);
         $firmas = $request->firmas();
         $usuarioId = $request->user()->id;
         $temporal = null;
         $ruta = null;
+        $rutasAdjuntos = [];
 
         try {
             $temporal = $planillas->generar($tipo, $datos, $firmas);
 
-            DB::transaction(function () use ($legajo, $tipo, $datos, $firmas, $usuarioId, $temporal, &$ruta): void {
+            DB::transaction(function () use ($request, $adjuntos, $legajo, $tipo, $datos, $firmas, $usuarioId, $temporal, &$ruta, &$rutasAdjuntos): void {
                 $auh = $this->auhDelLegajo($legajo, $usuarioId);
                 $auh->update([
                     'datos_planillas' => array_replace($auh->datos_planillas ?? [], $datos),
@@ -158,11 +161,17 @@ class AuhController extends Controller
                     'tipo' => $tipo,
                     'firmantes' => collect($archivo->firmas)->pluck('nombre', 'rol')->all(),
                 ]);
+
+                if ($tipo === 'per_inicial') {
+                    $adjuntos->registrarEnAuh(
+                        $adjuntos->guardar((array) $request->file('per_archivos', []), $datos['per_documentacion'] ?? [], "legajos/{$legajo->id}/auh/{$auh->id}", $rutasAdjuntos),
+                        $auh,
+                        $usuarioId,
+                    );
+                }
             });
         } catch (Throwable $exception) {
-            if ($ruta) {
-                Storage::disk('local')->delete($ruta);
-            }
+            Storage::disk('local')->delete(array_filter([$ruta, ...$rutasAdjuntos]));
 
             report($exception);
 

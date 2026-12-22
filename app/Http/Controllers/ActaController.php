@@ -11,6 +11,7 @@ use App\Models\Persona;
 use App\Services\ActaDocumentoService;
 use App\Services\ActaService;
 use App\Services\ConversorPdfService;
+use App\Services\PerAdjuntosService;
 use App\Support\Barrios;
 use App\Support\Escuelas;
 use Carbon\CarbonImmutable;
@@ -147,7 +148,7 @@ class ActaController extends Controller
         ])->values());
     }
 
-    public function store(StoreActaRequest $request, string $tipo, ActaService $actas): RedirectResponse
+    public function store(StoreActaRequest $request, string $tipo, ActaService $actas, PerAdjuntosService $adjuntos): RedirectResponse
     {
         $legajoIds = $request->legajoIds();
         $legajos = Legajo::query()->findMany($legajoIds)
@@ -157,10 +158,22 @@ class ActaController extends Controller
         $rutas = [];
 
         try {
-            $acta = DB::transaction(function () use ($actas, $tipo, $request, $legajos, $legajo, &$rutas): Acta {
+            $acta = DB::transaction(function () use ($actas, $adjuntos, $tipo, $request, $legajos, $legajo, &$rutas): Acta {
+                $datos = $request->datos();
+
+                // Los archivos del PER quedan con el acta y pasan a la sección AUH de cada legajo.
+                if ($tipo === 'auh_per_inicial') {
+                    $datos['per_adjuntos'] = $adjuntos->guardar(
+                        (array) $request->file('per_archivos', []),
+                        $datos['per_documentacion'] ?? [],
+                        'actas/adjuntos/'.now()->format('Y/m'),
+                        $rutas,
+                    );
+                }
+
                 $acta = $actas->registrar(
                     $tipo,
-                    $request->datos(),
+                    $datos,
                     $request->firmas(),
                     $request->user(),
                     $legajo,
@@ -308,6 +321,56 @@ class ActaController extends Controller
     {
         $d = $acta->datos ?? [];
         $fecha = fn (?string $valor) => filled($valor) ? CarbonImmutable::parse($valor)->format('d/m/Y') : null;
+
+        if ($acta->tipo === 'auh_per_adoptabilidad') {
+            return $this->secciones([
+                'Datos' => ['Fecha' => $fecha($d['fecha'] ?? null), 'Niño/a' => $d['nino_nombre'] ?? null],
+            ], [
+                'Evaluación de lo actuado' => $d['per_adop_evaluacion'] ?? null,
+                'Estrategias diseñadas inicialmente' => $d['per_adop_estrategias'] ?? null,
+                'Trabajo realizado en función de dichas estrategias' => $d['per_adop_trabajo'] ?? null,
+                'Estado actual de las causales que motivaron la medida' => $d['per_adop_causales'] ?? null,
+                'Conclusión respecto de la irreversibilidad' => $d['per_adop_irreversibilidad'] ?? null,
+                'Petición' => $d['per_adop_peticion'] ?? null,
+            ]);
+        }
+
+        if ($acta->tipo === 'auh_per_final') {
+            return $this->secciones([
+                'Datos' => ['Fecha' => $fecha($d['fecha'] ?? null), 'Niño/a' => $d['nino_nombre'] ?? null],
+                'Presentación' => ['Se presentó' => $d['per_final_presentacion'] ?? null, 'Niño/a/s' => $d['per_final_ninos'] ?? null],
+                'Petición' => ['Cese de la medida respecto de' => $d['per_final_cese_nino'] ?? null, 'Guarda a favor de' => $d['per_final_guarda'] ?? null],
+            ], [
+                'Causales de amenaza o vulneración de derechos iniciales' => $d['per_final_causales'] ?? null,
+                'Conclusión de la gestión / propuesta de cese por restitución de derechos' => $d['per_final_conclusion'] ?? null,
+            ]);
+        }
+
+        if ($acta->tipo === 'auh_per_inicial') {
+            $lista = fn (string $campo, string $separador = ', ') => collect($d[$campo] ?? [])->filter(fn ($item) => filled($item))->implode($separador) ?: null;
+
+            return $this->secciones([
+                'Datos' => ['Fecha' => $fecha($d['fecha'] ?? null), 'Niño/a' => $d['nino_nombre'] ?? null],
+                'Denuncia' => ['Formulada por' => $d['per_origen_denunciante'] ?? null, 'Presunto hecho' => $d['per_origen_hecho'] ?? null],
+                'Responsables' => ['Institución/es' => $lista('per_instituciones'), 'Sujeto/s' => $lista('per_sujetos')],
+                'Lugar de cumplimiento de la medida de abrigo' => [
+                    'Institución' => $d['per_lugar_institucion'] ?? null,
+                    'Domicilio' => collect([$d['per_lugar_calle'] ?? null, filled($d['per_lugar_cp'] ?? null) ? "CP {$d['per_lugar_cp']}" : null, $d['per_lugar_ciudad'] ?? null])->filter()->implode(', ') ?: null,
+                    'Tel./FAX' => $lista('per_lugar_telefonos', ' // '),
+                    'Sujeto/s' => $lista('per_lugar_sujetos'),
+                ],
+                'Documentación que se adjunta' => [
+                    'Documentos' => $lista('per_documentacion'),
+                    'Archivos adjuntos' => collect($d['per_adjuntos'] ?? [])->pluck('nombre_archivo')->filter()->implode(', ') ?: null,
+                ],
+            ], [
+                'Origen de la intervención' => $d['per_origen'] ?? null,
+                'Conclusiones del equipo respecto de las entrevistas' => $d['per_conclusiones'] ?? null,
+                'Potencialidades del niño/a y del grupo familiar' => $d['per_potencialidades'] ?? null,
+                'Conclusión diagnóstica del equipo interviniente' => $d['per_conclusion_diagnostica'] ?? null,
+                'Resultados esperados' => $d['per_resultados'] ?? null,
+            ]);
+        }
 
         if (Acta::esAuh($acta->tipo)) {
             $responsable = $d['responsable'] ?? [];

@@ -1,9 +1,10 @@
-import { Plus, X } from 'lucide-react';
+import { Paperclip, Plus, X } from 'lucide-react';
 import { useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type {
     DatosPlanilla,
+    ListaPer,
     MiembroGrupo,
     Responsable,
     TipoPlanilla,
@@ -793,7 +794,703 @@ function InformeRelacion(props: Props) {
     );
 }
 
+/**
+ * Párrafo libre del PER: un área de texto renglonada, como el espacio en
+ * blanco del modelo.
+ */
+function Parrafo({
+    value,
+    onChange,
+    etiqueta,
+    error,
+}: {
+    value: string;
+    onChange: (valor: string) => void;
+    etiqueta: string;
+    error?: string;
+}) {
+    const soloLectura = useContext(HojaSoloLecturaContext);
+
+    if (soloLectura) {
+        return (
+            <p className="min-h-9 border-b border-dotted border-[#2B2F36]/50 font-normal whitespace-pre-line text-[#173247]">
+                {value || '\u00a0'}
+            </p>
+        );
+    }
+
+    return (
+        <textarea
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            rows={4}
+            aria-label={etiqueta}
+            aria-invalid={error ? true : undefined}
+            title={error}
+            placeholder="Escribí aquí…"
+            className={`mt-1 w-full resize-y rounded-sm px-1 leading-9 font-normal text-[#173247] outline-none placeholder:text-[#8A6A35]/60 focus:bg-[#FFF3C4] ${
+                error ? 'bg-[#FCF1F3]' : 'bg-[#FFFBEA]'
+            }`}
+            style={{
+                backgroundImage:
+                    'repeating-linear-gradient(transparent, transparent 35px, rgba(43,47,54,0.45) 35px, rgba(43,47,54,0.45) 36px)',
+            }}
+        />
+    );
+}
+
+/**
+ * Lista de ítems de un título del PER: cada ítem es un espacio a completar y
+ * se pueden sumar los que hagan falta.
+ */
+function ListaItems({
+    titulo,
+    items,
+    onChange,
+    placeholder,
+    agregar,
+    errores,
+    campo,
+}: {
+    titulo: string;
+    items: string[];
+    onChange: (items: string[]) => void;
+    placeholder: string;
+    agregar: string;
+    errores: Record<string, string>;
+    campo: ListaPer;
+}) {
+    const soloLectura = useContext(HojaSoloLecturaContext);
+    const lista = items.length > 0 ? items : [''];
+
+    return (
+        <div className="mt-2">
+            <p className="font-bold">{titulo}</p>
+            <ul className="list-disc space-y-1 pl-8 font-normal">
+                {lista.map((item, index) => (
+                    <li key={index}>
+                        <span className="inline-flex w-full max-w-full items-baseline">
+                            <Blank
+                                value={item}
+                                onChange={(valor) =>
+                                    onChange(
+                                        lista.map((actual, i) =>
+                                            i === index ? valor : actual,
+                                        ),
+                                    )
+                                }
+                                placeholder={placeholder}
+                                ancho="w-full sm:w-96"
+                                error={errores[`${campo}.${index}`]}
+                            />
+                            {!soloLectura && lista.length > 1 && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        onChange(
+                                            lista.filter((_, i) => i !== index),
+                                        )
+                                    }
+                                    className="shrink-0 rounded p-1 text-[#9B5964] hover:bg-[#FCF1F3]"
+                                    aria-label={`Quitar ${placeholder} ${index + 1}`}
+                                >
+                                    <X className="size-4" />
+                                </button>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            {!soloLectura && (
+                <button
+                    type="button"
+                    onClick={() => onChange([...lista, ''])}
+                    className="mt-1 ml-8 inline-flex items-center gap-1 rounded-md border border-dashed border-[#B9C5BD] px-2 py-0.5 text-xs font-semibold text-[#2C4A5E] hover:bg-[#F4F6F5]"
+                >
+                    <Plus className="size-3.5" />
+                    {agregar}
+                </button>
+            )}
+        </div>
+    );
+}
+
+/** Tipos de archivo que se pueden adjuntar (ver PerAdjuntosService::EXTENSIONES). */
+const ACEPTA_ADJUNTOS =
+    '.pdf,.doc,.docx,.jpg,.jpeg,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg';
+
+/**
+ * «Documentación que se adjunta» del PER: cada documento de la lista puede
+ * llevar su archivo (Word, PDF o JPG), que se guarda en la sección AUH del
+ * legajo junto con la planilla.
+ */
+function DocumentacionAdjunta({
+    items,
+    archivos,
+    onChange,
+    errores,
+}: {
+    items: string[];
+    archivos: Array<File | null>;
+    onChange: (items: string[], archivos: Array<File | null>) => void;
+    errores: Record<string, string>;
+}) {
+    const soloLectura = useContext(HojaSoloLecturaContext);
+    const lista = items.length > 0 ? items : [''];
+    const archivoDe = (index: number): File | null => archivos[index] ?? null;
+    const conArchivo = (index: number, archivo: File | null) =>
+        lista.map((_, i) => (i === index ? archivo : archivoDe(i)));
+
+    const elegir = (index: number, archivo: File | undefined) => {
+        if (!archivo) {
+            return;
+        }
+
+        // Si el documento no tiene nombre, toma el del archivo.
+        const nombres = lista.map((item, i) =>
+            i === index && item.trim() === ''
+                ? archivo.name.replace(/\.[^.]+$/, '')
+                : item,
+        );
+        onChange(nombres, conArchivo(index, archivo));
+    };
+
+    return (
+        <div className="mt-2">
+            <p className="font-bold">Documentación que se adjunta:</p>
+            <ul className="list-disc space-y-2 pl-8 font-normal">
+                {lista.map((item, index) => {
+                    const archivo = archivoDe(index);
+                    const error = errores[`per_archivos.${index}`];
+                    const inputId = `per-adjunto-${index}`;
+
+                    return (
+                        <li key={index}>
+                            <span className="inline-flex w-full max-w-full flex-wrap items-baseline gap-x-1">
+                                <Blank
+                                    value={item}
+                                    onChange={(valor) =>
+                                        onChange(
+                                            lista.map((actual, i) =>
+                                                i === index ? valor : actual,
+                                            ),
+                                            lista.map((_, i) => archivoDe(i)),
+                                        )
+                                    }
+                                    placeholder="documento"
+                                    ancho="w-full sm:w-80"
+                                    error={
+                                        errores[`per_documentacion.${index}`]
+                                    }
+                                />
+                                {!soloLectura && (
+                                    <>
+                                        <input
+                                            id={inputId}
+                                            type="file"
+                                            accept={ACEPTA_ADJUNTOS}
+                                            className="sr-only"
+                                            onChange={(event) => {
+                                                elegir(
+                                                    index,
+                                                    event.target.files?.[0],
+                                                );
+                                                event.target.value = '';
+                                            }}
+                                        />
+                                        <label
+                                            htmlFor={inputId}
+                                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#B9C5BD] bg-white px-2 py-0.5 text-xs font-semibold text-[#2C4A5E] hover:bg-[#F4F6F5]"
+                                        >
+                                            <Paperclip className="size-3.5" />
+                                            {archivo
+                                                ? 'Cambiar archivo'
+                                                : 'Adjuntar archivo'}
+                                        </label>
+                                        {lista.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    onChange(
+                                                        lista.filter(
+                                                            (_, i) =>
+                                                                i !== index,
+                                                        ),
+                                                        lista
+                                                            .map((_, i) =>
+                                                                archivoDe(i),
+                                                            )
+                                                            .filter(
+                                                                (_, i) =>
+                                                                    i !== index,
+                                                            ),
+                                                    )
+                                                }
+                                                className="shrink-0 rounded p-1 text-[#9B5964] hover:bg-[#FCF1F3]"
+                                                aria-label={`Quitar documento ${index + 1}`}
+                                            >
+                                                <X className="size-4" />
+                                            </button>
+                                        )}
+                                    </>
+                                )}
+                            </span>
+                            {archivo && (
+                                <span className="mt-0.5 flex items-center gap-1 text-xs text-[#397461]">
+                                    <Paperclip className="size-3" />
+                                    <span className="truncate">
+                                        {archivo.name}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            onChange(
+                                                lista,
+                                                conArchivo(index, null),
+                                            )
+                                        }
+                                        className="rounded p-0.5 text-[#9B5964] hover:bg-[#FCF1F3]"
+                                        aria-label={`Quitar el archivo ${archivo.name}`}
+                                    >
+                                        <X className="size-3" />
+                                    </button>
+                                </span>
+                            )}
+                            {error && (
+                                <span className="block text-xs text-[#9B5964]">
+                                    {error}
+                                </span>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+            {!soloLectura && (
+                <>
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onChange(
+                                [...lista, ''],
+                                [...lista.map((_, i) => archivoDe(i)), null],
+                            )
+                        }
+                        className="mt-1 ml-8 inline-flex items-center gap-1 rounded-md border border-dashed border-[#B9C5BD] px-2 py-0.5 text-xs font-semibold text-[#2C4A5E] hover:bg-[#F4F6F5]"
+                    >
+                        <Plus className="size-3.5" />
+                        Agregar documento
+                    </button>
+                    <p className="mt-1 ml-8 text-xs font-normal text-[#697586]">
+                        Word, PDF o JPG de hasta 20 MB. Los archivos se guardan
+                        en la sección AUH del legajo al guardar la planilla.
+                    </p>
+                </>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Réplica de "PER INICIAL.docx": los títulos del modelo con sus espacios a
+ * completar, y las listas (instituciones, sujetos, teléfonos, documentación)
+ * admiten más de un ítem.
+ */
+function PerInicial(props: Props) {
+    const { datos, errores, set } = props;
+    const textos: Array<[keyof DatosPlanilla & `per_${string}`, string]> = [
+        [
+            'per_conclusiones',
+            'Conclusiones del equipo respecto de las entrevistas:',
+        ],
+        [
+            'per_potencialidades',
+            'Potencialidades del niño/a y del grupo familiar para superar la situación:',
+        ],
+        [
+            'per_conclusion_diagnostica',
+            'Conclusión diagnóstica del equipo interviniente:',
+        ],
+        ['per_resultados', 'RESULTADOS ESPERADOS:'],
+    ];
+    const lista = (campo: ListaPer) => ({
+        campo,
+        items: datos[campo] ?? [],
+        onChange: (items: string[]) => set(campo, items),
+        errores,
+    });
+    const lugar = (
+        etiqueta: string,
+        campo:
+            | 'per_lugar_institucion'
+            | 'per_lugar_calle'
+            | 'per_lugar_cp'
+            | 'per_lugar_ciudad',
+        ancho: string,
+    ) => (
+        <p>
+            <span className="font-bold">{etiqueta}</span>
+            <Blank
+                value={datos[campo] ?? ''}
+                onChange={(valor) => set(campo, valor)}
+                placeholder={etiqueta.replace(/[:.]$/, '').toLowerCase()}
+                ancho={ancho}
+                error={errores[campo]}
+            />
+        </p>
+    );
+
+    return (
+        <Hoja className="font-['Calibri','Carlito','Arial',sans-serif] text-[length:calc(15px_+_2px)] leading-8">
+            <p className="font-bold">
+                DIAGNÓSTICO DE LA SITUACIÓN DE VULNERACIÓN DE DERECHOS
+            </p>
+
+            <div className="mt-5">
+                <p className="font-bold">
+                    Origen de la intervención: (Cómo, cuando y porqué comienza a
+                    intervenir el SPPD):
+                </p>
+                <p className="mt-2 text-justify">
+                    Desde el Servicio Local se han llevado adelante diversas
+                    intervenciones en virtud de haberse constatado, en
+                    reiteradas oportunidades, situaciones de negligencia en el
+                    cuidado de los niños.
+                </p>
+                <p className="mt-2 text-justify">
+                    Asimismo, a raíz de la denuncia formulada por
+                    <Blank
+                        value={datos.per_origen_denunciante ?? ''}
+                        onChange={(valor) =>
+                            set('per_origen_denunciante', valor)
+                        }
+                        placeholder="quién denunció"
+                        ancho="w-52"
+                        error={errores.per_origen_denunciante}
+                    />
+                    por un presunto hecho de
+                    <Blank
+                        value={datos.per_origen_hecho ?? ''}
+                        onChange={(valor) => set('per_origen_hecho', valor)}
+                        placeholder="hecho denunciado"
+                        ancho="w-60"
+                        error={errores.per_origen_hecho}
+                    />
+                    , el personal de guardia tomó intervención de manera
+                    inmediata, realizando la búsqueda de referentes familiares
+                    que pudieran garantizar su cuidado y protección.
+                </p>
+            </div>
+
+            {textos.map(([campo, titulo]) => (
+                <div key={campo} className="mt-5">
+                    <p className="font-bold">{titulo}</p>
+                    <Parrafo
+                        value={(datos[campo] as string | undefined) ?? ''}
+                        onChange={(valor) => set(campo, valor)}
+                        etiqueta={titulo}
+                        error={errores[campo]}
+                    />
+                </div>
+            ))}
+
+            <div className="mt-6">
+                <p className="font-bold">
+                    RESPONSABLES (INSTITUCIONES Y SUJETOS INCLUIDOS EN LAS
+                    ACTIVIDADES):
+                </p>
+                <ListaItems
+                    {...lista('per_instituciones')}
+                    titulo="Institución/es"
+                    placeholder="institución"
+                    agregar="Agregar institución"
+                />
+                <ListaItems
+                    {...lista('per_sujetos')}
+                    titulo="Sujeto/s"
+                    placeholder="sujeto"
+                    agregar="Agregar sujeto"
+                />
+            </div>
+
+            <div className="mt-6 space-y-1">
+                <p className="font-bold">
+                    Lugar de cumplimiento de la Medida de Abrigo:
+                </p>
+                {lugar('Institución:', 'per_lugar_institucion', 'w-80')}
+                {lugar('Calle:', 'per_lugar_calle', 'w-80')}
+                <p className="flex flex-wrap gap-x-6">
+                    <span>
+                        <span className="font-bold">CP:</span>
+                        <Blank
+                            value={datos.per_lugar_cp ?? ''}
+                            onChange={(valor) => set('per_lugar_cp', valor)}
+                            placeholder="cp"
+                            ancho="w-24"
+                            error={errores.per_lugar_cp}
+                        />
+                    </span>
+                    <span>
+                        <span className="font-bold">Ciudad:</span>
+                        <Blank
+                            value={datos.per_lugar_ciudad ?? ''}
+                            onChange={(valor) => set('per_lugar_ciudad', valor)}
+                            placeholder="ciudad"
+                            ancho="w-56"
+                            error={errores.per_lugar_ciudad}
+                        />
+                    </span>
+                </p>
+                <ListaItems
+                    {...lista('per_lugar_telefonos')}
+                    titulo="Tel. / FAX"
+                    placeholder="teléfono o fax"
+                    agregar="Agregar teléfono o fax"
+                />
+                <ListaItems
+                    {...lista('per_lugar_sujetos')}
+                    titulo="Sujeto/s"
+                    placeholder="sujeto"
+                    agregar="Agregar sujeto"
+                />
+            </div>
+
+            <div className="mt-6">
+                <DocumentacionAdjunta
+                    items={datos.per_documentacion ?? []}
+                    archivos={datos.per_archivos ?? []}
+                    onChange={(items, archivos) => {
+                        set('per_documentacion', items);
+                        set('per_archivos', archivos);
+                    }}
+                    errores={errores}
+                />
+            </div>
+
+            <FirmasPer {...props} />
+        </Hoja>
+    );
+}
+
+/**
+ * Firmas del Servicio en los PER: coordinación y equipo técnico.
+ */
+function FirmasPer({ firmas, setFirma, errores }: Props) {
+    return (
+        <>
+            <p className="mt-10 text-center font-bold">Firmas</p>
+            <div className="mt-6 grid gap-10 sm:grid-cols-2">
+                {(
+                    [
+                        [
+                            'coordinador',
+                            'Coordinador del Servicio Local o Zonal',
+                        ],
+                        ['profesional', 'Profesionales del Equipo Técnico'],
+                    ] as const
+                ).map(([rol, cargo], index) => (
+                    <Firma
+                        key={rol}
+                        rol={rol}
+                        alineacion={
+                            index === 0
+                                ? 'items-start text-left'
+                                : 'items-start text-left sm:ml-auto'
+                        }
+                        firmas={firmas}
+                        setFirma={setFirma}
+                        errores={errores}
+                    >
+                        <span className="font-bold">{cargo}</span>
+                        <span className="text-[length:calc(13px_+_2px)]">
+                            Aclaración
+                            <Blank
+                                value={firmas[rol]?.nombre ?? ''}
+                                onChange={(valor) =>
+                                    setFirma(rol, 'nombre', valor)
+                                }
+                                placeholder="aclaración"
+                                ancho="w-44"
+                                error={errores[`firmas.${rol}.nombre`]}
+                            />
+                        </span>
+                    </Firma>
+                ))}
+            </div>
+        </>
+    );
+}
+
+/**
+ * Réplica de "per final RESTITUCION DE DCHO.docx": el informe con sus tres
+ * apartados para escribir y las firmas del Servicio.
+ */
+function PerFinal(props: Props) {
+    const { datos, errores, set } = props;
+
+    return (
+        <Hoja className="font-['Calibri','Carlito','Arial',sans-serif] text-[length:calc(15px_+_2px)] leading-8">
+            <p className="font-bold">INFORME</p>
+
+            <div className="mt-5">
+                <p className="underline">
+                    Causales de amenaza o vulneración de derechos iniciales
+                </p>
+                <p className="mt-2 text-justify">
+                    Ante la presentación de
+                    <Blank
+                        value={datos.per_final_presentacion ?? ''}
+                        onChange={(valor) =>
+                            set('per_final_presentacion', valor)
+                        }
+                        placeholder="quién se presentó"
+                        ancho="w-60"
+                        error={errores.per_final_presentacion}
+                    />
+                    en sede de este servicio poniendo en conocimiento que
+                    el/la/los/las niño/niña/niños/niñas
+                    <Blank
+                        value={datos.per_final_ninos ?? ''}
+                        onChange={(valor) => set('per_final_ninos', valor)}
+                        placeholder="nombre/s"
+                        ancho="w-60"
+                        error={errores.per_final_ninos}
+                    />
+                </p>
+                <Parrafo
+                    value={datos.per_final_causales ?? ''}
+                    onChange={(valor) => set('per_final_causales', valor)}
+                    etiqueta="Causales de amenaza o vulneración de derechos iniciales"
+                    error={errores.per_final_causales}
+                />
+            </div>
+
+            <div className="mt-5">
+                <p className="underline">
+                    Conclusión de la gestión / propuesta de cese por restitución
+                    de derechos
+                </p>
+                <Parrafo
+                    value={datos.per_final_conclusion ?? ''}
+                    onChange={(valor) => set('per_final_conclusion', valor)}
+                    etiqueta="Conclusión de la gestión / propuesta de cese por restitución de derechos"
+                    error={errores.per_final_conclusion}
+                />
+            </div>
+
+            <div className="mt-5">
+                <p className="font-bold">PETICIÓN:</p>
+                <p className="text-justify">
+                    En virtud de los resultados obtenidos a través de las
+                    estrategias implementadas, la evolución del grupo familiar y
+                    habiéndose logrado la restitución de los derechos del niño,
+                    este organismo solicita el cese de la medida de abrigo
+                    respecto del niño
+                    <Blank
+                        value={datos.per_final_cese_nino ?? ''}
+                        onChange={(valor) => set('per_final_cese_nino', valor)}
+                        placeholder="niño/a"
+                        ancho="w-56"
+                        error={errores.per_final_cese_nino}
+                    />
+                    y la respectiva guarda a favor de
+                    <Blank
+                        value={datos.per_final_guarda ?? ''}
+                        onChange={(valor) => set('per_final_guarda', valor)}
+                        placeholder="a favor de"
+                        ancho="w-56"
+                        error={errores.per_final_guarda}
+                    />
+                    .
+                </p>
+            </div>
+
+            <FirmasPer {...props} />
+        </Hoja>
+    );
+}
+
+/**
+ * Réplica del modelo "PER FINAL ADOPTABILIDAD": la evaluación de lo actuado
+ * con sus apartados para escribir, la petición y las firmas del Servicio.
+ */
+function PerAdoptabilidad(props: Props) {
+    const { datos, errores, set } = props;
+    const apartados: Array<
+        [
+            (
+                | 'per_adop_estrategias'
+                | 'per_adop_trabajo'
+                | 'per_adop_causales'
+                | 'per_adop_irreversibilidad'
+                | 'per_adop_peticion'
+            ),
+            string,
+            string,
+        ]
+    > = [
+        [
+            'per_adop_estrategias',
+            'Estrategias diseñadas inicialmente tendientes a la restitución de derechos en este caso:',
+            'underline',
+        ],
+        [
+            'per_adop_trabajo',
+            'Trabajo realizado en función de dichas estrategias:',
+            'underline',
+        ],
+        [
+            'per_adop_causales',
+            'Estado actual de las causales que motivaron la medida adoptada:',
+            'underline',
+        ],
+        [
+            'per_adop_irreversibilidad',
+            'Conclusión respecto de la irreversibilidad de la situación de vulneración:',
+            'underline',
+        ],
+        ['per_adop_peticion', 'PETICIÓN', 'font-bold'],
+    ];
+
+    return (
+        <Hoja className="font-['Calibri','Carlito','Arial',sans-serif] text-[length:calc(15px_+_2px)] leading-8">
+            <p className="font-bold">EVALUACIÓN DE LO ACTUADO</p>
+            <Parrafo
+                value={datos.per_adop_evaluacion ?? ''}
+                onChange={(valor) => set('per_adop_evaluacion', valor)}
+                etiqueta="Evaluación de lo actuado"
+                error={errores.per_adop_evaluacion}
+            />
+
+            {apartados.map(([campo, titulo, estilo]) => (
+                <div key={campo} className="mt-6">
+                    <p className={estilo}>{titulo}</p>
+                    <Parrafo
+                        value={datos[campo] ?? ''}
+                        onChange={(valor) => set(campo, valor)}
+                        etiqueta={titulo}
+                        error={errores[campo]}
+                    />
+                </div>
+            ))}
+
+            <FirmasPer {...props} />
+        </Hoja>
+    );
+}
+
 export default function AuhPlanillaHoja(props: Props) {
+    if (props.tipo === 'per_adoptabilidad') {
+        return <PerAdoptabilidad {...props} />;
+    }
+
+    if (props.tipo === 'per_final') {
+        return <PerFinal {...props} />;
+    }
+
+    if (props.tipo === 'per_inicial') {
+        return <PerInicial {...props} />;
+    }
+
     if (props.tipo === 'declaracion_jurada') {
         return <DeclaracionJurada {...props} />;
     }

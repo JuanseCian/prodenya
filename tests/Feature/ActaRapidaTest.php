@@ -6,6 +6,7 @@ use App\Models\Escuela;
 use App\Models\Legajo;
 use App\Models\Persona;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -283,6 +284,103 @@ test('a new AUH form can be saved in several legajos without duplicating the Act
     expect($acta->estaVinculadaA($legajo->id))->toBeTrue()
         ->and($acta->estaVinculadaA($hermano->id))->toBeTrue()
         ->and(AuhArchivo::count())->toBe(2);
+});
+
+test('the initial PER is offered among the AUH quick actas and is titled after the child', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+
+    $this->actingAs($admin)
+        ->get(route('actas.create', ['auh_per_inicial', 'legajo' => $legajo->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('actas/create')
+            ->where('grupo', 'AUH')
+            ->where('tipoAuh', 'per_inicial')
+            ->where('datos.per_documentacion', [''])
+            ->where('datos.per_instituciones', ['']));
+
+    $this->actingAs($admin)->post(route('actas.store', 'auh_per_inicial'), [
+        'legajo_id' => $legajo->id,
+        'nino_nombre' => 'Pérez, Luz',
+        'responsable' => ['nombre' => 'Pérez, Ana'],
+        'per_conclusion_diagnostica' => 'Se requiere una medida de abrigo.',
+        'per_sujetos' => ['Pérez, Ana'],
+        'firmas' => [
+            'coordinador' => ['nombre' => 'Lic. Coordinación', 'dibujo' => firmaActaDePrueba()],
+            'profesional' => ['nombre' => 'Lic. Equipo', 'dibujo' => firmaActaDePrueba()],
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $acta = Acta::sole();
+
+    expect($acta->titulo)->toBe('Pérez, Luz')
+        ->and($acta->datos['per_sujetos'])->toBe(['Pérez, Ana'])
+        ->and(AuhArchivo::sole()->tipo)->toBe('per_inicial');
+});
+
+test('files attached to an initial PER without legajo reach the legajo AUH once it is linked', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+
+    $this->actingAs($admin)->post(route('actas.store', 'auh_per_inicial'), [
+        'per_documentacion' => ['DNI'],
+        'per_archivos' => [UploadedFile::fake()->create('dni.docx', 50, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')],
+    ])->assertSessionHasNoErrors();
+
+    $acta = Acta::sole();
+
+    expect($acta->datos['per_adjuntos'])->toHaveCount(1)
+        ->and($acta->datos['per_adjuntos'][0]['documento'])->toBe('DNI')
+        ->and(AuhArchivo::count())->toBe(0);
+    Storage::disk('local')->assertExists($acta->datos['per_adjuntos'][0]['ruta']);
+
+    $this->actingAs($admin)
+        ->patch(route('actas.vincular', $acta), ['legajo_id' => $legajo->id])
+        ->assertSessionHasNoErrors();
+
+    $archivo = AuhArchivo::sole();
+
+    expect($archivo->tipo)->toBe('otra')
+        ->and($archivo->descripcion)->toBe('PER inicial · DNI')
+        ->and($archivo->nombre_archivo)->toBe('dni.docx')
+        ->and($archivo->auh->legajo_id)->toBe($legajo->id);
+    Storage::disk('local')->assertExists($archivo->ruta_archivo);
+});
+
+test('the final PER is offered among the AUH quick actas and is titled after the child', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+
+    $this->actingAs($admin)
+        ->get(route('actas.create', ['auh_per_final', 'legajo' => $legajo->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tipoAuh', 'per_final')
+            ->where('datos.per_final_guarda', ''));
+
+    $this->actingAs($admin)->post(route('actas.store', 'auh_per_final'), [
+        'legajo_id' => $legajo->id,
+        'nino_nombre' => 'Pérez, Luz',
+        'responsable' => ['nombre' => 'Pérez, Ana'],
+        'per_final_guarda' => 'Pérez, Ana',
+    ])->assertSessionHasNoErrors();
+
+    expect(Acta::sole()->titulo)->toBe('Pérez, Luz')
+        ->and(Acta::sole()->datos['per_final_guarda'])->toBe('Pérez, Ana');
+});
+
+test('the adoptability PER can be saved as an AUH quick acta titled after the child', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
+
+    $this->actingAs($admin)->post(route('actas.store', 'auh_per_adoptabilidad'), [
+        'legajo_id' => $legajo->id,
+        'nino_nombre' => 'Pérez, Luz',
+        'responsable' => ['nombre' => 'Pérez, Ana'],
+        'per_adop_irreversibilidad' => 'La situación es irreversible.',
+    ])->assertSessionHasNoErrors();
+
+    expect(Acta::sole()->titulo)->toBe('Pérez, Luz')
+        ->and(Acta::sole()->datos['per_adop_irreversibilidad'])->toBe('La situación es irreversible.');
 });
 
 test('the additional legajos of a quick acta must exist', function () {

@@ -47,6 +47,8 @@ export interface AuhResumen {
     id: number | null;
     tipos: Record<string, string>;
     planillas: string[];
+    /** Planillas que se pueden hacer pero no cuentan como obligatorias. */
+    planillas_opcionales: string[];
     documentacion: string[];
     tipo_otra: string;
     formulario: FormularioPlanillas;
@@ -105,11 +107,16 @@ export default function AuhModule({
     const otros = auh.archivos.filter(
         (archivo) => archivo.tipo === auh.tipo_otra,
     );
-    const obligatorios = [...auh.planillas, ...auh.documentacion];
+    const esOpcional = (tipo: string): boolean =>
+        auh.planillas_opcionales.includes(tipo);
+    const obligatorios = [
+        ...auh.planillas.filter((tipo) => !esOpcional(tipo)),
+        ...auh.documentacion,
+    ];
     const cargados = obligatorios.filter((tipo) => archivoPorTipo(tipo)).length;
     const completo = cargados === obligatorios.length;
     const planillasSinFirmar = auh.planillas.filter(
-        (tipo) => !archivoPorTipo(tipo),
+        (tipo) => !esOpcional(tipo) && !archivoPorTipo(tipo),
     ).length;
     const [abierta, alternar] = usePlegable('auh');
 
@@ -256,9 +263,11 @@ export default function AuhModule({
                                 ? esPlanilla
                                     ? 'Firmada'
                                     : 'Cargado'
-                                : esPlanilla
-                                  ? 'Falta firmar'
-                                  : 'Pendiente'}
+                                : esOpcional(tipo)
+                                  ? 'Opcional'
+                                  : esPlanilla
+                                    ? 'Falta firmar'
+                                    : 'Pendiente'}
                         </Badge>
                     </div>
                     {esPlanilla && (

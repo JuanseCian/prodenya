@@ -9,7 +9,12 @@ import { Button } from '@/components/ui/button';
 import auhPlanillasRoutes from '@/routes/legajos/auh/planillas';
 
 export type TipoPlanilla =
-    'nota_elevacion' | 'declaracion_jurada' | 'informe_relacion';
+    | 'nota_elevacion'
+    | 'declaracion_jurada'
+    | 'informe_relacion'
+    | 'per_inicial'
+    | 'per_final'
+    | 'per_adoptabilidad';
 
 export interface Responsable {
     nombre: string;
@@ -45,7 +50,48 @@ export interface DatosPlanilla {
     referencia_detalle: string;
     grupo_familiar: MiembroGrupo[];
     motivos: string;
+    per_origen: string;
+    per_origen_denunciante: string;
+    per_origen_hecho: string;
+    per_conclusiones: string;
+    per_potencialidades: string;
+    per_conclusion_diagnostica: string;
+    per_resultados: string;
+    per_instituciones: string[];
+    per_sujetos: string[];
+    per_lugar_institucion: string;
+    per_lugar_calle: string;
+    per_lugar_cp: string;
+    per_lugar_ciudad: string;
+    per_lugar_telefonos: string[];
+    per_lugar_sujetos: string[];
+    per_documentacion: string[];
+    per_final_presentacion: string;
+    per_final_ninos: string;
+    per_final_causales: string;
+    per_final_conclusion: string;
+    per_final_cese_nino: string;
+    per_final_guarda: string;
+    per_adop_evaluacion: string;
+    per_adop_estrategias: string;
+    per_adop_trabajo: string;
+    per_adop_causales: string;
+    per_adop_irreversibilidad: string;
+    per_adop_peticion: string;
+    /**
+     * Archivo adjunto de cada documento de per_documentacion (misma posición).
+     * Solo vive en el navegador hasta que se guarda.
+     */
+    per_archivos?: Array<File | null>;
 }
+
+/** Listas del PER inicial a las que se les pueden agregar ítems. */
+export type ListaPer =
+    | 'per_instituciones'
+    | 'per_sujetos'
+    | 'per_lugar_telefonos'
+    | 'per_lugar_sujetos'
+    | 'per_documentacion';
 
 export interface PersonaVinculada extends Responsable {
     id: string;
@@ -161,7 +207,17 @@ export default function AuhPlanillaDialog({
         setErrores({});
         router.post(
             auhPlanillasRoutes.firmar.url({ legajo: legajoId, tipo }),
-            JSON.parse(JSON.stringify({ ...datos, firmas })),
+            {
+                ...JSON.parse(
+                    JSON.stringify({
+                        ...datos,
+                        per_archivos: undefined,
+                        firmas,
+                    }),
+                ),
+                // Con archivos, Inertia envía el formulario como multipart.
+                per_archivos: datos.per_archivos ?? [],
+            },
             {
                 preserveScroll: true,
                 onStart: () => setFirmando(true),
@@ -231,7 +287,7 @@ export default function AuhPlanillaDialog({
                         'X-Requested-With': 'XMLHttpRequest',
                         'X-XSRF-TOKEN': xsrfToken(),
                     },
-                    body: JSON.stringify(datos),
+                    body: JSON.stringify({ ...datos, per_archivos: undefined }),
                 },
             );
 

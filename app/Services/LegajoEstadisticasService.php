@@ -332,13 +332,13 @@ class LegajoEstadisticasService
 
         if ($usuario->puedeVerSeccionLegajo('auh') && ($registro = $legajo->auhActual()->with('archivosActivos')->first())) {
             $tiposCargados = $registro->archivosActivos->pluck('tipo')->unique();
-            $planillas = $registro->archivosActivos->whereIn('tipo', array_keys(Auh::PLANILLAS));
+            $planillas = $registro->archivosActivos->whereIn('tipo', Auh::planillasObligatorias());
 
             $auh = [
                 'cargados' => $tiposCargados->intersect(Auh::tiposObligatorios())->count(),
                 'obligatorios' => count(Auh::tiposObligatorios()),
                 'planillas_firmadas' => $planillas->where('firmado', true)->pluck('tipo')->unique()->count(),
-                'planillas_total' => count(Auh::PLANILLAS),
+                'planillas_total' => count(Auh::planillasObligatorias()),
             ];
         }
 

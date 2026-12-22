@@ -19,6 +19,31 @@ class AuhPlanillaService
 {
     private const PUNTEADO = '……………………………';
 
+    /** Textos del diagnóstico del PER inicial. */
+    private const PER_TEXTOS = ['per_origen', 'per_conclusiones', 'per_potencialidades', 'per_conclusion_diagnostica', 'per_resultados'];
+
+    /** Textos del informe del PER final (restitución de derechos). */
+    private const PER_FINAL_TEXTOS = ['per_final_presentacion', 'per_final_ninos', 'per_final_causales', 'per_final_conclusion', 'per_final_cese_nino', 'per_final_guarda'];
+
+    /** Textos de la evaluación del PER final por adoptabilidad. */
+    private const PER_ADOPTABILIDAD_TEXTOS = ['per_adop_evaluacion', 'per_adop_estrategias', 'per_adop_trabajo', 'per_adop_causales', 'per_adop_irreversibilidad', 'per_adop_peticion'];
+
+    /** Espacios en línea del PER inicial: quién denunció y qué hecho (origen) y el lugar de cumplimiento de la medida de abrigo. */
+    private const PER_LUGAR = ['per_origen_denunciante', 'per_origen_hecho', 'per_lugar_institucion', 'per_lugar_calle', 'per_lugar_cp', 'per_lugar_ciudad'];
+
+    /**
+     * Listas del PER inicial a las que se pueden agregar ítems, con los que trae el modelo.
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const PER_LISTAS = [
+        'per_instituciones' => [''],
+        'per_sujetos' => [''],
+        'per_lugar_telefonos' => [''],
+        'per_lugar_sujetos' => [''],
+        'per_documentacion' => [''],
+    ];
+
     /** @var array<int, string> */
     private const MESES = [
         1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -56,6 +81,8 @@ class AuhPlanillaService
                 'fecha_nacimiento' => $persona['fecha_nacimiento'],
             ])->values()->all(),
             'motivos' => '',
+            ...array_fill_keys([...self::PER_TEXTOS, ...self::PER_LUGAR, ...self::PER_FINAL_TEXTOS, ...self::PER_ADOPTABILIDAD_TEXTOS], ''),
+            ...self::PER_LISTAS,
         ];
 
         $guardados = $this->nulosAVacios($auh?->datos_planillas ?? []);
@@ -68,6 +95,11 @@ class AuhPlanillaService
             ),
             array_values($datos['grupo_familiar']),
         );
+
+        foreach (self::PER_LISTAS as $lista => $porDefecto) {
+            $items = is_array($datos[$lista]) ? array_values(array_map('strval', $datos[$lista])) : [];
+            $datos[$lista] = $items === [] ? $porDefecto : $items;
+        }
 
         return [
             'datos' => $datos,
@@ -158,7 +190,27 @@ class AuhPlanillaService
             'sol_provincia' => $responsable['provincia'],
             'sol_telefono' => $responsable['telefono'],
             'motivos' => $datos['motivos'] ?? '',
+            ...collect([...self::PER_TEXTOS, ...self::PER_LUGAR, ...self::PER_FINAL_TEXTOS, ...self::PER_ADOPTABILIDAD_TEXTOS])->mapWithKeys(fn (string $campo) => [$campo => (string) ($datos[$campo] ?? '')])->all(),
+            'per_instituciones' => $this->lista($datos['per_instituciones'] ?? [], "\n"),
+            'per_sujetos' => $this->lista($datos['per_sujetos'] ?? [], "\n"),
+            'per_lugar_telefonos' => $this->lista($datos['per_lugar_telefonos'] ?? [], ' // '),
+            'per_lugar_sujetos' => $this->lista($datos['per_lugar_sujetos'] ?? [], ' - '),
+            'per_documentacion' => $this->lista($datos['per_documentacion'] ?? [], "\n", '• '),
         ];
+    }
+
+    /**
+     * Ítems cargados de una lista del PER, sin los renglones vacíos.
+     *
+     * @param  array<int, string|null>|mixed  $items
+     */
+    private function lista(mixed $items, string $separador, string $vineta = ''): string
+    {
+        return collect(is_array($items) ? $items : [])
+            ->map(fn ($item) => trim((string) $item))
+            ->filter(fn (string $item) => $item !== '')
+            ->map(fn (string $item) => $vineta.$item)
+            ->implode($separador);
     }
 
     /**

@@ -210,7 +210,9 @@ export default function ActaCreate({
     const cuerpo = () =>
         JSON.parse(
             JSON.stringify({
-                ...(esAuh ? datosAuh : datosActa),
+                ...(esAuh
+                    ? { ...datosAuh, per_archivos: undefined }
+                    : datosActa),
                 legajo_id: legajo?.id ?? null,
                 legajos_adicionales: adicionales.map((item) => item.id),
                 persona_id: personaId,
@@ -221,12 +223,20 @@ export default function ActaCreate({
     const guardar = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setErrores({});
-        router.post(actasRoutes.store.url(tipo), cuerpo(), {
-            preserveScroll: true,
-            onStart: () => setGuardando(true),
-            onFinish: () => setGuardando(false),
-            onError: (errs) => setErrores(errs as Record<string, string>),
-        });
+        router.post(
+            actasRoutes.store.url(tipo),
+            // Con archivos adjuntos (PER inicial), Inertia lo envía como multipart.
+            {
+                ...cuerpo(),
+                per_archivos: esAuh ? (datosAuh.per_archivos ?? []) : [],
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setGuardando(true),
+                onFinish: () => setGuardando(false),
+                onError: (errs) => setErrores(errs as Record<string, string>),
+            },
+        );
     };
 
     const descargarBorrador = async () => {

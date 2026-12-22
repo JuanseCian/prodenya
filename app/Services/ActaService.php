@@ -23,7 +23,7 @@ class ActaService
     private const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
     /** Roles de firmante que pertenecen al Servicio (no a la familia). */
-    private const FIRMANTES_DEL_SERVICIO = ['equipo', 'autoridad', 'mds', 'centro', 'profesional'];
+    private const FIRMANTES_DEL_SERVICIO = ['equipo', 'autoridad', 'mds', 'centro', 'profesional', 'coordinador'];
 
     /** Campos de las actas que no son de AUH (los que completa la hoja). */
     private const CAMPOS_ACTA = [
@@ -37,6 +37,7 @@ class ActaService
         private ActaDocumentoService $documentos,
         private AuhPlanillaService $planillasAuh,
         private PuntajeService $puntaje,
+        private PerAdjuntosService $adjuntos,
     ) {}
 
     /**
@@ -500,6 +501,10 @@ class ActaService
                 (filled($datos['compareciente_dni'] ?? null) ? " (DNI {$datos['compareciente_dni']})" : '').'.',
             'auh_nota_elevacion' => "Nota de elevación de AUH: cambio de titularidad a {$nombre}.",
             'auh_declaracion_jurada' => "Declaración jurada de AUH de {$nombre}.",
+            'auh_per_adoptabilidad' => trim("PER final por adoptabilidad (AUH) de {$nombre}. ".trim((string) ($datos['per_adop_peticion'] ?? ''))),
+            'auh_per_final' => "PER final por restitución de derechos (AUH) de {$nombre}.".
+                (filled($datos['per_final_guarda'] ?? null) ? " Se solicita el cese de la medida de abrigo y la guarda a favor de {$datos['per_final_guarda']}." : ''),
+            'auh_per_inicial' => trim("PER inicial (AUH) de {$nombre}. ".trim((string) ($datos['per_conclusion_diagnostica'] ?? ''))),
             'auh_informe_relacion' => trim("Informe de recoversion de relación (AUH) de {$nombre}. ".trim((string) ($datos['motivos'] ?? ''))),
             default => Acta::etiquetaDe($tipo)." con {$nombre}.",
         };
@@ -512,9 +517,11 @@ class ActaService
      */
     public function titulo(string $tipo, array $datos): string
     {
-        $principal = Acta::esAuh($tipo)
-            ? ($datos['responsable']['nombre'] ?? null)
-            : ($datos['compareciente_nombre'] ?? null);
+        $principal = match (true) {
+            in_array($tipo, ['auh_per_inicial', 'auh_per_final', 'auh_per_adoptabilidad'], true) => null,
+            Acta::esAuh($tipo) => $datos['responsable']['nombre'] ?? null,
+            default => $datos['compareciente_nombre'] ?? null,
+        };
         $nombre = filled($principal) ? $principal : ($datos['nino_nombre'] ?? null);
 
         return Str::limit(filled($nombre) ? (string) $nombre : 'Sin nombre', 255, '');
@@ -577,8 +584,10 @@ class ActaService
     private function sumarAAuhDelLegajo(Acta $acta, Legajo $legajo, int $usuarioId, array &$rutas): void
     {
         $tipoAuh = Acta::TIPOS[$acta->tipo]['auh'] ?? null;
+        $adjuntos = $acta->datos['per_adjuntos'] ?? [];
 
-        if (! $tipoAuh || ! $acta->firmado) {
+        // Los archivos adjuntos del PER son documentación por sí mismos: pasan aunque falten firmas.
+        if (! $tipoAuh || (! $acta->firmado && $adjuntos === [])) {
             return;
         }
 
@@ -588,6 +597,12 @@ class ActaService
             'creado_por' => $usuarioId,
             'actualizado_por' => $usuarioId,
         ]);
+
+        $this->adjuntos->copiarAlAuh($adjuntos, $auh, $usuarioId, $rutas);
+
+        if (! $acta->firmado) {
+            return;
+        }
 
         $auh->archivos()->where('tipo', $tipoAuh)->where('activo', true)->update(['activo' => false, 'reemplazado_en' => now()]);
 

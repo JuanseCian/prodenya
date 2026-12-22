@@ -132,7 +132,8 @@ class ValidacionActa
      */
     public static function datos(array $validado): array
     {
-        return Arr::except($validado, ['firmas', 'legajo_id', 'persona_id']);
+        // Los archivos del PER no son datos del acta: se guardan aparte (ver PerAdjuntosService).
+        return Arr::except($validado, ['firmas', 'legajo_id', 'persona_id', 'per_archivos']);
     }
 
     /**

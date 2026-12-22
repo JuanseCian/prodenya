@@ -22,7 +22,17 @@ class Auh extends Model
         'nota_elevacion' => 'Nota de elevación',
         'declaracion_jurada' => 'Declaración jurada',
         'informe_relacion' => 'Informe de recoversion de relación',
+        'per_inicial' => 'PER inicial',
+        'per_final' => 'PER final (restitución de derechos)',
+        'per_adoptabilidad' => 'PER final (adoptabilidad)',
     ];
+
+    /**
+     * Planillas que se pueden confeccionar pero no son obligatorias para el trámite.
+     *
+     * @var array<int, string>
+     */
+    public const PLANILLAS_OPCIONALES = ['per_inicial', 'per_final', 'per_adoptabilidad'];
 
     /**
      * Quién debe firmar cada planilla, según el modelo.
@@ -33,6 +43,9 @@ class Auh extends Model
         'nota_elevacion' => ['solicitante' => 'Solicitante a cobrar', 'centro' => 'Centro de referencia'],
         'declaracion_jurada' => ['mds' => 'Firma por MDS', 'responsable' => 'Adulto responsable'],
         'informe_relacion' => ['profesional' => 'Profesional interviniente'],
+        'per_inicial' => ['coordinador' => 'Coordinador del Servicio Local o Zonal', 'profesional' => 'Profesionales del Equipo Técnico'],
+        'per_final' => ['coordinador' => 'Coordinador del Servicio Local o Zonal', 'profesional' => 'Profesionales del Equipo Técnico'],
+        'per_adoptabilidad' => ['coordinador' => 'Coordinador del Servicio Local o Zonal', 'profesional' => 'Profesionales del Equipo Técnico'],
     ];
 
     /**
@@ -159,7 +172,15 @@ class Auh extends Model
      */
     public static function tiposObligatorios(): array
     {
-        return array_keys(self::PLANILLAS + self::DOCUMENTACION);
+        return array_values(array_diff(array_keys(self::PLANILLAS + self::DOCUMENTACION), self::PLANILLAS_OPCIONALES));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function planillasObligatorias(): array
+    {
+        return array_values(array_diff(array_keys(self::PLANILLAS), self::PLANILLAS_OPCIONALES));
     }
 
     public function tieneFoto(): bool

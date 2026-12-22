@@ -164,7 +164,8 @@ test('the legajo page shows the active AUH documentation', function () {
             ->component('legajos/show')
             ->where('secciones.auh', true)
             ->where('puedeGestionarAuh', true)
-            ->has('auh.planillas', 3)
+            ->has('auh.planillas', 6)
+            ->where('auh.planillas_opcionales', ['per_inicial', 'per_final', 'per_adoptabilidad'])
             ->has('auh.archivos', 1)
             ->where('auh.archivos.0.tipo', 'documentacion_menor')
             ->where('auh.archivos.0.nombre', 'dni-menor.pdf')
@@ -253,6 +254,173 @@ test('the relationship report lists the family group and keeps rows to fill by h
         ->toContain('Primera línea.</w:t><w:br/><w:t>Segunda línea.')
         ->not->toContain('${')
         ->and(substr_count($xml, '<w:tr '))->toBe(6);
+});
+
+test('the initial PER lists every item added under each title and drops empty ones', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaAuh($admin);
+
+    $response = $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.generar', [$legajo, 'per_inicial']), [
+            'per_origen_denunciante' => 'la escuela N° 5',
+            'per_instituciones' => ['Servicio Local de Niñez', '', 'Escuela N° 5'],
+            'per_lugar_institucion' => 'Hogar convivencial',
+            'per_lugar_cp' => '2900',
+            'per_lugar_telefonos' => ['(0336) 4422202', 'FAX (0336) 4450359'],
+            'per_lugar_sujetos' => ['Pérez, Ana', 'López, Luis'],
+            'per_documentacion' => ['ACTA DE NACIMIENTO', 'DNI'],
+        ])
+        ->assertOk();
+
+    expect(textoDePlanillaAuh($response))
+        ->toContain('situaciones de negligencia en el cuidado de los niños.')
+        ->toContain('a raíz de la denuncia formulada por la escuela N° 5 por un presunto hecho de ……………………………, el personal de guardia')
+        ->toContain('Servicio Local de Niñez</w:t><w:br/><w:t>Escuela N° 5')
+        ->toContain('Hogar convivencial')
+        ->toContain('(0336) 4422202 // FAX (0336) 4450359')
+        ->toContain('Pérez, Ana - López, Luis')
+        ->toContain('• ACTA DE NACIMIENTO</w:t><w:br/><w:t>• DNI')
+        ->toContain('……………………………')
+        ->not->toContain('${');
+
+    expect(Auh::sole()->datos_planillas['per_lugar_sujetos'])->toBe(['Pérez, Ana', 'López, Luis']);
+});
+
+test('the initial PER is signed by the coordinator and the technical team and is optional for the AUH file', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaAuh($admin);
+
+    $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.firmar', [$legajo, 'per_inicial']), [
+            'firmas' => [
+                'coordinador' => ['nombre' => 'Lic. Coordinación', 'dibujo' => firmaPngDePrueba()],
+                'profesional' => ['nombre' => 'Lic. Equipo', 'dibujo' => firmaPngDePrueba()],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(AuhArchivo::sole()->tipo)->toBe('per_inicial')
+        ->and(collect(AuhArchivo::sole()->firmas)->pluck('nombre', 'rol')->all())
+        ->toBe(['coordinador' => 'Lic. Coordinación', 'profesional' => 'Lic. Equipo'])
+        ->and(Auh::tiposObligatorios())->not->toContain('per_inicial');
+});
+
+test('files attached to the initial PER documentation are stored as other AUH documentation', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaAuh($admin);
+
+    $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.firmar', [$legajo, 'per_inicial']), [
+            'per_documentacion' => ['ACTA DE NACIMIENTO', '', 'Informe escolar'],
+            'per_archivos' => [
+                UploadedFile::fake()->create('acta.pdf', 100, 'application/pdf'),
+                null,
+                UploadedFile::fake()->image('informe.jpg'),
+            ],
+            'firmas' => [
+                'coordinador' => ['nombre' => 'Lic. Coordinación', 'dibujo' => firmaPngDePrueba()],
+                'profesional' => ['nombre' => 'Lic. Equipo', 'dibujo' => firmaPngDePrueba()],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $adjuntos = AuhArchivo::query()->where('tipo', Auh::TIPO_OTRA)->orderBy('id')->get();
+
+    expect($adjuntos->pluck('descripcion')->all())->toBe(['PER inicial · ACTA DE NACIMIENTO', 'PER inicial · Informe escolar'])
+        ->and($adjuntos->pluck('nombre_archivo')->all())->toBe(['acta.pdf', 'informe.jpg'])
+        ->and(Auh::sole()->datos_planillas)->not->toHaveKey('per_archivos');
+
+    $adjuntos->each(fn (AuhArchivo $archivo) => Storage::disk('local')->assertExists($archivo->ruta_archivo));
+});
+
+test('the initial PER only accepts Word, PDF or JPG attachments', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaAuh($admin);
+
+    $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.firmar', [$legajo, 'per_inicial']), [
+            'per_archivos' => [UploadedFile::fake()->create('planilla.xlsx', 10, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')],
+            'firmas' => [
+                'coordinador' => ['nombre' => 'Lic. Coordinación', 'dibujo' => firmaPngDePrueba()],
+                'profesional' => ['nombre' => 'Lic. Equipo', 'dibujo' => firmaPngDePrueba()],
+            ],
+        ])
+        ->assertSessionHasErrors(['per_archivos.0' => 'Los archivos adjuntos deben ser Word, PDF o JPG.']);
+
+    expect(AuhArchivo::count())->toBe(0);
+});
+
+test('the final PER report is generated with its three sections and is signed by the Service', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaAuh($admin);
+
+    $response = $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.generar', [$legajo, 'per_final']), [
+            'per_final_presentacion' => 'la abuela materna',
+            'per_final_causales' => "Primera causal.\nSegunda causal.",
+            'per_final_guarda' => 'Pérez, Ana',
+        ])
+        ->assertOk();
+
+    expect(textoDePlanillaAuh($response))
+        ->toContain('INFORME')
+        ->toContain('Ante la presentación de la abuela materna en sede de este servicio poniendo en conocimiento que el/la/los/las niño/niña/niños/niñas ……………………………')
+        ->toContain('Primera causal.</w:t><w:br/><w:t>Segunda causal.')
+        ->toContain('Conclusión de la gestión / propuesta de cese por restitución de derechos')
+        ->toContain('……………………………')
+        ->toContain('solicita el cese de la medida de abrigo respecto del niño …………………………… y la respectiva guarda a favor de Pérez, Ana.')
+        ->not->toContain('${');
+
+    $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.firmar', [$legajo, 'per_final']), [
+            'per_final_guarda' => 'Pérez, Ana',
+            'firmas' => [
+                'coordinador' => ['nombre' => 'Lic. Coordinación', 'dibujo' => firmaPngDePrueba()],
+                'profesional' => ['nombre' => 'Lic. Equipo', 'dibujo' => firmaPngDePrueba()],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(AuhArchivo::sole()->tipo)->toBe('per_final')
+        ->and(Auh::tiposObligatorios())->not->toContain('per_final');
+});
+
+test('the adoptability PER evaluates what was done and is signed by the Service', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    $legajo = crearLegajoParaAuh($admin);
+
+    $response = $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.generar', [$legajo, 'per_adoptabilidad']), [
+            'per_adop_evaluacion' => 'Se evaluó lo actuado.',
+            'per_adop_estrategias' => "Primera estrategia.\nSegunda estrategia.",
+            'per_adop_peticion' => 'Se solicita la declaración de adoptabilidad.',
+        ])
+        ->assertOk();
+
+    expect(textoDePlanillaAuh($response))
+        ->toContain('EVALUACIÓN DE LO ACTUADO')
+        ->toContain('Se evaluó lo actuado.')
+        ->toContain('Primera estrategia.</w:t><w:br/><w:t>Segunda estrategia.')
+        ->toContain('Conclusión respecto de la irreversibilidad de la situación de vulneración:')
+        ->toContain('……………………………')
+        ->toContain('Se solicita la declaración de adoptabilidad.')
+        ->not->toContain('${');
+
+    $this->actingAs($admin)
+        ->post(route('legajos.auh.planillas.firmar', [$legajo, 'per_adoptabilidad']), [
+            'firmas' => [
+                'coordinador' => ['nombre' => 'Lic. Coordinación', 'dibujo' => firmaPngDePrueba()],
+                'profesional' => ['nombre' => 'Lic. Equipo', 'dibujo' => firmaPngDePrueba()],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(AuhArchivo::sole()->tipo)->toBe('per_adoptabilidad')
+        ->and(Auh::tiposObligatorios())->not->toContain('per_adoptabilidad');
 });
 
 test('only managing roles can generate planillas and only for known types', function () {
