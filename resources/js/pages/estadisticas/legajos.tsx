@@ -77,7 +77,7 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                 filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
                 <StatsPage>
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                         <EstadisticaKpi
                             label="En seguimiento"
                             value={props.kpis.enSeguimiento}

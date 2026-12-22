@@ -113,7 +113,7 @@ export function EstadisticaKpi({
         </>
     );
 
-    const className = 'stats-card block min-w-0 p-5';
+    const className = 'stats-card block min-w-0 p-4 sm:p-5';
 
     if (href) {
         return (

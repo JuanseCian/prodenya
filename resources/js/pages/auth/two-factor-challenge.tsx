@@ -32,8 +32,7 @@ export default function TwoFactorChallenge() {
 
         return {
             title: 'Código de autenticación',
-            description:
-                'Ingresá el código de autenticación provisto por tu aplicación de autenticación.',
+            description: 'Ingresá el código de tu aplicación autenticadora.',
             toggleText: 'iniciar sesión con un código de recuperación',
         };
     }, [showRecoveryInput]);

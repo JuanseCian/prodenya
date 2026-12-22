@@ -1,16 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    CalendarDays,
-    CheckCircle2,
-    Clock3,
-    FileUp,
-    Paperclip,
-    Save,
-    ShieldCheck,
-    UserRound,
-    UsersRound,
-} from 'lucide-react';
+import { ArrowLeft, FileUp, Paperclip, Save } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -164,7 +153,7 @@ const ETIQUETAS: Record<string, string> = {
 };
 
 const inputClass =
-    'mt-2 block h-10 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
+    'mt-2 block h-11 w-full rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#616c7c]/80 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20';
 
 export default function IntervencionForm({
     legajo,
@@ -363,39 +352,26 @@ export default function IntervencionForm({
 
             <main className="min-h-screen bg-[#F4F6F5] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
                 <div className="mx-auto max-w-6xl">
-                    <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
+                    <div className="mb-6 sm:mb-7">
+                        <div className="min-w-0">
                             <Link
                                 href={`/legajos/${legajo.id}`}
-                                className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] transition hover:text-[#173247] hover:underline"
+                                className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] transition hover:text-[#173247] hover:underline"
                             >
                                 <ArrowLeft size={15} />
                                 Volver al legajo
                             </Link>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full bg-[#DDEBE1] px-2.5 py-1 text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#41634A] uppercase">
-                                    Registro del legajo
-                                </span>
-                                <span className="font-mono text-xs font-semibold text-[#616c7c]">
-                                    {legajo.numero_legajo}
-                                </span>
-                            </div>
-                            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl">
+                            <h1 className="text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl">
                                 {editando
                                     ? 'Editar intervención'
                                     : 'Nueva intervención'}
                             </h1>
-                            <p className="mt-2 flex items-center gap-1.5 text-sm text-[#2B2F36]/70">
-                                <UserRound size={15} />
+                            <p className="mt-2 text-sm break-words text-[#2B2F36]/80">
+                                <span className="font-mono font-semibold text-[#2C4A5E]">
+                                    {legajo.numero_legajo}
+                                </span>
+                                {' · '}
                                 {legajo.persona ?? 'Persona sin asociar'}
-                            </p>
-                        </div>
-                        <div className="hidden rounded-xl border border-[#DCE3DF] bg-white px-4 py-3 text-right shadow-sm sm:block">
-                            <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.12em] text-[#56735b] uppercase">
-                                Estado del registro
-                            </p>
-                            <p className="mt-1 text-sm font-semibold text-[#2C4A5E]">
-                                {editando ? 'En edición' : 'Borrador nuevo'}
                             </p>
                         </div>
                     </div>
@@ -409,34 +385,19 @@ export default function IntervencionForm({
                     <form onSubmit={submit} className="space-y-5">
                         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(270px,0.75fr)]">
                             <div className="space-y-5">
-                                <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_18px_45px_rgba(23,50,71,0.07)]">
-                                    <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:px-6">
-                                        <div className="flex items-start justify-between gap-4">
-                                            <div>
-                                                <CardTitle className="text-base text-[#2C4A5E]">
-                                                    Datos de la intervención
-                                                </CardTitle>
-                                                <p className="mt-1 text-xs text-[#616c7c]">
-                                                    Ubicá la actuación en el
-                                                    historial del legajo.
-                                                </p>
-                                            </div>
-                                            <div className="rounded-lg bg-[#EAF3ED] p-2 text-[#267148]">
-                                                <CheckCircle2 size={18} />
-                                            </div>
-                                        </div>
+                                <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                                    <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-6">
+                                        <CardTitle className="text-base text-[#2C4A5E]">
+                                            Datos de la intervención
+                                        </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="px-5 py-5 sm:px-6">
-                                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                    <CardContent className="px-4 py-5 sm:px-6">
+                                        <div className="grid gap-4 sm:grid-cols-2">
                                             <div>
                                                 <Label htmlFor="fecha_intervencion">
                                                     Fecha
                                                 </Label>
-                                                <div className="relative">
-                                                    <CalendarDays
-                                                        size={15}
-                                                        className="pointer-events-none absolute top-3 left-3 text-[#616c7c]"
-                                                    />
+                                                <div>
                                                     <input
                                                         id="fecha_intervencion"
                                                         type="date"
@@ -464,7 +425,7 @@ export default function IntervencionForm({
                                                                     : actual,
                                                             );
                                                         }}
-                                                        className={`${inputClass} pl-9`}
+                                                        className={inputClass}
                                                     />
                                                 </div>
                                             </div>
@@ -472,11 +433,7 @@ export default function IntervencionForm({
                                                 <Label htmlFor="hora_intervencion">
                                                     Horario
                                                 </Label>
-                                                <div className="relative">
-                                                    <Clock3
-                                                        size={15}
-                                                        className="pointer-events-none absolute top-3 left-3 text-[#616c7c]"
-                                                    />
+                                                <div>
                                                     <input
                                                         id="hora_intervencion"
                                                         type="time"
@@ -504,7 +461,7 @@ export default function IntervencionForm({
                                                                     : actual,
                                                             );
                                                         }}
-                                                        className={`${inputClass} pl-9`}
+                                                        className={inputClass}
                                                     />
                                                 </div>
                                             </div>
@@ -593,8 +550,8 @@ export default function IntervencionForm({
                                         {tipoActa || actaHoja ? (
                                             <p className="mt-5 border-t border-[#E4E8E5] pt-5 text-sm text-[#616c7c]">
                                                 {tipoActa
-                                                    ? 'Esta intervención se registra con su acta: completala abajo. El detalle se arma con el relato del acta.'
-                                                    : 'El detalle de esta intervención es el del acta, que se muestra abajo.'}
+                                                    ? 'Se registra con su acta: completala abajo.'
+                                                    : 'El detalle es el del acta, que se muestra abajo.'}
                                             </p>
                                         ) : (
                                             <div className="mt-5 border-t border-[#E4E8E5] pt-5">
@@ -603,7 +560,7 @@ export default function IntervencionForm({
                                                         Detalle / evolución
                                                     </Label>
                                                     <span className="text-xs text-[#616c7c]">
-                                                        Campo obligatorio
+                                                        Obligatorio
                                                     </span>
                                                 </div>
                                                 <textarea
@@ -616,7 +573,7 @@ export default function IntervencionForm({
                                                             event.target.value,
                                                         )
                                                     }
-                                                    className="block min-h-44 w-full resize-y rounded-lg border border-[#D5D1C6] bg-white px-3.5 py-3 text-sm leading-6 text-[#2B2F36] transition outline-none placeholder:text-[#616c7c]/55 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
+                                                    className="block min-h-44 w-full resize-y rounded-lg border border-[#D5D1C6] bg-white px-3.5 py-3 text-sm leading-6 text-[#2B2F36] transition outline-none placeholder:text-[#616c7c]/80 focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
                                                     placeholder="Describí la actuación, comunicación, acuerdo o situación registrada."
                                                 />
                                             </div>
@@ -625,8 +582,8 @@ export default function IntervencionForm({
                                 </Card>
 
                                 {tipoActa && configActa && hoja.datos && (
-                                    <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_18px_45px_rgba(23,50,71,0.07)]">
-                                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:px-6">
+                                    <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-6">
                                             <CardTitle className="text-base text-[#2C4A5E]">
                                                 {configActa.esAuh
                                                     ? `Planilla de AUH: ${configActa.label}`
@@ -634,8 +591,8 @@ export default function IntervencionForm({
                                             </CardTitle>
                                             <p className="mt-1 text-xs text-[#616c7c]">
                                                 {editando
-                                                    ? 'Corregí los espacios resaltados y, si corresponde, firmá sobre cada línea. Al guardar se actualiza el Word del acta.'
-                                                    : 'Completá los espacios resaltados y firmá sobre cada línea. Se guarda en Word junto con la intervención.'}
+                                                    ? 'Corregí los espacios resaltados y firmá si corresponde.'
+                                                    : 'Completá los espacios resaltados y firmá sobre cada línea.'}
                                             </p>
                                         </CardHeader>
                                         <CardContent className="bg-[#EEF1EF] px-2 py-5 sm:px-5">
@@ -746,17 +703,15 @@ export default function IntervencionForm({
                                 )}
 
                                 {actaHoja && !actaHoja.editable && (
-                                    <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_18px_45px_rgba(23,50,71,0.07)]">
-                                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:px-6">
+                                    <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-6">
                                             <CardTitle className="text-base text-[#2C4A5E]">
                                                 {actaHoja.etiqueta}
                                             </CardTitle>
                                             <p className="mt-1 text-xs text-[#616c7c]">
-                                                El acta ya tiene firmas: se
-                                                muestra tal como quedó y no se
-                                                puede modificar. Para un acta
-                                                nueva, registrá otra
-                                                intervención.
+                                                Tiene firmas y no se puede
+                                                modificar. Para otra acta,
+                                                registrá una nueva intervención.
                                             </p>
                                         </CardHeader>
                                         <CardContent className="bg-[#EEF1EF] px-2 py-5 sm:px-5">
@@ -767,27 +722,18 @@ export default function IntervencionForm({
 
                                 {!editando &&
                                     legajosRelacionados.length > 0 && (
-                                        <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_18px_45px_rgba(23,50,71,0.07)]">
-                                            <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:px-6">
-                                                <div className="flex items-start gap-3">
-                                                    <UsersRound
-                                                        size={19}
-                                                        className="mt-0.5 text-[#56735b]"
-                                                    />
-                                                    <div>
-                                                        <CardTitle className="text-base text-[#2C4A5E]">
-                                                            Copiar en otros
-                                                            legajos
-                                                        </CardTitle>
-                                                        <p className="mt-1 text-xs leading-5 text-[#616c7c]">
-                                                            {tipoActa
-                                                                ? 'Se registrará también en cada legajo elegido, con su propia copia del acta firmada.'
-                                                                : 'Se creará una copia independiente, sin sus firmas.'}
-                                                        </p>
-                                                    </div>
-                                                </div>
+                                        <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                                            <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-6">
+                                                <CardTitle className="text-base text-[#2C4A5E]">
+                                                    Copiar en otros legajos
+                                                </CardTitle>
+                                                <p className="mt-1 text-xs text-[#616c7c]">
+                                                    {tipoActa
+                                                        ? 'Cada legajo elegido recibe su propia copia del acta firmada.'
+                                                        : 'Se crea una copia independiente, sin firmas.'}
+                                                </p>
                                             </CardHeader>
-                                            <CardContent className="px-5 py-5 sm:px-6">
+                                            <CardContent className="px-4 py-5 sm:px-6">
                                                 <div className="grid gap-2 sm:grid-cols-2">
                                                     {legajosRelacionados.map(
                                                         (relacionado) => {
@@ -805,7 +751,7 @@ export default function IntervencionForm({
                                                                     key={
                                                                         relacionado.id
                                                                     }
-                                                                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#DCE3DF] bg-[#FBFCFB] px-3 py-3 transition hover:border-[#2C4A5E]/40"
+                                                                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-[#DCE3DF] bg-[#FBFCFB] px-3 py-2.5 transition hover:border-[#2C4A5E]/40"
                                                                 >
                                                                     <input
                                                                         type="checkbox"
@@ -855,25 +801,14 @@ export default function IntervencionForm({
                                     !tipoActa &&
                                     !actaHoja &&
                                     intervencion && (
-                                        <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_18px_45px_rgba(23,50,71,0.07)]">
-                                            <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:px-6">
-                                                <div className="flex items-start justify-between gap-4">
-                                                    <div>
-                                                        <CardTitle className="text-base text-[#2C4A5E]">
-                                                            Firmas
-                                                        </CardTitle>
-                                                        <p className="mt-1 text-xs text-[#616c7c]">
-                                                            Firmas registradas
-                                                            en la intervención.
-                                                            No se modifican al
-                                                            editar.
-                                                        </p>
-                                                    </div>
-                                                    <ShieldCheck
-                                                        size={20}
-                                                        className="text-[#56735b]"
-                                                    />
-                                                </div>
+                                        <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                                            <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-6">
+                                                <CardTitle className="text-base text-[#2C4A5E]">
+                                                    Firmas
+                                                </CardTitle>
+                                                <p className="mt-1 text-xs text-[#616c7c]">
+                                                    No se modifican al editar.
+                                                </p>
                                             </CardHeader>
                                             <CardContent className="grid gap-4 px-5 py-5 sm:grid-cols-2 sm:px-6">
                                                 <FirmaGuardada
@@ -912,39 +847,19 @@ export default function IntervencionForm({
                                     )}
 
                                 {!tipoActa && !editando && (
-                                    <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_18px_45px_rgba(23,50,71,0.07)]">
-                                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:px-6">
-                                            <div className="flex items-start justify-between gap-4">
-                                                <div>
-                                                    <CardTitle className="text-base text-[#2C4A5E]">
-                                                        Firmas digitales
-                                                    </CardTitle>
-                                                    <p className="mt-1 text-xs text-[#616c7c]">
-                                                        Dibujá con el dedo o
-                                                        cargá un archivo de
-                                                        firma.
-                                                    </p>
-                                                </div>
-                                                <ShieldCheck
-                                                    size={20}
-                                                    className="text-[#56735b]"
-                                                />
-                                            </div>
+                                    <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-6">
+                                            <CardTitle className="text-base text-[#2C4A5E]">
+                                                Firmas
+                                            </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="grid gap-5 px-5 py-5 sm:px-6 lg:grid-cols-2">
+                                        <CardContent className="grid gap-5 px-4 py-5 sm:px-6 lg:grid-cols-2">
                                             <section className="rounded-xl border border-[#DCE3DF] bg-[#FBFCFB] p-4 sm:p-5">
-                                                <div className="mb-4 flex items-start justify-between gap-3">
-                                                    <div>
-                                                        <h3 className="text-sm font-semibold text-[#2C4A5E]">
-                                                            Responsable
-                                                        </h3>
-                                                        <p className="mt-1 text-xs leading-5 text-[#616c7c]">
-                                                            Obligatoria para
-                                                            registrar la
-                                                            intervención.
-                                                        </p>
-                                                    </div>
-                                                    <span className="rounded-full bg-[#FCEBD7] px-2 py-1 text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.08em] text-[#8A6420] uppercase">
+                                                <div className="mb-4 flex items-center justify-between gap-3">
+                                                    <h3 className="text-sm font-semibold text-[#2C4A5E]">
+                                                        Responsable
+                                                    </h3>
+                                                    <span className="rounded-full bg-[#FCEBD7] px-2 py-0.5 text-xs font-semibold text-[#8A5D10]">
                                                         Obligatoria
                                                     </span>
                                                 </div>
@@ -996,7 +911,7 @@ export default function IntervencionForm({
                                                 </div>
                                                 <div className="mt-4">
                                                     <FirmaDigital
-                                                        label="Firmar con touch o mouse"
+                                                        label="Dibujar firma"
                                                         value={
                                                             data.firma_responsable_dibujo
                                                         }
@@ -1008,7 +923,7 @@ export default function IntervencionForm({
                                                         }
                                                     />
                                                 </div>
-                                                <label className="mt-3 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-[#2C4A5E] transition hover:border-[#2C4A5E]/40 hover:bg-[#F5F8F6]">
+                                                <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-[#2C4A5E] transition hover:border-[#2C4A5E]/40 hover:bg-[#F5F8F6]">
                                                     <FileUp size={15} />
                                                     <span className="truncate">
                                                         {data.firma_responsable_archivo
@@ -1034,18 +949,11 @@ export default function IntervencionForm({
                                             </section>
 
                                             <section className="rounded-xl border border-[#DCE3DF] bg-[#FBFCFB] p-4 sm:p-5">
-                                                <div className="mb-4 flex items-start justify-between gap-3">
-                                                    <div>
-                                                        <h3 className="text-sm font-semibold text-[#2C4A5E]">
-                                                            Entrevistado
-                                                        </h3>
-                                                        <p className="mt-1 text-xs leading-5 text-[#616c7c]">
-                                                            Se completa cuando
-                                                            la persona puede
-                                                            firmar.
-                                                        </p>
-                                                    </div>
-                                                    <span className="rounded-full bg-[#EEF0ED] px-2 py-1 text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.08em] text-[#616c7c] uppercase">
+                                                <div className="mb-4 flex items-center justify-between gap-3">
+                                                    <h3 className="text-sm font-semibold text-[#2C4A5E]">
+                                                        Entrevistado
+                                                    </h3>
+                                                    <span className="rounded-full bg-[#EEF0ED] px-2 py-0.5 text-xs font-semibold text-[#616c7c]">
                                                         Opcional
                                                     </span>
                                                 </div>
@@ -1097,7 +1005,7 @@ export default function IntervencionForm({
                                                 </div>
                                                 <div className="mt-4">
                                                     <FirmaDigital
-                                                        label="Firmar con touch o mouse"
+                                                        label="Dibujar firma"
                                                         value={
                                                             data.firma_entrevistado_dibujo
                                                         }
@@ -1109,7 +1017,7 @@ export default function IntervencionForm({
                                                         }
                                                     />
                                                 </div>
-                                                <label className="mt-3 flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-[#2C4A5E] transition hover:border-[#2C4A5E]/40 hover:bg-[#F5F8F6]">
+                                                <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-[#2C4A5E] transition hover:border-[#2C4A5E]/40 hover:bg-[#F5F8F6]">
                                                     <FileUp size={15} />
                                                     <span className="truncate">
                                                         {data.firma_entrevistado_archivo
@@ -1139,36 +1047,26 @@ export default function IntervencionForm({
                             </div>
 
                             <aside className="space-y-5 lg:sticky lg:top-5">
-                                <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_18px_45px_rgba(23,50,71,0.07)]">
-                                    <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <Paperclip
-                                                size={17}
-                                                className="text-[#56735b]"
-                                            />
-                                            <CardTitle className="text-base text-[#2C4A5E]">
-                                                Documentación
-                                            </CardTitle>
-                                        </div>
-                                        <p className="mt-1 text-xs text-[#616c7c]">
-                                            Actas, oficios, mails u otro
-                                            respaldo.
-                                        </p>
+                                <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                                    <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
+                                        <CardTitle className="text-base text-[#2C4A5E]">
+                                            Documentación
+                                        </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="px-5 py-5">
-                                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#B9C5BD] bg-[#FAFBFA] px-4 py-7 text-center transition hover:border-[#2C4A5E]/50 hover:bg-[#F4F6F5]">
-                                            <span className="flex size-10 items-center justify-center rounded-full bg-[#EAF3ED] text-[#267148]">
-                                                <FileUp size={19} />
-                                            </span>
-                                            <span className="mt-3 text-sm font-semibold text-[#2C4A5E]">
+                                    <CardContent className="px-4 py-5 sm:px-5">
+                                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#B9C5BD] bg-[#FAFBFA] px-4 py-5 text-center transition hover:border-[#2C4A5E]/50 hover:bg-[#F4F6F5]">
+                                            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C4A5E]">
+                                                <FileUp
+                                                    size={16}
+                                                    aria-hidden="true"
+                                                />
                                                 {data.archivos.length > 0
                                                     ? `${data.archivos.length} archivo(s) seleccionado(s)`
                                                     : 'Agregar archivos'}
                                             </span>
-                                            <span className="mt-1 text-xs leading-5 text-[#616c7c]">
-                                                PDF, JPG o PNG
-                                                <br />
-                                                Hasta 10 MB por archivo
+                                            <span className="mt-1 text-xs text-[#616c7c]">
+                                                PDF, JPG o PNG · hasta 10 MB por
+                                                archivo
                                             </span>
                                             <input
                                                 id="archivos"
@@ -1189,7 +1087,7 @@ export default function IntervencionForm({
                                         </label>
                                         {adjuntos.length > 0 && (
                                             <div className="mt-5 border-t border-[#E4E8E5] pt-4">
-                                                <p className="mb-2 text-xs font-bold tracking-[0.1em] text-[#56735b] uppercase">
+                                                <p className="mb-2 text-xs font-semibold text-[#2B2F36]/80">
                                                     Ya asociados
                                                 </p>
                                                 <div className="space-y-2">
@@ -1197,7 +1095,7 @@ export default function IntervencionForm({
                                                         <a
                                                             key={adjunto.id}
                                                             href={`/intervenciones/documentos/${adjunto.id}/descargar`}
-                                                            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-[#2C4A5E] transition hover:bg-[#F4F6F5] hover:underline"
+                                                            className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xs text-[#2C4A5E] transition hover:bg-[#F4F6F5] hover:underline sm:min-h-8"
                                                         >
                                                             <Paperclip
                                                                 size={13}
@@ -1213,44 +1111,25 @@ export default function IntervencionForm({
                                         )}
                                     </CardContent>
                                 </Card>
-
-                                <div className="rounded-xl border border-[#CFE1D4] bg-[#EAF3ED] p-5">
-                                    <div className="flex gap-3">
-                                        <ShieldCheck
-                                            size={19}
-                                            className="mt-0.5 shrink-0 text-[#267148]"
-                                        />
-                                        <div>
-                                            <p className="text-sm font-semibold text-[#41634A]">
-                                                Registro seguro
-                                            </p>
-                                            <p className="mt-1 text-xs leading-5 text-[#41634A]/80">
-                                                Se guardan el usuario, la fecha
-                                                y cada firma asociada al
-                                                registro.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
                             </aside>
                         </div>
 
-                        <div className="sticky bottom-4 z-10 flex flex-col-reverse gap-3 rounded-xl border border-[#DCE3DF] bg-white p-3 shadow-[0_15px_40px_rgba(23,50,71,0.14)] sm:flex-row sm:items-center sm:justify-between sm:px-4">
-                            <p className="hidden text-xs text-[#616c7c] sm:block">
-                                Revisá los datos antes de confirmar el registro.
-                            </p>
-                            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                                <Button asChild type="button" variant="outline">
-                                    <Link
-                                        href={`/legajos/${legajo.persona_id}`}
-                                    >
+                        <div className="sticky bottom-[calc(80px+env(safe-area-inset-bottom))] z-10 flex items-center justify-end gap-2 rounded-xl border border-[#DCE3DF] bg-white p-2 shadow-sm sm:p-3 md:bottom-4">
+                            <div className="flex w-full gap-2 sm:w-auto">
+                                <Button
+                                    asChild
+                                    type="button"
+                                    variant="outline"
+                                    className="h-11 sm:h-9"
+                                >
+                                    <Link href={`/legajos/${legajo.id}`}>
                                         Cancelar
                                     </Link>
                                 </Button>
                                 <Button
                                     type="submit"
                                     disabled={processing}
-                                    className="bg-[#2C4A5E] text-white shadow-sm hover:bg-[#1F394B]"
+                                    className="h-11 flex-1 bg-[#2C4A5E] text-white shadow-sm hover:bg-[#1F394B] sm:h-9 sm:flex-none"
                                 >
                                     {processing ? (
                                         'Guardando…'

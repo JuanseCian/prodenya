@@ -113,8 +113,8 @@ export default function PasskeyOnboardingModal({
                                     role="alert"
                                 >
                                     No se pudo registrar la llave de acceso.
-                                    Revisá el aviso del dispositivo e intentá
-                                    de nuevo.
+                                    Revisá el aviso del dispositivo e intentá de
+                                    nuevo.
                                 </div>
                             )}
                         </>

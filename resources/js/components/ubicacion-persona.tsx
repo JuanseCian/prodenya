@@ -62,10 +62,10 @@ export function domicilioTexto(ubicacion: UbicacionDetalle): string | null {
 }
 
 const selectClass =
-    'h-9 w-full rounded-md border border-[#DCE3DF] bg-white px-2.5 text-sm text-[#2B2F36] outline-none transition focus:border-[#6B8F71] focus:ring-2 focus:ring-[#6B8F71]/25 disabled:cursor-not-allowed disabled:bg-[#F3F5F4] disabled:text-[#2B2F36]/70';
+    'h-11 w-full rounded-md border sm:h-9 border-[#DCE3DF] bg-white px-2.5 text-sm text-[#2B2F36] outline-none transition focus:border-[#6B8F71] focus:ring-2 focus:ring-[#6B8F71]/25 disabled:cursor-not-allowed disabled:bg-[#F3F5F4] disabled:text-[#2B2F36]/70';
 
 const inputClass =
-    'h-9 w-full rounded-md border border-[#DCE3DF] bg-white px-2.5 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#2B2F36]/70 focus:border-[#6B8F71] focus:ring-2 focus:ring-[#6B8F71]/25';
+    'h-11 w-full rounded-md border sm:h-9 border-[#DCE3DF] bg-white px-2.5 text-sm text-[#2B2F36] outline-none transition placeholder:text-[#2B2F36]/70 focus:border-[#6B8F71] focus:ring-2 focus:ring-[#6B8F71]/25';
 
 const etiquetaClass =
     'inline-flex items-center gap-1 text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#56735b] uppercase';

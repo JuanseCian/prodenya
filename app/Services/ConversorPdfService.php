@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\Process\ExecutableFinder;
 
 /**
  * Convierte documentos Word guardados a PDF con LibreOffice (modo headless).
@@ -70,6 +71,21 @@ class ConversorPdfService
         }
 
         return $rutaPdf;
+    }
+
+    /**
+     * Si el ejecutable de LibreOffice está instalado. Es una comprobación rápida, sin
+     * convertir nada: sirve para avisar de antemano que los Word no pasarán a PDF.
+     */
+    public function disponible(): bool
+    {
+        $binario = (string) config('services.libreoffice.binary', 'soffice');
+
+        if (str_contains($binario, DIRECTORY_SEPARATOR)) {
+            return is_file($binario) && is_executable($binario);
+        }
+
+        return (new ExecutableFinder)->find($binario) !== null;
     }
 
     /**

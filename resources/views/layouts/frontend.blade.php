@@ -52,7 +52,6 @@
             --brand: #2c4a5e;
             --brand-dark: #173247;
             --ink: #2b2f36;
-            --muted: #616c7c;
             --surface: #ffffff;
             --page: #f4f6f5;
             --line: #dce3df;
@@ -71,7 +70,6 @@
 
         html.dark {
             --ink: #edf6fb;
-            --muted: #a9bdc7;
             --surface: #172832;
             --page: #101a20;
             --line: #304753;
@@ -360,7 +358,7 @@
             .site-user-menu-panel.is-showing-avisos { width: min(360px, calc(100vw - 24px)); }
         }
 
-        /* ---------- Celular: barra inferior y hoja "Más" ---------- */
+        /* ---------- Celular: barra inferior y menú lateral ---------- */
 
         .site-mobile-bottom-nav, .site-sheet, .site-sheet-backdrop { display: none; }
 
@@ -423,59 +421,59 @@
             .site-shell.sheet-open .site-sheet-backdrop { opacity: 1; pointer-events: auto; }
             .site-shell.sidebar-ready .site-sheet-backdrop { transition: opacity 220ms ease; }
 
+            /* Menú lateral: las mismas opciones que el menú de escritorio, desde la izquierda. */
             .site-sheet {
-                background: #fff;
-                border-radius: 16px 16px 0 0;
+                background: var(--nav-bg);
                 bottom: 0;
-                box-shadow: 0 -12px 32px rgba(10, 29, 40, 0.2);
-                color: #2b2f36;
+                box-shadow: 16px 0 40px rgba(10, 29, 40, 0.28);
+                color: #fff;
                 display: flex;
                 flex-direction: column;
                 left: 0;
-                max-height: 85dvh;
-                padding-bottom: env(safe-area-inset-bottom);
+                max-width: 86vw;
+                padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
                 position: fixed;
-                right: 0;
-                transform: translateY(100%);
+                top: 0;
+                touch-action: pan-y;
+                transform: translateX(-100%);
                 visibility: hidden;
+                width: 304px;
                 z-index: 60;
             }
 
             .site-shell.sidebar-ready .site-sheet { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms; }
-            .site-shell.sheet-open .site-sheet { transform: translateY(var(--sheet-drag, 0px)); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); visibility: visible; }
+            .site-shell.sheet-open .site-sheet { transform: translateX(var(--sheet-drag, 0px)); transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); visibility: visible; }
             .site-shell.sheet-open .site-sheet.is-dragging { transition: none; }
-            .site-sheet :focus-visible { outline: 2px solid #397461; outline-offset: 2px; }
+            .site-sheet :focus-visible { outline: 2px solid var(--nav-accent); outline-offset: -2px; }
 
-            .site-sheet-head { align-items: center; display: flex; justify-content: space-between; padding: 18px 8px 6px 20px; position: relative; touch-action: none; }
-            .site-sheet-handle { background: #cfd8d4; border-radius: 999px; height: 4px; left: 50%; position: absolute; top: 8px; transform: translateX(-50%); width: 40px; }
-            .site-sheet-head h2 { color: #173247; font-size: 17px; font-weight: 700; margin: 0; }
-            .site-sheet-close { align-items: center; background: transparent; border: 0; border-radius: 6px; color: #60727b; cursor: pointer; display: inline-flex; font-size: 18px; height: 44px; justify-content: center; width: 44px; }
-            .site-sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 16px; }
-            .site-sheet-group + .site-sheet-group { margin-top: 14px; }
-            .site-sheet-label { color: #71828a; font-size: 12px; font-weight: 600; margin: 0 0 8px 4px; }
-            .site-sheet-grid { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-            .site-sheet-tile { align-items: center; background: #f4f7f5; border: 1px solid #e3ebe6; border-radius: 10px; color: #173247; display: flex; flex-direction: column; font-size: 13px; font-weight: 600; gap: 6px; justify-content: center; line-height: 1.2; min-height: 84px; padding: 10px 6px; position: relative; text-align: center; text-decoration: none; }
-            .site-sheet-tile i { color: #397461; font-size: 22px; }
-            .site-sheet-tile.is-active { background: #eaf3ed; border-color: #9cc8ad; }
-            .site-sheet-tile .site-count-badge { position: absolute; right: 6px; top: 6px; }
-            .site-sheet-account { border-top: 1px solid #edf1ef; margin-top: 16px; padding-top: 12px; }
-            .site-sheet-row { align-items: center; background: transparent; border: 0; border-radius: 8px; color: #2c4a5e; cursor: pointer; display: flex; font: inherit; font-size: 15px; font-weight: 500; gap: 12px; min-height: 48px; padding: 0 8px; text-align: left; text-decoration: none; width: 100%; }
-            .site-sheet-row i { color: #71828a; font-size: 18px; text-align: center; width: 22px; }
-            .site-sheet-row:hover { background: #f2f6f4; }
-            .site-sheet-row.is-logout, .site-sheet-row.is-logout i { color: #9b5964; }
+            .site-sheet-head { align-items: center; border-bottom: 1px solid var(--nav-line); display: flex; justify-content: space-between; min-height: 60px; padding: 8px 8px 8px 18px; }
+            .site-sheet-brand { align-items: center; display: inline-flex; font-size: 16px; font-weight: 700; gap: 10px; letter-spacing: 0.06em; }
+            .site-sheet-brand img { height: 30px; width: auto; }
+            .site-sheet-close { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--nav-text); cursor: pointer; display: inline-flex; font-size: 18px; height: 44px; justify-content: center; width: 44px; }
+            .site-sheet-close:hover { background: var(--nav-hover); color: #fff; }
 
-            .dark .site-sheet { background: #152532; color: #edf6fb; }
-            .dark .site-sheet-head h2 { color: #edf6fb; }
-            .dark .site-sheet-handle { background: #3a596b; }
-            .dark .site-sheet-close, .dark .site-sheet-label, .dark .site-sheet-row i { color: #93a8b3; }
-            .dark .site-sheet-tile { background: #1c3544; border-color: #294252; color: #edf6fb; }
-            .dark .site-sheet-tile i { color: #9ccfb2; }
-            .dark .site-sheet-tile.is-active { background: #214537; border-color: #40775f; }
-            .dark .site-sheet-account { border-color: #294252; }
-            .dark .site-sheet-row { color: #dbe7ee; }
-            .dark .site-sheet-row:hover { background: #1c3544; }
-            .dark .site-sheet-row.is-logout, .dark .site-sheet-row.is-logout i { color: #e8a3ae; }
-            .dark .site-sheet :focus-visible { outline-color: #9ce0bf; }
+            /* La lista desplazable también tiene que permitir solo el gesto vertical, para que deslizar a la izquierda cierre el menú. */
+            .site-sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 10px 16px; touch-action: pan-y; }
+
+            .site-sheet:focus { outline: none; }
+            .site-sheet-user { align-items: center; background: var(--nav-hover); border-radius: 10px; color: #fff; display: flex; gap: 12px; margin-bottom: 12px; min-height: 60px; padding: 10px 12px; }
+            .site-sheet-avatar { align-items: center; background: #9ce0bf; border-radius: 999px; color: #173247; display: inline-flex; flex: 0 0 40px; font-size: 14px; font-weight: 700; height: 40px; justify-content: center; object-fit: cover; width: 40px; }
+            .site-sheet-user-text { display: flex; flex-direction: column; min-width: 0; }
+            .site-sheet-user-text strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .site-sheet-user-text span { color: var(--nav-text); font-size: 13px; }
+
+            .site-sheet-group + .site-sheet-group, .site-sheet-account { border-top: 1px solid var(--nav-line); margin-top: 8px; padding-top: 8px; }
+            .site-sheet-label { color: var(--nav-muted); font-size: 12px; font-weight: 600; margin: 0; padding: 6px 12px; }
+
+            .site-sheet-link { align-items: center; background: transparent; border: 0; border-radius: 8px; color: var(--nav-text); cursor: pointer; display: flex; font: inherit; font-size: 15px; font-weight: 500; gap: 14px; min-height: 48px; padding: 0 12px; text-align: left; text-decoration: none; width: 100%; }
+            .site-sheet-link i { color: rgba(255, 255, 255, 0.7); flex: 0 0 22px; font-size: 19px; text-align: center; }
+            .site-sheet-link:hover { background: var(--nav-hover); color: #fff; }
+            .site-sheet-link.is-active { background: var(--nav-active); box-shadow: inset 3px 0 0 var(--nav-accent); color: #fff; font-weight: 600; }
+            .site-sheet-link.is-active i { color: var(--nav-accent); }
+            .site-sheet-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+            .site-sheet-foot { border-top: 1px solid var(--nav-line); padding: 8px 10px; }
+            .site-sheet-link.is-logout, .site-sheet-link.is-logout i { color: #f2b8a8; }
         }
 
         @media (max-width: 480px) {
@@ -513,11 +511,16 @@
         $rolesConsulta = ['admin', 'operador', 'consulta', 'oficios', 'coordinador', 'profesional', 'administrativo'];
         $rolesOperativos = ['admin', 'operador', 'oficios', 'coordinador', 'profesional', 'administrativo'];
         $puede = fn (array $roles): bool => $usuarioNav?->tieneRol(...$roles) ?? false;
+        $puedeReuna = $puede(['admin', 'administrativo']);
+        // Contador cacheado unos minutos; si la tabla todavía no existe en el servidor, no rompe el menú.
+        $pendientesReuna = $puedeReuna
+            ? (int) rescue(fn () => app(\App\Services\Reuna\ReunaPendientesService::class)->contar($usuarioNav), 0, false)
+            : 0;
 
         /**
          * Menú principal agrupado por tarea. Cada ítem se muestra solo si la ruta existe y el rol tiene acceso.
          *
-         * @var array<int, array{label: ?string, items: array<int, array{label: string, route: string, icon: string, active: array<int, string>, visible: bool, badge?: int}>}> $navegacion
+         * @var array<int, array{label: ?string, items: array<int, array{label: string, route: string, icon: string, active: array<int, string>, visible: bool, badge?: int, contador?: int}>}> $navegacion
          */
         $navegacion = collect([
             ['label' => null, 'items' => [
@@ -527,6 +530,7 @@
                 ['label' => 'Legajos', 'route' => 'legajos.index', 'icon' => 'bi-folder2-open', 'active' => ['legajos.*', 'mayores18.*'], 'visible' => $puede($rolesConsulta)],
                 ['label' => 'Actas', 'route' => 'actas.index', 'icon' => 'bi-file-earmark-text', 'active' => ['actas.*'], 'visible' => $puede(\App\Models\Acta::ROLES)],
                 ['label' => 'Tareas', 'route' => 'tareas.index', 'icon' => 'bi-check2-square', 'active' => ['tareas.*'], 'visible' => $puede($rolesOperativos)],
+                ['label' => 'Pendientes REUNA', 'route' => 'reuna.pendientes', 'icon' => 'bi-cloud-upload', 'active' => ['reuna.*'], 'visible' => $puedeReuna, 'contador' => $pendientesReuna],
             ]],
             ['label' => 'Comunicación', 'items' => [
                 ['label' => 'Correo institucional', 'route' => 'mailbox.index', 'icon' => 'bi-envelope', 'active' => ['mailbox.*'], 'visible' => $puede(['admin', 'oficios', 'coordinador'])],
@@ -552,20 +556,12 @@
         $menuUsuarioNotificaciones = Route::has('notificaciones.index');
         $pendientesUsuario = ($menuUsuarioNotificaciones ? $avisosSinLeer : 0) + ($menuUsuarioMensajes ? $mensajesSinLeer : 0);
 
-        /* Celular: los 4 accesos más usados van en la barra inferior; el resto, en la hoja "Más". */
+        /* Celular: los 4 accesos más usados van en la barra inferior; el menú lateral tiene todas las opciones. */
         $itemsVisibles = $navegacion->flatMap(fn (array $grupo): array => $grupo['items'])->keyBy('route');
         $barraInferior = collect(['home', 'legajos.index', 'tareas.index', 'actas.index', 'estadisticas'])
             ->filter(fn (string $ruta): bool => $itemsVisibles->has($ruta))
             ->take(4)
             ->map(fn (string $ruta): array => $itemsVisibles[$ruta])
-            ->values();
-        $rutasBarra = $barraInferior->pluck('route')->all();
-        $gruposHoja = $navegacion
-            ->map(fn (array $grupo): array => [
-                ...$grupo,
-                'items' => array_values(array_filter($grupo['items'], fn (array $item): bool => ! in_array($item['route'], $rutasBarra, true))),
-            ])
-            ->filter(fn (array $grupo): bool => $grupo['items'] !== [])
             ->values();
     @endphp
     <div @class(['site-shell', 'has-own-layout' => request()->is('estadisticas', 'estadisticas/*')]) id="site-shell">
@@ -599,6 +595,9 @@
                                     <span class="site-sidebar-text">{{ $item['label'] }}</span>
                                     @if (array_key_exists('badge', $item))
                                         <span class="site-count-badge" data-unread-messages @if (! $item['badge']) hidden @endif>{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                                    @endif
+                                    @if (array_key_exists('contador', $item))
+                                        <span class="site-count-badge" @if (! $item['contador']) hidden @endif>{{ $item['contador'] > 99 ? '99+' : $item['contador'] }}</span>
                                     @endif
                                 </a>
                             @endforeach
@@ -768,60 +767,104 @@
                         @if (array_key_exists('badge', $item))
                             <span class="site-count-badge" data-unread-messages @if (! $item['badge']) hidden @endif>{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                         @endif
+                        @if (array_key_exists('contador', $item))
+                            <span class="site-count-badge" @if (! $item['contador']) hidden @endif>{{ $item['contador'] > 99 ? '99+' : $item['contador'] }}</span>
+                        @endif
                     </a>
                 @endforeach
-                <button type="button" class="site-mobile-bottom-link site-mobile-bottom-link--more" data-sheet-open aria-expanded="false" aria-controls="site-sheet">
-                    <i class="bi bi-grid" aria-hidden="true"></i>
-                    <span>Más</span>
+                <button type="button" class="site-mobile-bottom-link site-mobile-bottom-link--more" data-sheet-open aria-expanded="false" aria-controls="site-sheet" aria-label="Abrir el menú">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                    <span>Menú</span>
                 </button>
             </nav>
 
             <div class="site-sheet-backdrop" data-sheet-close aria-hidden="true"></div>
-            <div class="site-sheet" id="site-sheet" role="dialog" aria-modal="true" aria-labelledby="site-sheet-title">
-                <div class="site-sheet-head" data-sheet-drag>
-                    <span class="site-sheet-handle" aria-hidden="true"></span>
-                    <h2 id="site-sheet-title">Más opciones</h2>
-                    <button type="button" class="site-sheet-close" data-sheet-close aria-label="Cerrar">
+            <div class="site-sheet" id="site-sheet" role="dialog" aria-modal="true" aria-labelledby="site-sheet-title" tabindex="-1">
+                <div class="site-sheet-head">
+                    <span class="site-sheet-brand">
+                        <img src="{{ asset('assets/img/SN.png') }}" alt="">
+                        <span id="site-sheet-title">PRODENYA</span>
+                    </span>
+                    <button type="button" class="site-sheet-close" data-sheet-close aria-label="Cerrar el menú">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div class="site-sheet-body">
-                    @foreach ($gruposHoja as $grupo)
-                        <section class="site-sheet-group">
-                            @if ($grupo['label'])
-                                <h3 class="site-sheet-label">{{ $grupo['label'] }}</h3>
+                    <div class="site-sheet-user">
+                        @if ($usuarioNav->avatar)
+                            <img src="{{ $usuarioNav->avatar }}" class="site-sheet-avatar" alt="">
+                        @else
+                            <span class="site-sheet-avatar" aria-hidden="true">{{ collect(explode(' ', trim($usuarioNav->name)))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->join('') }}</span>
+                        @endif
+                        <span class="site-sheet-user-text">
+                            <strong>{{ $usuarioNav->name }}</strong>
+                            @if ($usuarioNav->rol?->nombre)
+                                <span>{{ ucfirst($usuarioNav->rol->nombre) }}</span>
                             @endif
-                            <div class="site-sheet-grid">
+                        </span>
+                    </div>
+
+                    <nav aria-label="Navegación principal">
+                        @foreach ($navegacion as $grupo)
+                            <section class="site-sheet-group">
+                                @if ($grupo['label'])
+                                    <h3 class="site-sheet-label">{{ $grupo['label'] }}</h3>
+                                @endif
                                 @foreach ($grupo['items'] as $item)
                                     @php
                                         $activo = request()->routeIs(...$item['active']);
                                     @endphp
-                                    <a href="{{ route($item['route']) }}" @class(['site-sheet-tile', 'is-active' => $activo]) @if ($activo) aria-current="page" @endif>
+                                    <a href="{{ route($item['route']) }}" @class(['site-sheet-link', 'is-active' => $activo]) @if ($activo) aria-current="page" @endif>
                                         <i class="bi {{ $item['icon'] }}" aria-hidden="true"></i>
-                                        <span>{{ $item['label'] }}</span>
+                                        <span class="site-sheet-text">{{ $item['label'] }}</span>
                                         @if (array_key_exists('badge', $item))
                                             <span class="site-count-badge" data-unread-messages @if (! $item['badge']) hidden @endif>{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                                         @endif
+                                        @if (array_key_exists('contador', $item))
+                                            <span class="site-count-badge" @if (! $item['contador']) hidden @endif>{{ $item['contador'] > 99 ? '99+' : $item['contador'] }}</span>
+                                        @endif
                                     </a>
                                 @endforeach
-                            </div>
-                        </section>
-                    @endforeach
+                            </section>
+                        @endforeach
+                    </nav>
 
-                    <section class="site-sheet-account">
-                        <h3 class="site-sheet-label">Cuenta</h3>
+                    <section class="site-sheet-group site-sheet-account">
+                        <h3 class="site-sheet-label">Mi cuenta</h3>
+                        @if ($menuUsuarioMensajes)
+                            <a href="{{ route('comunicacion.index') }}" class="site-sheet-link">
+                                <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+                                <span class="site-sheet-text">Mensajes</span>
+                                <span class="site-count-badge" data-unread-messages @if (! $mensajesSinLeer) hidden @endif>{{ $mensajesSinLeer > 99 ? '99+' : $mensajesSinLeer }}</span>
+                            </a>
+                        @endif
+                        @if ($menuUsuarioAgenda)
+                            <a href="{{ route('agenda.index') }}" class="site-sheet-link">
+                                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                <span class="site-sheet-text">Agenda</span>
+                            </a>
+                        @endif
                         @if (Route::has('profile.edit'))
-                            <a href="{{ route('profile.edit') }}" class="site-sheet-row"><i class="bi bi-person" aria-hidden="true"></i>Mi perfil</a>
+                            <a href="{{ route('profile.edit') }}" class="site-sheet-link">
+                                <i class="bi bi-person" aria-hidden="true"></i>
+                                <span class="site-sheet-text">Mi perfil</span>
+                            </a>
                         @endif
                         @if (Route::has('manual.download'))
-                            <a href="{{ route('manual.download') }}" class="site-sheet-row"><i class="bi bi-question-circle" aria-hidden="true"></i>Manual de usuario</a>
+                            <a href="{{ route('manual.download') }}" class="site-sheet-link">
+                                <i class="bi bi-question-circle" aria-hidden="true"></i>
+                                <span class="site-sheet-text">Manual de usuario</span>
+                            </a>
                         @endif
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="site-sheet-row is-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Cerrar sesión</button>
-                        </form>
                     </section>
                 </div>
+                <form method="POST" action="{{ route('logout') }}" class="site-sheet-foot">
+                    @csrf
+                    <button type="submit" class="site-sheet-link is-logout">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                        <span class="site-sheet-text">Cerrar sesión</span>
+                    </button>
+                </form>
             </div>
         @endauth
         </div>
@@ -833,7 +876,7 @@
          * Navegación según el ancho:
          * - Escritorio: barra de íconos que se despliega con el mouse; clic en el logo la fija abierta.
          * - Tablet: barra de íconos; tocar el logo la despliega sobre el contenido.
-         * - Celular: barra inferior y hoja "Más" que sube desde abajo; el encabezado se esconde al bajar.
+         * - Celular: barra inferior y menú lateral que entra desde la izquierda; el encabezado se esconde al bajar.
          */
         (() => {
             const shell = document.getElementById('site-shell');
@@ -916,7 +959,7 @@
             });
             document.querySelectorAll('[data-peek-close]').forEach((element) => element.addEventListener('click', () => setPeek(false)));
 
-            /* ---------- Hoja "Más" (celular) ---------- */
+            /* ---------- Menú lateral (celular) ---------- */
 
             let lastFocus = null;
             let previousBodyOverflow = '';
@@ -931,7 +974,7 @@
                     lastFocus = document.activeElement;
                     previousBodyOverflow = document.body.style.overflow;
                     document.body.style.overflow = 'hidden';
-                    window.requestAnimationFrame(() => sheet.querySelector('.site-sheet-body')?.querySelector(focusableSelector)?.focus({ preventScroll: true }));
+                    window.requestAnimationFrame(() => sheet.focus({ preventScroll: true }));
                 } else {
                     document.body.style.overflow = previousBodyOverflow;
                     if (lastFocus instanceof HTMLElement) lastFocus.focus({ preventScroll: true });
@@ -946,31 +989,52 @@
                 if (event.target.closest('a[href]')) setSheet(false);
             });
 
-            /* Deslizar la hoja hacia abajo desde su encabezado la cierra. */
-            const dragHandle = sheet?.querySelector('[data-sheet-drag]');
+            /* Deslizar el menú hacia la izquierda lo cierra; el desplazamiento vertical sigue funcionando. */
             let dragStart = null;
+            let dragging = false;
             let dragDistance = 0;
-            dragHandle?.addEventListener('pointerdown', (event) => {
-                if (event.target.closest('button')) return;
-                dragStart = event.clientY;
+            sheet?.addEventListener('pointerdown', (event) => {
+                if (event.pointerType === 'mouse') return;
+                dragStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+                dragging = false;
                 dragDistance = 0;
-                sheet.classList.add('is-dragging');
-                dragHandle.setPointerCapture(event.pointerId);
             });
-            dragHandle?.addEventListener('pointermove', (event) => {
-                if (dragStart === null) return;
-                dragDistance = Math.max(0, event.clientY - dragStart);
-                sheet.style.setProperty('--sheet-drag', `${dragDistance}px`);
+            sheet?.addEventListener('pointermove', (event) => {
+                if (!dragStart) return;
+                const dx = dragStart.x - event.clientX;
+                const dy = Math.abs(event.clientY - dragStart.y);
+                if (!dragging) {
+                    if (dy > 12 && dy > Math.abs(dx)) {
+                        dragStart = null;
+                        return;
+                    }
+                    if (dx < 12 || dx < dy) return;
+                    dragging = true;
+                    sheet.classList.add('is-dragging');
+                    sheet.setPointerCapture(dragStart.id);
+                }
+                dragDistance = Math.max(0, dx);
+                sheet.style.setProperty('--sheet-drag', `${-dragDistance}px`);
             });
             const endDrag = () => {
-                if (dragStart === null) return;
+                const wasDragging = dragging;
                 dragStart = null;
+                dragging = false;
+                if (!wasDragging) return;
                 sheet.classList.remove('is-dragging');
-                if (dragDistance > 80) setSheet(false);
+                if (dragDistance > 72) setSheet(false);
                 else sheet.style.removeProperty('--sheet-drag');
             };
-            dragHandle?.addEventListener('pointerup', endDrag);
-            dragHandle?.addEventListener('pointercancel', endDrag);
+            sheet?.addEventListener('pointerup', endDrag);
+            sheet?.addEventListener('pointercancel', endDrag);
+            /* Si se arrastró, el toque final no abre el enlace que quedó debajo del dedo. */
+            sheet?.addEventListener('click', (event) => {
+                if (dragDistance > 12) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    dragDistance = 0;
+                }
+            }, true);
 
             /* ---------- Logo ---------- */
 
@@ -991,7 +1055,7 @@
                     if (!focusable.length) return;
                     const first = focusable[0];
                     const last = focusable[focusable.length - 1];
-                    if (event.shiftKey && document.activeElement === first) {
+                    if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
                         event.preventDefault();
                         last.focus();
                     } else if (!event.shiftKey && document.activeElement === last) {

@@ -387,7 +387,7 @@ export default function Profile({
                     title="Datos de la cuenta"
                     description="El equipo y el rol los asigna la administración."
                 >
-                    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                         <AccountFact
                             label="Equipo"
                             value={account.team ?? 'Sin equipo asignado'}

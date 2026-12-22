@@ -973,6 +973,7 @@ class LegajoController extends Controller
                 && $secciones['seguimiento'],
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
                 && collect($secciones)->every(fn (bool $visible): bool => $visible),
+            'puedePrepararReuna' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo'),
             'responsablesDisponibles' => $puedeIniciarDerivaciones ? $this->responsablesActivos() : [],
             'puedeVerVinculos' => $puedeVerVinculos,
             'vinculos' => $vinculos,

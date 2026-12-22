@@ -349,7 +349,7 @@ export default function LegajoEstadisticas({
                             Estadísticas del legajo
                         </p>
                         <h1
-                            className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight break-words text-foreground"
+                            className="mt-1 text-2xl font-semibold tracking-tight break-words text-foreground sm:text-3xl"
                             style={{ fontFamily: FONT_HEADING }}
                         >
                             {legajo.nombre ?? `Legajo ${legajo.numero_legajo}`}
@@ -738,7 +738,7 @@ export default function LegajoEstadisticas({
                                         href={ley.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#285E46] underline dark:text-[#9BD2B3] print:hidden sm:min-h-0 sm:no-underline sm:hover:underline"
+                                        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#285E46] underline sm:min-h-0 sm:no-underline sm:hover:underline dark:text-[#9BD2B3] print:hidden"
                                     >
                                         Texto oficial de la ley
                                         <ExternalLink size={12} aria-hidden />

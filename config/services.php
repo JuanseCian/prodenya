@@ -63,6 +63,14 @@ return [
      * LibreOffice convierte los Word de las actas a PDF (modo headless).
      * En macOS suele estar en /Applications/LibreOffice.app/Contents/MacOS/soffice.
      */
+    /*
+     * REUNA (registro provincial de niñez): solo lo creado desde esta fecha cuenta como
+     * pendiente de cargar. Lo anterior se asume cargado a mano antes de esta función.
+     */
+    'reuna' => [
+        'pendientes_desde' => env('REUNA_PENDIENTES_DESDE', '2026-12-22'),
+    ],
+
     'libreoffice' => [
         'binary' => env('LIBREOFFICE_BINARY', 'soffice'),
         'timeout' => (int) env('LIBREOFFICE_TIMEOUT', 60),

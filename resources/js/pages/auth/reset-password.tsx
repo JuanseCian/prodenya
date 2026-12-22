@@ -39,14 +39,8 @@ export default function ResetPassword({ token, email }: Props) {
             >
                 <div className="w-full max-w-sm rounded-lg border border-[#E3E0D8] bg-white p-8 shadow-sm sm:p-10">
                     <div className="border-b border-[#E3E0D8] pb-6 text-center">
-                        <span
-                            className="text-[length:calc(0.65rem_+_2px)] font-semibold tracking-[0.2em] text-[#56735b] uppercase"
-                            style={{ fontFamily: FONT_BODY }}
-                        >
-                            Sistema de gestión
-                        </span>
                         <h1
-                            className="mt-2 text-2xl font-medium text-[#2C4A5E] sm:text-3xl"
+                            className="text-2xl font-medium text-[#2C4A5E] sm:text-3xl"
                             style={{ fontFamily: FONT_HEADING }}
                         >
                             Nueva contraseña

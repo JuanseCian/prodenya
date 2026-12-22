@@ -1,14 +1,9 @@
 import { useForm } from '@inertiajs/react';
-import {
-    ChevronDown,
-    Download,
-    Plus,
-    Upload,
-    X,
-} from 'lucide-react';
+import { ChevronDown, Download, Plus, Upload, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { EnlaceReuna } from '@/components/reuna-carga';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,6 +50,8 @@ interface FormData {
 
 interface Props {
     legajoId: number;
+    /** Muestra el acceso para bajar cada acta para REUNA. */
+    reuna?: boolean;
     medidas: MedidaAbrigoResumen[];
     puedeGestionar: boolean;
 }
@@ -94,6 +91,7 @@ const calculateEndDate = (start: string, duration: number): string => {
 
 export default function MedidasAbrigoModule({
     legajoId,
+    reuna = false,
     medidas,
     puedeGestionar,
 }: Props) {
@@ -252,17 +250,29 @@ export default function MedidasAbrigoModule({
 
                             <div className="mt-4 flex flex-wrap gap-2">
                                 {medida.actas.map((acta) => (
-                                    <a
+                                    <span
                                         key={acta.id}
-                                        href={acta.descarga_url}
-                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:min-h-0"
+                                        className="inline-flex flex-wrap gap-1.5"
                                     >
-                                        <Download className="size-3.5" />
-                                        {acta.tipo_label}
-                                        <span className="font-normal text-[#616c7c]">
-                                            {formatSize(acta.tamanio)}
-                                        </span>
-                                    </a>
+                                        <a
+                                            href={acta.descarga_url}
+                                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:min-h-0"
+                                        >
+                                            <Download className="size-3.5" />
+                                            {acta.tipo_label}
+                                            <span className="font-normal text-[#616c7c]">
+                                                {formatSize(acta.tamanio)}
+                                            </span>
+                                        </a>
+                                        {reuna && (
+                                            <EnlaceReuna
+                                                legajoId={legajoId}
+                                                tipo="medida_acta"
+                                                id={acta.id}
+                                                nombre={acta.tipo_label}
+                                            />
+                                        )}
+                                    </span>
                                 ))}
                             </div>
                         </article>

@@ -254,21 +254,21 @@ function TarjetaDerivacion({
             )}
 
             {pendiente && esDestinatario && !rechazando && (
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#EEF0ED] pt-4">
+                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#EEF0ED] pt-4 sm:flex sm:flex-wrap">
                     <button
                         type="button"
                         onClick={() => enviar('aceptar')}
                         disabled={enviando}
-                        className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#397461] px-4 sm:h-9 text-sm font-semibold text-white transition hover:bg-[#2F6150] disabled:opacity-60"
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#397461] px-4 text-sm font-semibold text-white transition hover:bg-[#2F6150] disabled:opacity-60 sm:h-9"
                     >
                         <CheckCircle2 size={15} />
-                        Aceptar derivación
+                        Aceptar
                     </button>
                     <button
                         type="button"
                         onClick={() => setRechazando(true)}
                         disabled={enviando}
-                        className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E8D7DA] bg-white px-4 sm:h-9 text-sm font-semibold text-[#9B4553] transition hover:bg-[#FCF1F3] disabled:opacity-60"
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#E8D7DA] bg-white px-4 text-sm font-semibold text-[#9B4553] transition hover:bg-[#FCF1F3] disabled:opacity-60 sm:h-9"
                     >
                         <XCircle size={15} />
                         Rechazar
@@ -296,24 +296,24 @@ function TarjetaDerivacion({
                         onChange={(event) =>
                             setMotivoRechazo(event.target.value)
                         }
-                        rows={2}
+                        rows={3}
                         required
                         autoFocus
-                        className="rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-sm text-[#2B2F36] outline-none focus:border-[#2C4A5E]"
+                        className="w-full rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-base text-[#2B2F36] outline-none focus:border-[#2C4A5E] sm:text-sm"
                         placeholder="Quien derivó va a ver este motivo."
                     />
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                         <button
                             type="submit"
                             disabled={enviando || !motivoRechazo.trim()}
-                            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#9B4553] px-4 sm:h-9 text-sm font-semibold text-white transition hover:bg-[#843845] disabled:opacity-60"
+                            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#9B4553] px-4 text-sm font-semibold text-white transition hover:bg-[#843845] disabled:opacity-60 sm:h-9"
                         >
                             Confirmar rechazo
                         </button>
                         <button
                             type="button"
                             onClick={() => setRechazando(false)}
-                            className="inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-[#616c7c] hover:bg-[#F3F5F4] sm:h-9"
+                            className="order-first inline-flex h-11 items-center justify-center rounded-lg border border-[#DCE3DF] px-3 text-sm font-medium text-[#2C4A5E] hover:bg-[#F3F5F4] sm:order-none sm:h-9 sm:border-0 sm:text-[#616c7c]"
                         >
                             Volver
                         </button>
@@ -338,6 +338,31 @@ export default function LegajoDerivacionesDialog({
     fontHeading,
 }: Props) {
     const alcanzoMaximo = responsables.length >= maxResponsables;
+    const esperanMiRespuesta = derivaciones.some(
+        (derivacion) =>
+            derivacion.estado === 'pendiente' &&
+            derivacion.destinatario_id === usuarioActualId,
+    );
+    /** En celular las dos partes van en pestañas: se abre en el historial si hay algo que responder. */
+    const vistaInicial = (): 'historial' | 'nueva' =>
+        puedeIniciar && destacadaId === null && !esperanMiRespuesta
+            ? 'nueva'
+            : 'historial';
+    const [vistaMovil, setVistaMovil] = useState<'historial' | 'nueva'>(
+        vistaInicial,
+    );
+
+    /** Cada vez que se abre, vuelve a la pestaña que corresponde (sin efecto: se ajusta durante el render). */
+    const [abiertoAntes, setAbiertoAntes] = useState(open);
+
+    if (open !== abiertoAntes) {
+        setAbiertoAntes(open);
+
+        if (open) {
+            setVistaMovil(vistaInicial());
+        }
+    }
+
     const form = useForm({
         destinatario_id: '',
         modo: 'adicional',
@@ -376,22 +401,27 @@ export default function LegajoDerivacionesDialog({
         event.preventDefault();
         form.post(legajosRoutes.derivaciones.store.url(legajoId), {
             preserveScroll: true,
-            onSuccess: () => form.reset(),
+            onSuccess: () => {
+                form.reset();
+                setVistaMovil('historial');
+            },
         });
     };
 
     const titulo = 'text-sm font-semibold text-[#173247]';
     const campo =
-        'h-10 rounded-lg border border-[#D5D1C6] bg-white px-3 text-sm font-normal text-[#2B2F36]';
+        'h-11 w-full min-w-0 rounded-lg border border-[#D5D1C6] bg-white px-3 text-base font-normal text-[#2B2F36] sm:h-10 sm:text-sm';
+    const ocultaEnCelular = (vista: 'historial' | 'nueva') =>
+        puedeIniciar && vistaMovil !== vista ? 'max-sm:hidden' : '';
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-[#DCE3DF] bg-[#FBFCFB] p-0 sm:max-w-2xl">
-                <DialogHeader className="border-b border-[#E4E8E5] bg-white px-4 pt-5 pb-4 text-left sm:px-6 sm:pt-6 sm:pb-5">
-                    <div className="flex items-start gap-3">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden border-[#DCE3DF] bg-[#FBFCFB] p-0 max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:h-[92dvh] max-sm:max-h-[92dvh] max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 sm:max-w-2xl [&>button:last-child]:top-3 [&>button:last-child]:right-3 [&>button:last-child]:inline-flex [&>button:last-child]:size-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-lg sm:[&>button:last-child]:top-4 sm:[&>button:last-child]:right-4 sm:[&>button:last-child]:size-9 [&>button:last-child]:[&_svg]:size-5">
+                <DialogHeader className="border-b border-[#E4E8E5] bg-white px-4 pt-4 pb-3 text-left sm:px-6 sm:pt-6 sm:pb-5">
+                    <div className="flex items-start gap-3 pr-12 sm:pr-10">
                         <div className="min-w-0">
                             <DialogTitle
-                                className="text-lg font-semibold text-[#173247]"
+                                className="text-lg leading-snug font-semibold text-[#173247]"
                                 style={{ fontFamily: fontHeading }}
                             >
                                 Derivaciones y responsables
@@ -402,10 +432,13 @@ export default function LegajoDerivacionesDialog({
                             </DialogDescription>
                             <div className="mt-2 flex flex-wrap gap-2 text-xs">
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F5F4] px-2.5 py-1 font-medium text-[#2C4A5E]">
-                                    {responsables.length}{' '}
-                                    {responsables.length === 1
-                                        ? 'responsable'
-                                        : 'responsables'}
+                                    {responsables.length === 0
+                                        ? 'Sin responsables'
+                                        : `${responsables.length} ${
+                                              responsables.length === 1
+                                                  ? 'responsable'
+                                                  : 'responsables'
+                                          }`}
                                 </span>
                                 {pendientes > 0 && (
                                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDF5E6] px-2.5 py-1 font-semibold text-[#8A5D10]">
@@ -419,11 +452,49 @@ export default function LegajoDerivacionesDialog({
                             </div>
                         </div>
                     </div>
+                    {puedeIniciar && (
+                        <div
+                            role="tablist"
+                            aria-label="Derivaciones"
+                            className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-[#F1F4F2] p-1 sm:hidden"
+                        >
+                            {(
+                                [
+                                    ['historial', 'Historial'],
+                                    ['nueva', 'Nueva derivación'],
+                                ] as const
+                            ).map(([vista, etiqueta]) => (
+                                <button
+                                    key={vista}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={vistaMovil === vista}
+                                    onClick={() => setVistaMovil(vista)}
+                                    className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-md text-sm font-semibold transition ${
+                                        vistaMovil === vista
+                                            ? 'bg-white text-[#173247] shadow-sm'
+                                            : 'text-[#5d6f78]'
+                                    }`}
+                                >
+                                    {etiqueta}
+                                    {vista === 'historial' &&
+                                        derivaciones.length > 0 && (
+                                            <span className="rounded-full bg-[#E4E8E5] px-1.5 text-xs text-[#2C4A5E]">
+                                                {derivaciones.length}
+                                            </span>
+                                        )}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </DialogHeader>
 
-                <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6">
+                <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
                     {responsables.length > 0 && (
-                        <section aria-labelledby="derivaciones-responsables">
+                        <section
+                            aria-labelledby="derivaciones-responsables"
+                            className={ocultaEnCelular('historial')}
+                        >
                             <h3
                                 id="derivaciones-responsables"
                                 className={titulo}
@@ -468,7 +539,10 @@ export default function LegajoDerivacionesDialog({
                         </section>
                     )}
 
-                    <section aria-labelledby="derivaciones-historial">
+                    <section
+                        aria-labelledby="derivaciones-historial"
+                        className={ocultaEnCelular('historial')}
+                    >
                         <h3 id="derivaciones-historial" className={titulo}>
                             Historial de derivaciones
                         </h3>
@@ -499,15 +573,19 @@ export default function LegajoDerivacionesDialog({
                     {puedeIniciar && (
                         <section
                             aria-labelledby="derivaciones-nueva"
-                            className="rounded-xl border border-[#E4E8E5] bg-white p-4 sm:p-5"
+                            className={`sm:rounded-xl sm:border sm:border-[#E4E8E5] sm:bg-white sm:p-5 ${ocultaEnCelular('nueva')}`}
                         >
                             <h3
                                 id="derivaciones-nueva"
-                                className="text-sm font-semibold text-[#173247]"
+                                className="text-sm font-semibold text-[#173247] max-sm:sr-only"
                             >
                                 Nueva derivación
                             </h3>
-                            <form onSubmit={crear} className="mt-4 grid gap-4">
+                            <form
+                                id="form-nueva-derivacion"
+                                onSubmit={crear}
+                                className="grid gap-4 sm:mt-4 [&>*]:min-w-0"
+                            >
                                 <label className="grid gap-2 text-xs font-semibold text-[#2C4A5E]">
                                     Destinatario
                                     <select
@@ -570,7 +648,7 @@ export default function LegajoDerivacionesDialog({
                                         ].map((opcion) => (
                                             <label
                                                 key={opcion.valor}
-                                                className={`flex cursor-pointer gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
+                                                className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-sm transition sm:py-2.5 ${
                                                     form.data.modo ===
                                                     opcion.valor
                                                         ? 'border-[#397461] bg-[#F2F9F4]'
@@ -617,7 +695,7 @@ export default function LegajoDerivacionesDialog({
                                     <InputError message={form.errors.modo} />
                                 </fieldset>
 
-                                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px]">
+                                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px] [&>*]:min-w-0">
                                     <label className="grid gap-2 text-xs font-semibold text-[#2C4A5E]">
                                         Motivo
                                         <Input
@@ -629,7 +707,7 @@ export default function LegajoDerivacionesDialog({
                                                 )
                                             }
                                             placeholder="Ej. Seguimiento especializado"
-                                            className="h-10 border-[#D5D1C6] bg-white text-sm font-normal"
+                                            className="h-11 border-[#D5D1C6] bg-white text-base font-normal sm:h-10 sm:text-sm"
                                             required
                                         />
                                         <InputError
@@ -647,7 +725,7 @@ export default function LegajoDerivacionesDialog({
                                                     event.target.value,
                                                 )
                                             }
-                                            className="h-10 border-[#D5D1C6] bg-white text-sm font-normal"
+                                            className="h-11 border-[#D5D1C6] bg-white text-base font-normal sm:h-10 sm:text-sm"
                                         />
                                         <InputError
                                             message={form.errors.fecha_limite}
@@ -666,13 +744,13 @@ export default function LegajoDerivacionesDialog({
                                             )
                                         }
                                         rows={3}
-                                        className="rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-sm font-normal text-[#2B2F36] outline-none focus:border-[#2C4A5E]"
+                                        className="w-full rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-base font-normal text-[#2B2F36] outline-none focus:border-[#2C4A5E] sm:text-sm"
                                         placeholder="Información que la otra persona necesita para tomar el caso."
                                     />
                                     <InputError message={form.errors.detalle} />
                                 </label>
 
-                                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                                <div className="hidden gap-3 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                                     <MessageSendingIndicator
                                         visible={form.processing}
                                         label="Enviando derivación"
@@ -694,6 +772,30 @@ export default function LegajoDerivacionesDialog({
                         </section>
                     )}
                 </div>
+
+                {puedeIniciar && vistaMovil === 'nueva' && (
+                    <div className="flex items-center gap-3 border-t border-[#E4E8E5] bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:hidden">
+                        {form.processing && (
+                            <MessageSendingIndicator
+                                visible
+                                label="Enviando"
+                                compact
+                                className="w-fit shrink-0"
+                            />
+                        )}
+                        <button
+                            type="submit"
+                            form="form-nueva-derivacion"
+                            disabled={form.processing}
+                            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[#2C4A5E] px-4 text-base font-semibold text-white transition hover:bg-[#1F394B] disabled:opacity-60"
+                        >
+                            <Send size={16} />
+                            {form.processing
+                                ? 'Enviando derivación'
+                                : 'Enviar derivación'}
+                        </button>
+                    </div>
+                )}
             </DialogContent>
         </Dialog>
     );

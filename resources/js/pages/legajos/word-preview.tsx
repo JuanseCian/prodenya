@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Download, FileText } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 
 import legajosRoutes from '@/routes/legajos';
 
@@ -70,11 +70,11 @@ function DatosTabla({ filas }: { filas: [string, string | number | null][] }) {
                         >
                             <th
                                 scope="row"
-                                className="w-1/3 bg-[#EDF3EF] px-4 py-3 text-left font-semibold text-[#173247]"
+                                className="w-2/5 bg-[#EDF3EF] px-3 py-3 text-left align-top font-semibold text-[#173247] sm:w-1/3 sm:px-4"
                             >
                                 {etiqueta}
                             </th>
-                            <td className="px-4 py-3 text-[#2B2F36]">
+                            <td className="px-3 py-3 [overflow-wrap:anywhere] text-[#2B2F36] sm:px-4">
                                 {mostrar(valor)}
                             </td>
                         </tr>
@@ -116,12 +116,12 @@ export default function WordPreview({ legajo, downloadUrl }: Props) {
     return (
         <>
             <Head title={`Previsualización · Legajo ${legajo.numero_legajo}`} />
-            <main className="admin-page-shell min-h-screen bg-background px-4 py-6 sm:px-6 lg:px-8">
+            <main className="admin-page-shell min-h-screen bg-background px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
                 <div className="mx-auto max-w-5xl">
                     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <Link
                             href={legajosRoutes.index().url}
-                            className="inline-flex items-center gap-2 self-start text-sm font-semibold text-[#2C4A5E] hover:text-[#173247]"
+                            className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-[#2C4A5E] hover:text-[#173247] sm:min-h-0"
                         >
                             <ArrowLeft size={17} />
                             Volver a legajos
@@ -129,30 +129,23 @@ export default function WordPreview({ legajo, downloadUrl }: Props) {
                         <a
                             href={downloadUrl}
                             download
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2C4A5E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#173247]"
+                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#2C4A5E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#173247]"
                         >
                             <Download size={17} />
                             Descargar Word
                         </a>
                     </div>
 
-                    <div className="mb-4 flex items-center gap-3 rounded-xl border border-[#C9D6D1] bg-white px-4 py-3 text-sm text-[#5B6B66] shadow-sm">
-                        <FileText
-                            className="shrink-0 text-[#56735b]"
-                            size={20}
-                        />
-                        <span>
-                            Esta es la previsualización del documento que se
-                            descargará.
-                        </span>
-                    </div>
+                    <p className="mb-4 text-sm text-[#5d6f78]">
+                        Vista previa del documento Word.
+                    </p>
 
-                    <article className="rounded-2xl border border-[#C9D6D1] bg-white px-5 py-8 shadow-[0_18px_50px_rgba(23,50,71,0.12)] sm:px-10 sm:py-10">
+                    <article className="rounded-2xl border border-[#C9D6D1] bg-white px-4 py-6 shadow-sm sm:px-10 sm:py-10">
                         <header className="border-b border-[#C9D6D1] pb-6 text-center">
                             <p className="text-xs font-bold tracking-[0.16em] text-[#56735b] uppercase">
                                 PRODENYA · Promoción y Protección de Derechos
                             </p>
-                            <h1 className="mt-4 text-3xl font-bold text-[#173247]">
+                            <h1 className="mt-4 text-2xl font-bold break-words text-[#173247] sm:text-3xl">
                                 Legajo N.º {legajo.numero_legajo}
                             </h1>
                             <p className="mt-2 text-lg text-[#2C4A5E]">
@@ -358,7 +351,7 @@ export default function WordPreview({ legajo, downloadUrl }: Props) {
                         <a
                             href={downloadUrl}
                             download
-                            className="inline-flex items-center gap-2 rounded-lg border border-[#2C4A5E] px-4 py-2.5 text-sm font-semibold text-[#2C4A5E] transition hover:bg-[#EAF3ED]"
+                            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#2C4A5E] px-4 py-2.5 text-sm font-semibold text-[#2C4A5E] transition hover:bg-[#EAF3ED] sm:w-auto"
                         >
                             <Download size={17} />
                             Descargar este documento

@@ -181,21 +181,12 @@
         .brand__descriptor { color: rgba(255, 255, 255, 0.58); font-size: calc(0.67rem + 2px); margin-top: 2px; }
 
         .brand-panel__content { margin: auto 0; max-width: 300px; padding: 60px 0; }
-        .eyebrow { color: #9bd2b3; font-size: calc(0.68rem + 2px); font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
         .brand-panel h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.15rem, 4vw, 3.45rem); font-weight: 400; letter-spacing: -0.055em; line-height: 0.98; margin: 16px 0 20px; }
         .brand-panel__lead { color: rgba(255, 255, 255, 0.72); font-size: calc(0.92rem + 2px); line-height: 1.7; margin: 0; max-width: 275px; }
 
-        .trust-list { display: grid; gap: 13px; list-style: none; margin: 30px 0 0; padding: 0; }
-        .trust-list li { align-items: center; color: rgba(255, 255, 255, 0.77); display: flex; font-size: calc(0.76rem + 2px); gap: 10px; }
-        .trust-list__dot { background: #8bc5a5; border-radius: 50%; box-shadow: 0 0 0 5px rgba(139, 197, 165, 0.12); height: 6px; width: 6px; }
         .brand-panel__footer { border-top: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.54); font-size: calc(0.68rem + 2px); padding-top: 18px; }
 
         .auth-panel { display: flex; flex-direction: column; padding: 36px clamp(32px, 5vw, 70px); }
-        .auth-panel__header { align-items: center; display: flex; justify-content: space-between; gap: 12px; }
-        .auth-panel__section { color: var(--muted); font-size: calc(0.69rem + 2px); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-        .auth-panel__tools { align-items: center; display: flex; gap: 12px; }
-        .auth-panel__secure { align-items: center; color: var(--accent); display: inline-flex; font-size: calc(0.7rem + 2px); gap: 6px; }
-        .secure-dot { background: var(--accent); border-radius: 50%; height: 6px; width: 6px; }
 
         .auth-panel__content { margin: auto 0; max-width: 470px; width: 100%; }
         .auth-view { animation: auth-enter 260ms ease both; }
@@ -274,7 +265,6 @@
             .brand-panel__content { margin: 38px 0 0; padding: 0; }
             .brand-panel h1 { font-size: calc(2.25rem + 2px); margin: 12px 0; }
             .brand-panel__lead { font-size: calc(0.8rem + 2px); max-width: 420px; }
-            .trust-list { display: none; }
             .brand-panel__footer { display: none; }
             .auth-panel { padding: 30px 26px 25px; }
             .auth-panel__content { margin: 30px 0 0; max-width: none; }
@@ -290,7 +280,6 @@
             .brand-panel h1 { font-size: calc(2rem + 2px); }
             .brand-panel__lead { font-size: calc(0.75rem + 2px); line-height: 1.5; }
             .auth-panel { padding: 24px 18px 22px; }
-            .auth-panel__secure { font-size: 0; gap: 0; }
             .auth-view__heading h2 { font-size: calc(2rem + 2px); }
             .form-grid { gap: 14px; grid-template-columns: 1fr; }
             .security-checks { grid-template-columns: 1fr; }
@@ -314,7 +303,7 @@
     >
         <section class="brand-panel" aria-label="Información de PRODENYA">
             <div class="brand-panel__top">
-                <a class="brand" href="{{ route('home') }}" aria-label="Ir al inicio de PRODENYA">
+                <a class="brand" href="{{ route('home') }}">
                     <span class="brand__mark" aria-hidden="true">PD</span>
                     <span>
                         <span class="brand__name">PRODENYA</span>
@@ -324,7 +313,6 @@
             </div>
 
             <div class="brand-panel__content">
-                <span class="eyebrow">Acceso institucional</span>
                 <h1>PRODENYA</h1>
                 <p class="brand-panel__lead">Promoción y Protección de Derechos.</p>
             </div>
@@ -333,18 +321,10 @@
         </section>
 
         <section class="auth-panel" aria-label="Acceso a PRODENYA">
-            <header class="auth-panel__header">
-                <span class="auth-panel__section">Cuenta de usuario</span>
-                <div class="auth-panel__tools">
-                    <span class="auth-panel__secure"><span class="secure-dot" aria-hidden="true"></span>Acceso protegido</span>
-                </div>
-            </header>
-
             <div class="auth-panel__content">
                 <div class="auth-view" data-auth-view="login" @if ($showRegister) hidden @endif>
                     <div class="auth-view__heading">
-                        <h2>Bienvenido/a</h2>
-                        <p>Ingresá con tus credenciales.</p>
+                        <h2>Iniciar sesión</h2>
                     </div>
 
                     @if ($teamInvitation)

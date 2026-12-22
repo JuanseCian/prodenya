@@ -220,7 +220,7 @@ export default function SelectorBarrio({
                                     elegir(barrio);
                                 }}
                                 onMouseEnter={() => setActivo(index)}
-                                className={`cursor-pointer rounded-md px-3 py-1.5 ${
+                                className={`cursor-pointer rounded-md px-3 py-2.5 sm:py-1.5 ${
                                     index === activo
                                         ? 'bg-[#EAF2EE] text-[#173247]'
                                         : ''

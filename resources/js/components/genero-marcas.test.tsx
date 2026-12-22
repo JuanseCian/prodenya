@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import GeneroMarcas from '@/components/genero-marcas';
-import type {MarcasGenero} from '@/components/genero-marcas';
+import type { MarcasGenero } from '@/components/genero-marcas';
 
 const persona = (cambios: Partial<MarcasGenero['personas'][number]> = {}) => ({
     rol: 'Madre',
@@ -60,5 +60,27 @@ describe('GeneroMarcas', () => {
         expect(
             screen.getByText('Sin registros en la Dirección de Género.'),
         ).toBeInTheDocument();
+    });
+
+    it('dentro de otra tarjeta muestra el bloque sin tarjeta propia', () => {
+        const { container } = render(
+            <GeneroMarcas
+                marcas={{
+                    estado: 'encontrado',
+                    personas: [persona({ victima: { casos: 1, abiertos: 1 } })],
+                }}
+                tituloClassName=""
+                fontHeading=""
+                embebida
+            />,
+        );
+
+        expect(
+            screen.getByRole('heading', { name: 'Dirección de Género' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('Víctima en caso de género · abierto'),
+        ).toBeInTheDocument();
+        expect(container.querySelector('[data-slot="card"]')).toBeNull();
     });
 });

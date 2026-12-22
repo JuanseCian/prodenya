@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { FolderOpen, Search, UserPlus } from 'lucide-react';
+import { Search, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import Paginacion from '@/components/paginacion-listado';
@@ -72,22 +72,14 @@ export default function PersonasIndex({
                 className="admin-page-shell min-h-screen bg-background px-4 py-7 sm:px-6 sm:py-9 lg:px-8"
                 style={{ fontFamily: FONT_BODY }}
             >
-                <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#56735b] uppercase">
-                            <span>Personas</span>
-                            <span className="text-[#B4C1B8]">/</span>
-                            <span className="text-[#2B2F36]/70">Listado</span>
-                        </div>
                         <h1
-                            className="mt-3 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl"
+                            className="text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl"
                             style={{ fontFamily: FONT_HEADING }}
                         >
                             Personas registradas
                         </h1>
-                        <p className="mt-2 text-sm text-[#2B2F36]/70">
-                            Buscá por nombre, apellido o DNI.
-                        </p>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
@@ -95,7 +87,6 @@ export default function PersonasIndex({
                             href="/legajos"
                             className="inline-flex h-11 items-center gap-2 rounded-md border border-[#D5D1C6] bg-white px-4 text-sm font-semibold text-[#2C4A5E] transition hover:border-[#2C4A5E]/40"
                         >
-                            <FolderOpen size={16} />
                             Ver legajos
                         </Link>
                         <Link
@@ -117,8 +108,8 @@ export default function PersonasIndex({
                     </div>
                 )}
 
-                <Card className="overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                    <div className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:px-6">
+                <Card className="gap-0 overflow-hidden border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                    <div className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-6">
                         <div className="relative max-w-md">
                             <Search
                                 size={16}
@@ -130,6 +121,7 @@ export default function PersonasIndex({
                                     setBuscar(event.target.value)
                                 }
                                 placeholder="Buscar por nombre, apellido o DNI…"
+                                aria-label="Buscar personas"
                                 className="h-11 border-[#D5D1C6] bg-white pl-10 text-[#2B2F36] shadow-none focus-visible:border-[#2C4A5E] focus-visible:ring-[#2C4A5E]/20"
                             />
                         </div>
@@ -140,15 +132,15 @@ export default function PersonasIndex({
                             <div className="px-6 py-16 text-center">
                                 <p className="text-sm font-semibold text-[#2B2F36]">
                                     {filtros.buscar
-                                        ? 'No se encontraron personas con esa búsqueda.'
-                                        : 'Todavía no hay personas registradas.'}
+                                        ? 'No hay resultados para esa búsqueda.'
+                                        : 'No hay personas registradas.'}
                                 </p>
                                 {!filtros.buscar && (
                                     <Link
                                         href="/personas/nueva"
                                         className="mt-3 inline-block text-sm font-semibold text-[#2C4A5E] underline"
                                     >
-                                        Registrar la primera persona
+                                        Registrar persona
                                     </Link>
                                 )}
                             </div>

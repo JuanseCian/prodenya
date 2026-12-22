@@ -7,9 +7,9 @@
     4<span>0</span>4
 @endsection
 
-@section('heading', 'No encontramos lo que buscás')
+@section('heading', 'Página no encontrada')
 
-@section('message', 'La dirección puede estar mal escrita, o la página se movió o ya no existe. Volvé al inicio para seguir trabajando.')
+@section('message', 'La dirección no existe o la página se movió.')
 
 @section('actions')
     @include('errors.partials.acciones')

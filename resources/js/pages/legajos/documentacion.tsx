@@ -1,10 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    Download,
-    Trash2,
-    Upload,
-} from 'lucide-react';
+import { ArrowLeft, Download, Trash2, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import ResumenErrores from '@/components/resumen-errores';

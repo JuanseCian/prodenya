@@ -18,6 +18,7 @@ import type {
     FormularioPlanillas,
     TipoPlanilla,
 } from '@/components/auh-planilla-dialog';
+import { EnlaceReuna } from '@/components/reuna-carga';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,6 +56,8 @@ export interface AuhResumen {
 
 interface Props {
     legajoId: number;
+    /** Muestra el acceso para bajar cada archivo para REUNA. */
+    reuna?: boolean;
     auh: AuhResumen;
     puedeGestionar: boolean;
 }
@@ -80,7 +83,12 @@ const formatSize = (bytes: number): string =>
 const primerError = (errores: Errores): string | undefined =>
     errores.archivo ?? errores.descripcion ?? errores.tipo ?? errores.auh;
 
-export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
+export default function AuhModule({
+    legajoId,
+    auh,
+    puedeGestionar,
+    reuna = false,
+}: Props) {
     const [subiendoTipo, setSubiendoTipo] = useState<string | null>(null);
     const [errorPorTipo, setErrorPorTipo] = useState<Record<string, string>>(
         {},
@@ -193,17 +201,27 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
     };
 
     const botonArchivo = (archivo: AuhArchivo) => (
-        <a
-            href={archivo.descarga_url}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:min-h-0"
-        >
-            <Download className="size-3.5 shrink-0" />
-            <span className="truncate">{archivo.nombre}</span>
-            <span className="shrink-0 font-normal text-[#616c7c]">
-                {formatSize(archivo.tamanio)}
-                {archivo.subido_en && ` · ${formatDate(archivo.subido_en)}`}
-            </span>
-        </a>
+        <span className="inline-flex max-w-full flex-wrap gap-1.5">
+            <a
+                href={archivo.descarga_url}
+                className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-[#DCE3DF] bg-white px-3 py-2 text-xs font-semibold text-[#2C4A5E] transition hover:bg-[#F4F6F5] sm:min-h-0"
+            >
+                <Download className="size-3.5 shrink-0" />
+                <span className="truncate">{archivo.nombre}</span>
+                <span className="shrink-0 font-normal text-[#616c7c]">
+                    {formatSize(archivo.tamanio)}
+                    {archivo.subido_en && ` · ${formatDate(archivo.subido_en)}`}
+                </span>
+            </a>
+            {reuna && (
+                <EnlaceReuna
+                    legajoId={legajoId}
+                    tipo="auh_archivo"
+                    id={archivo.id}
+                    nombre={archivo.nombre}
+                />
+            )}
+        </span>
     );
 
     const filaDocumento = (tipo: string) => {
@@ -291,7 +309,7 @@ export default function AuhModule({ legajoId, auh, puedeGestionar }: Props) {
                         />
                         <label
                             htmlFor={inputId}
-                            className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg px-3 sm:h-9 text-xs font-semibold transition ${
+                            className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-semibold transition sm:h-9 ${
                                 archivo
                                     ? 'border border-[#DCE3DF] bg-white text-[#2C4A5E] hover:bg-[#F4F6F5]'
                                     : 'bg-[#2C4A5E] text-white hover:bg-[#173247]'

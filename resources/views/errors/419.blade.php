@@ -3,7 +3,7 @@
 @section('title', 'Sesión vencida')
 @section('code')4<span>1</span>9@endsection
 @section('heading', 'Tu sesión venció')
-@section('message', 'Pasó mucho tiempo sin actividad y, por seguridad, la página expiró. Volvé a cargarla o ingresá de nuevo para continuar.')
+@section('message', 'Por seguridad, la página expiró. Recargala o ingresá de nuevo.')
 
 @section('actions')
     <button type="button" class="error-button error-button--primary" onclick="window.location.reload()">Recargar página</button>

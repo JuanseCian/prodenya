@@ -35,18 +35,6 @@
         </div>
 
         <address class="flex flex-col gap-x-6 gap-y-2.5 py-6 text-sm not-italic sm:flex-row sm:flex-wrap" aria-label="Contacto institucional">
-            <a href="{{ route('legal.ubicacion') }}" target="_blank" rel="noopener" class="{{ $enlaceDato }}">
-                <i class="bi bi-geo-alt mt-px text-[#9ccfb2]" aria-hidden="true"></i>
-                {{ $institucion['direccion'] }}, {{ $institucion['ciudad'] }}
-            </a>
-            <span class="{{ $dato }}">
-                <i class="bi bi-clock mt-px text-[#9ccfb2]" aria-hidden="true"></i>
-                {{ $institucion['horario'] }}
-            </span>
-            <a href="mailto:{{ $institucion['email'] }}" class="{{ $enlaceDato }} break-all">
-                <i class="bi bi-envelope mt-px text-[#9ccfb2]" aria-hidden="true"></i>
-                {{ $institucion['email'] }}
-            </a>
             @if ($telefono)
                 <a href="{{ $telefonoHref }}" class="{{ $enlaceDato }}">
                     <i class="bi bi-telephone mt-px text-[#9ccfb2]" aria-hidden="true"></i>

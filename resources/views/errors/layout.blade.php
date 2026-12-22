@@ -16,8 +16,7 @@
         .error-body { padding: 30px 32px 34px; }
         .error-code { color: #173247; font-size: calc(4.5rem + 2px); font-weight: 800; letter-spacing: -0.06em; line-height: 1; margin: 0; }
         .error-code span { color: #397461; }
-        .error-eyebrow { color: #397461; font-size: calc(0.68rem + 2px); font-weight: 800; letter-spacing: 0.16em; margin: 14px 0 0; text-transform: uppercase; }
-        .error-title { font-size: calc(1.35rem + 2px); font-weight: 700; letter-spacing: -0.03em; margin: 8px 0 0; }
+        .error-title { font-size: calc(1.35rem + 2px); font-weight: 700; letter-spacing: -0.03em; margin: 14px 0 0; }
         .error-text { color: #5d727e; font-size: calc(0.9rem + 2px); line-height: 1.55; margin: 10px auto 0; max-width: 380px; }
         .error-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
         .error-button { align-items: center; border-radius: 12px; cursor: pointer; display: inline-flex; font: inherit; font-size: calc(0.85rem + 2px); font-weight: 700; gap: 8px; padding: 11px 18px; text-decoration: none; transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
@@ -48,7 +47,6 @@
 
         <div class="error-body">
             <p class="error-code">@yield('code')</p>
-            <p class="error-eyebrow">@yield('title')</p>
             <h1 class="error-title">@yield('heading')</h1>
             <p class="error-text">@yield('message')</p>
 

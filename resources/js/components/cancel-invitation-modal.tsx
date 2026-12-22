@@ -53,7 +53,9 @@ export default function CancelInvitationModal({
 
                 <DialogFooter className="gap-2">
                     <DialogClose asChild>
-                        <Button variant="secondary">Conservar invitación</Button>
+                        <Button variant="secondary">
+                            Conservar invitación
+                        </Button>
                     </DialogClose>
 
                     <Button

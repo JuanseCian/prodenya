@@ -802,12 +802,12 @@ function ListaCambios({ cambios }: { cambios: Cambio[] }) {
                                     {cambio.antes}
                                 </span>
                             ) : (
-                                <span className="text-xs text-[#9aa9ae] italic">
+                                <span className="text-xs text-[#5f6f76] italic">
                                     Sin dato
                                 </span>
                             )}
                             <ArrowRight
-                                className="size-3.5 text-[#a7b4b9]"
+                                className="size-3.5 text-[#5d6f78]"
                                 aria-label="cambió a"
                             />
                             {cambio.despues ? (
@@ -896,7 +896,7 @@ function DetalleEvento({
             cambios.length > 0 ? (
                 <ListaCambios cambios={cambios} />
             ) : (
-                <p className="px-4 py-3 text-sm text-[#71828a]">
+                <p className="px-4 py-3 text-sm text-[#5d6f78]">
                     El sistema guardó el registro de nuevo, pero ningún dato
                     visible cambió. Suele pasar con actualizaciones automáticas,
                     como la sincronización del correo.
@@ -923,7 +923,7 @@ function DetalleEvento({
         );
     } else {
         contenido = (
-            <p className="px-4 py-3 text-sm text-[#71828a]">
+            <p className="px-4 py-3 text-sm text-[#5d6f78]">
                 {esPuntaje
                     ? `El sistema otorgó estos puntos automáticamente${evento.descripcion ? ` por: ${evento.descripcion.replace(/\.$/, '').toLowerCase()}` : ''}.`
                     : 'Esta acción no modificó ningún dato. Quedó registrada para saber quién la hizo y cuándo.'}
@@ -1033,9 +1033,9 @@ function FilaEvento({
         <li>
             <div className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-[#f6fbf8] sm:px-5">
                 <span
-                    className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${estilo.className}`}
+                    className={`hidden size-8 shrink-0 items-center justify-center rounded-lg sm:flex ${estilo.className}`}
                 >
-                    <Icono className="size-4" />
+                    <Icono className="size-4" aria-hidden="true" />
                 </span>
                 <button
                     type="button"
@@ -1043,7 +1043,7 @@ function FilaEvento({
                     aria-expanded={abierto}
                     className="min-w-0 flex-1 text-left"
                 >
-                    <span className="block truncate text-sm text-[#405a66]">
+                    <span className="line-clamp-2 text-sm text-[#405a66] sm:block sm:truncate">
                         <UserAvatar
                             name={evento.usuario}
                             src={evento.usuario_avatar}
@@ -1110,7 +1110,7 @@ function FilaEvento({
                     type="button"
                     onClick={onToggle}
                     aria-label={abierto ? 'Ocultar detalle' : 'Ver detalle'}
-                    className="shrink-0 rounded p-0.5 text-[#a7b4b9] hover:bg-[#eef4f1] hover:text-[#397461]"
+                    className="grid size-11 shrink-0 place-items-center rounded text-[#5d6f78] hover:bg-[#eef4f1] hover:text-[#397461] sm:size-7"
                 >
                     <ChevronDown
                         className={`size-4 transition-transform ${abierto ? 'rotate-180' : ''}`}
@@ -1123,6 +1123,16 @@ function FilaEvento({
                     referencias={referencias}
                     cambios={cambios}
                 />
+            )}
+            {abierto && legajo && (
+                <div className="px-4 pb-3 sm:hidden">
+                    <Link
+                        href={verLegajo(legajo.id).url}
+                        className="inline-flex min-h-11 items-center rounded-md border border-[#dce8e3] px-4 text-sm font-semibold text-[#397461] hover:bg-[#e9f4ee]"
+                    >
+                        Abrir legajo {legajo.numero}
+                    </Link>
+                </div>
             )}
         </li>
     );
@@ -1204,9 +1214,8 @@ export default function Auditoria({
                             <h1 className="text-2xl font-semibold tracking-tight text-[#162b3a]">
                                 Auditoría
                             </h1>
-                            <p className="mt-1 text-sm text-[#71828a]">
-                                Quién hizo qué y cuándo. Tocá un movimiento para
-                                ver exactamente qué cambió.
+                            <p className="mt-1 text-sm text-[#5d6f78]">
+                                Tocá un movimiento para ver qué cambió.
                             </p>
                         </div>
                         <span className="rounded-full bg-[#e9f4ee] px-3 py-1 text-xs font-semibold text-[#397461] tabular-nums">
@@ -1215,7 +1224,7 @@ export default function Auditoria({
                         </span>
                     </header>
 
-                    <div className="overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-[0_10px_30px_rgba(21,52,72,0.05)]">
+                    <div className="overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-sm">
                         <div className="sticky top-0 z-10 space-y-2.5 border-b border-[#e1ece6] bg-white px-4 py-3 sm:px-5">
                             <div className="relative">
                                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#397461]/60" />
@@ -1226,14 +1235,14 @@ export default function Auditoria({
                                         setBuscar(event.target.value)
                                     }
                                     placeholder="Buscar por usuario, acción o tipo de registro…"
-                                    className="h-9 w-full rounded-lg border border-[#dce8e3] bg-[#f8fbf9] pr-9 pl-9 text-sm text-[#294455] outline-none placeholder:text-[#9aa9ae] focus:border-[#7db493] focus:bg-white focus:ring-2 focus:ring-[#d8eee0]"
+                                    className="h-11 w-full rounded-lg border border-[#dce8e3] bg-[#f8fbf9] pr-11 pl-9 text-sm text-[#294455] outline-none placeholder:text-[#5f6f76] focus:border-[#7db493] focus:bg-white focus:ring-2 focus:ring-[#d8eee0] sm:h-9"
                                 />
                                 {buscar && (
                                     <button
                                         type="button"
                                         onClick={() => setBuscar('')}
                                         aria-label="Limpiar búsqueda"
-                                        className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-[#5f6f76] hover:bg-[#eef4f1] hover:text-[#397461]"
+                                        className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded text-[#5f6f76] hover:bg-[#eef4f1] hover:text-[#397461] sm:size-7"
                                     >
                                         <X className="size-3.5" />
                                     </button>
@@ -1252,7 +1261,7 @@ export default function Auditoria({
                                             onClick={() =>
                                                 navegar(buscar, item.value)
                                             }
-                                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${activa ? 'bg-[#397461] text-white' : 'text-[#5e747d] hover:bg-[#eef6f1] hover:text-[#397461]'}`}
+                                            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition sm:min-h-8 sm:px-2.5 ${activa ? 'bg-[#397461] text-white' : 'text-[#5e747d] hover:bg-[#eef6f1] hover:text-[#397461]'}`}
                                         >
                                             {Icono && (
                                                 <Icono className="size-3.5" />
@@ -1272,10 +1281,10 @@ export default function Auditoria({
                                         ? 'No encontramos movimientos con esos filtros'
                                         : 'Todavía no hay movimientos registrados'}
                                 </p>
-                                <p className="mt-1 text-xs text-[#71828a]">
+                                <p className="mt-1 text-xs text-[#5d6f78]">
                                     {hayFiltros
                                         ? `Probá con otra búsqueda${seccion !== 'todas' ? ` o salí de la sección “${nombreSeccion}”` : ''}.`
-                                        : 'Cada acción que se realice en el sistema va a aparecer acá.'}
+                                        : 'Las acciones del sistema se registran acá.'}
                                 </p>
                                 {hayFiltros && (
                                     <button
@@ -1284,7 +1293,7 @@ export default function Auditoria({
                                             setBuscar('');
                                             navegar('', 'todas');
                                         }}
-                                        className="mt-4 rounded-md border border-[#dce8e3] px-3 py-1.5 text-xs font-semibold text-[#397461] hover:bg-[#eef6f1]"
+                                        className="mt-4 min-h-11 rounded-md border border-[#dce8e3] px-4 py-1.5 text-xs font-semibold text-[#397461] hover:bg-[#eef6f1]"
                                     >
                                         Quitar filtros
                                     </button>
@@ -1293,9 +1302,9 @@ export default function Auditoria({
                         ) : (
                             grupos.map((grupo, indice) => (
                                 <section key={`${grupo.dia}-${indice}`}>
-                                    <h2 className="border-b border-[#edf3f0] bg-[#f6faf8] px-4 py-1.5 text-[11px] font-bold tracking-[0.08em] text-[#71828a] uppercase sm:px-5">
+                                    <h2 className="border-b border-[#edf3f0] bg-[#f6faf8] px-4 py-1.5 text-[11px] font-bold tracking-[0.08em] text-[#5d6f78] uppercase sm:px-5">
                                         {grupo.dia}
-                                        <span className="ml-2 font-medium tracking-normal text-[#a7b4b9] normal-case">
+                                        <span className="ml-2 font-medium tracking-normal text-[#5d6f78] normal-case">
                                             {grupo.eventos.length}
                                         </span>
                                     </h2>

@@ -18,6 +18,6 @@ return [
     'ciudad' => 'San Nicolás de los Arroyos, Buenos Aires',
     'email' => env('INSTITUCION_EMAIL', 'prodenya.sn@gmail.com'),
     'telefono' => env('INSTITUCION_TELEFONO'),
-    'horario' => 'Lunes a viernes de 08:00 a 14:00',
+    'horario' => '',
     'sitio_municipal' => 'https://www.sannicolas.gob.ar',
 ];

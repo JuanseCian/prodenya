@@ -158,13 +158,14 @@ test('the sidebar groups the modules by task and only shows administration to ad
         ->assertSeeInOrder(['Correo institucional', 'Administración', 'Panel administrativo', 'Auditoría']);
 });
 
-test('the mobile bottom bar shows the four main modules of each role and the rest go to the sheet', function () {
+test('the mobile bottom bar shows the four main modules of each role and the side menu repeats every option', function () {
     DB::table('roles')->insert([
         ['id' => 2, 'nombre' => 'operador', 'descripcion' => 'Carga', 'creado_en' => now()],
         ['id' => 5, 'nombre' => 'profesional', 'descripcion' => 'Intervenciones', 'creado_en' => now()],
     ]);
     $barra = fn (string $html): string => Str::between($html, 'class="site-mobile-bottom-nav"', '</nav>');
-    $hoja = fn (string $html): string => Str::between($html, 'class="site-sheet-body"', 'class="site-sheet-account"');
+    $hoja = fn (string $html): string => Str::between($html, 'class="site-sheet-body"', 'site-sheet-account"');
+    $cuentaHoja = fn (string $html): string => Str::between($html, 'site-sheet-account"', 'class="site-sheet-foot"');
 
     $html = $this->actingAs(User::factory()->create(['rol_id' => 5]))->get(route('profile.edit'))->getContent();
 
@@ -172,15 +173,19 @@ test('the mobile bottom bar shows the four main modules of each role and the res
         ->toContain(route('home').'"', route('legajos.index').'"', route('tareas.index').'"', route('actas.index').'"', 'data-sheet-open')
         ->not->toContain(route('agenda.index').'"')
         ->not->toContain(route('comunicacion.index').'"')
-        ->and($hoja($html))->toContain(route('estadisticas').'"')
+        ->and($hoja($html))->toContain(route('home').'"', route('legajos.index').'"', route('tareas.index').'"', route('actas.index').'"', route('estadisticas').'"')
         ->not->toContain(route('agenda.index').'"')
-        ->not->toContain(route('comunicacion.index').'"');
+        ->not->toContain(route('comunicacion.index').'"')
+        ->and($cuentaHoja($html))->toContain(route('comunicacion.index').'"', route('agenda.index').'"', route('profile.edit').'"')
+        ->and($html)->toContain('action="'.route('logout').'" class="site-sheet-foot"');
 
     $html = $this->actingAs(User::factory()->create(['rol_id' => 2]))->get(route('profile.edit'))->getContent();
 
     expect($barra($html))
         ->toContain(route('tareas.index').'"', route('actas.index').'"')
-        ->not->toContain(route('comunicacion.index').'"');
+        ->not->toContain(route('comunicacion.index').'"')
+        ->and($cuentaHoja($html))->toContain(route('comunicacion.index').'"')
+        ->not->toContain(route('agenda.index').'"');
 });
 
 test('the user menu holds notifications, messages and agenda according to the role', function () {

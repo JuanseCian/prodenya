@@ -137,7 +137,6 @@
                                 <td colspan="6" class="px-5 py-14 text-center">
                                     <i class="bi bi-megaphone text-3xl text-slate-300"></i>
                                     <p class="mt-3 text-sm font-semibold text-slate-500">No hay avisos para mostrar.</p>
-                                    <p class="mt-1 text-xs text-slate-500">Podés crear el primero con el botón superior.</p>
                                 </td>
                             </tr>
                         @endforelse

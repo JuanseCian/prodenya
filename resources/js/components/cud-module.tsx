@@ -1,13 +1,9 @@
 import { Link, useForm } from '@inertiajs/react';
-import {
-    Download,
-    ExternalLink,
-    FileCheck2,
-    Upload,
-} from 'lucide-react';
+import { Download, ExternalLink, FileCheck2, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { EnlaceReuna } from '@/components/reuna-carga';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,6 +39,8 @@ export interface CudResumen {
 
 interface Props {
     legajoId: number;
+    /** Muestra el acceso para bajar cada archivo para REUNA. */
+    reuna?: boolean;
     cud: CudResumen | null;
     puedeGestionar: boolean;
 }
@@ -84,7 +82,12 @@ const formatSize = (bytes: number): string => {
 const etiquetaArchivo = (tipo: CudArchivo['tipo']): string =>
     tipo === 'receta' ? 'Recetas' : `CUD ${tipo}`;
 
-export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
+export default function CudModule({
+    legajoId,
+    cud,
+    puedeGestionar,
+    reuna = false,
+}: Props) {
     const [open, setOpen] = useState(false);
     const form = useForm<FormData>({
         numero_cud: cud?.numero_cud ?? '',
@@ -259,6 +262,14 @@ export default function CudModule({ legajoId, cud, puedeGestionar }: Props) {
                                                 >
                                                     <Download className="size-4" />
                                                 </a>
+                                                {reuna && (
+                                                    <EnlaceReuna
+                                                        legajoId={legajoId}
+                                                        tipo="cud_archivo"
+                                                        id={archivo.id}
+                                                        nombre={archivo.nombre}
+                                                    />
+                                                )}
                                             </div>
                                         ))
                                     ) : (

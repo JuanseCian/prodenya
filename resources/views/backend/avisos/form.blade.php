@@ -68,7 +68,7 @@
                 <div>
                     <label for="url" class="mb-2 block text-sm font-bold text-slate-700">Enlace (opcional)</label>
                     <input id="url" type="text" name="url" value="{{ old('url', $aviso?->url) }}" maxlength="255" placeholder="https://..." class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 outline-none transition focus:border-[#78AD8C] focus:ring-2 focus:ring-[#78AD8C]">
-                    <p class="mt-1.5 text-xs text-slate-500">Si lo completás, al tocar la notificación el usuario será redirigido a esta dirección.</p>
+                    <p class="mt-1.5 text-xs text-slate-500">Opcional. Al tocar la notificación se abre esta dirección.</p>
                     @error('url')<p class="mt-1.5 text-xs font-semibold text-rose-600">{{ $message }}</p>@enderror
                 </div>
             </div>

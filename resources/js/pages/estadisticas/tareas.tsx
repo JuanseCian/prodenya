@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import { CheckCircle2 } from 'lucide-react';
 
 import { useFiltroCruzado } from '@/components/estadisticas-filtros';
 import {
@@ -58,7 +57,6 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                             label="Completadas"
                             value={props.kpis.tareasCompletadas}
                             detail={`${cumplimiento}% de cumplimiento`}
-                            icon={CheckCircle2}
                             tone="green"
                             delta={delta('tareasCompletadas')}
                             deltaLabel={deltaLabel}

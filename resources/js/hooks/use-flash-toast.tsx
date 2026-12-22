@@ -52,8 +52,7 @@ export function useFlashToast(): void {
             }
 
             const errors = event.detail.page.props.errors as
-                | Record<string, unknown>
-                | undefined;
+                Record<string, unknown> | undefined;
             const error = errors
                 ? Object.values(errors).find((value) => value)
                 : null;

@@ -1,10 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
-import {
-    AlertTriangle,
-    ExternalLink,
-    Link2,
-    RefreshCw,
-} from 'lucide-react';
+import { AlertTriangle, ExternalLink, Link2, RefreshCw } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import InputError from '@/components/input-error';

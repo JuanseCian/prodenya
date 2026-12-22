@@ -8,10 +8,12 @@ use App\Http\Controllers\GrupoFamiliarController;
 use App\Http\Controllers\IntervencionController;
 use App\Http\Controllers\LegajoController;
 use App\Http\Controllers\MedidaAbrigoController;
+use App\Http\Controllers\ReunaController;
 use App\Models\Auh;
 use App\Models\Barrio;
 use App\Models\Localidad;
 use App\Models\Persona;
+use App\Services\Reuna\ReunaDocumentosService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +42,28 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/legajos/{legajo}/problematica', [LegajoController::class, 'cambiarProblematica'])->name('legajos.problematica.cambiar')->whereNumber('legajo');
         Route::post('/legajos/{legajo}/entramados', [LegajoController::class, 'vincularEntramados'])->name('legajos.entramados.vincular')->whereNumber('legajo');
         Route::post('/legajos/{legajo}/entramados/problematica', [LegajoController::class, 'problematicaDesdeEntramados'])->name('legajos.entramados.problematica')->whereNumber('legajo');
+    });
+
+    // ── REUNA: preparar el legajo y sus documentos para el registro provincial ──
+    Route::middleware('rol:admin,coordinador,profesional,administrativo')->group(function () {
+        Route::get('/legajos/{legajo}/reuna', [ReunaController::class, 'legajo'])
+            ->name('legajos.reuna')->whereNumber('legajo');
+        Route::get('/legajos/{legajo}/reuna/ficha', [ReunaController::class, 'ficha'])
+            ->name('legajos.reuna.ficha')->whereNumber('legajo');
+        Route::get('/legajos/{legajo}/reuna/paquete', [ReunaController::class, 'paquete'])
+            ->name('legajos.reuna.paquete')->whereNumber('legajo');
+        Route::get('/legajos/{legajo}/reuna/documentos/{tipo}/{id}', [ReunaController::class, 'documento'])
+            ->name('legajos.reuna.documento')->whereNumber(['legajo', 'id'])
+            ->whereIn('tipo', array_values(array_diff(array_keys(ReunaDocumentosService::TIPOS), ['legajo'])));
+    });
+
+    Route::middleware('rol:admin,administrativo')->group(function () {
+        Route::get('/reuna/pendientes', [ReunaController::class, 'pendientes'])->name('reuna.pendientes');
+        Route::get('/reuna/pendientes/paquete', [ReunaController::class, 'paquetePendientes'])->name('reuna.pendientes.paquete');
+        Route::post('/reuna/cargas', [ReunaController::class, 'marcar'])->name('reuna.cargas.store');
+        Route::delete('/reuna/cargas/{tipo}/{id}', [ReunaController::class, 'desmarcar'])
+            ->name('reuna.cargas.destroy')->whereNumber('id')
+            ->whereIn('tipo', array_keys(ReunaDocumentosService::TIPOS));
     });
 
     Route::middleware('rol:admin,coordinador')->group(function () {

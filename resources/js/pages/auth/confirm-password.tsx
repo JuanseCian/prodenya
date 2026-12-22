@@ -1,5 +1,4 @@
 import { Form, Head } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
 import {
     index as confirmOptions,
     store as confirmStore,
@@ -17,28 +16,17 @@ export default function ConfirmPassword() {
         <>
             <Head title="Confirmar identidad" />
 
-            <section className="overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-[0_24px_60px_-38px_rgba(32,56,70,0.55)]">
-                <div className="border-b border-border/80 bg-surface-soft px-5 py-5 sm:px-7 sm:py-6">
-                    <div className="flex items-start gap-3.5">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary ring-1 ring-primary/10">
-                            <ShieldCheck className="size-[1.1rem]" />
-                        </span>
-                        <div>
-                            <p className="text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.16em] text-primary uppercase">
-                                Acción sensible
-                            </p>
-                            <h2 className="mt-1 text-base font-semibold text-card-foreground sm:text-lg">
-                                Comprobá que sos vos
-                            </h2>
-                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                Necesitamos una confirmación adicional antes de
-                                continuar. Esto protege tus datos y permisos.
-                            </p>
-                        </div>
-                    </div>
+            <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                <div className="border-b border-border/80 px-4 py-4 sm:px-6">
+                    <h2 className="text-base font-semibold text-card-foreground sm:text-lg">
+                        Confirmá tu identidad
+                    </h2>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                        Esta acción requiere confirmar tu contraseña.
+                    </p>
                 </div>
 
-                <div className="space-y-6 px-5 py-5 sm:px-7 sm:py-7">
+                <div className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
                     <PasskeyVerify
                         routes={{
                             options: confirmOptions(),
@@ -67,11 +55,6 @@ export default function ConfirmPassword() {
                                     />
                                     <InputError message={errors.password} />
                                 </div>
-
-                                <p className="rounded-xl border border-primary/15 bg-secondary/60 p-3.5 text-xs leading-5 text-muted-foreground">
-                                    Solo se usará para confirmar esta acción y
-                                    no se guardará en el navegador.
-                                </p>
 
                                 <Button
                                     className="h-11 w-full rounded-xl"

@@ -1,10 +1,5 @@
 import { Link } from '@inertiajs/react';
-import {
-    KeyRound,
-    Palette,
-    UserRound,
-    UsersRound,
-} from 'lucide-react';
+import { KeyRound, Palette, UserRound, UsersRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';

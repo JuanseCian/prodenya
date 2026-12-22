@@ -12,6 +12,7 @@ import {
     Check,
     CheckCircle2,
     Copy,
+    FileArchive,
     FileDown,
     Lock,
     LockOpen,
@@ -191,6 +192,7 @@ interface Props {
     puedeEditarLegajo?: boolean;
     puedeCambiarEstado?: boolean;
     puedeExportarWord?: boolean;
+    puedePrepararReuna?: boolean;
     puedeGestionarCud: boolean;
     puedeGestionarCoberturaSalud?: boolean;
     puedeGestionarMedidasAbrigo?: boolean;
@@ -225,9 +227,40 @@ function GrupoTitulo({ id, children }: { id: string; children: ReactNode }) {
 }
 const MAX_RESPONSABLES_ACTIVOS = 3;
 const actionPrimaryClass =
-    'inline-flex h-11 items-center justify-center sm:h-9 gap-1.5 rounded-lg bg-[#2C4A5E] px-3 text-xs font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-[#9BD2B3] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
+    'inline-flex h-10 items-center justify-center sm:h-9 gap-1.5 rounded-lg bg-[#2C4A5E] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-[#9BD2B3] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 const actionSecondaryClass =
-    'inline-flex h-11 items-center justify-center sm:h-9 gap-1.5 rounded-lg border border-[#DCE3DF] bg-white px-3 text-xs font-semibold text-[#2C4A5E] transition hover:border-[#B9CFC0] hover:bg-[#F4F8F5] focus-visible:ring-2 focus-visible:ring-[#9BD2B3] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
+    'inline-flex h-10 items-center justify-center sm:h-9 gap-1.5 rounded-lg border border-[#DCE3DF] bg-white px-3.5 text-[13px] font-medium text-[#2C4A5E] transition hover:border-[#B9CFC0] hover:bg-[#F4F8F5] focus-visible:ring-2 focus-visible:ring-[#9BD2B3] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
+
+/** Marcas de Género, que llegan diferidas: dentro de "Situación del caso" o, si no se ve esa sección, en su propia tarjeta. */
+function BloqueGenero({
+    marcas,
+    embebida,
+}: {
+    marcas: MarcasGenero | undefined;
+    embebida: boolean;
+}) {
+    return (
+        <Deferred
+            data="genero"
+            fallback={
+                <MarcasGeneroCargando
+                    tituloClassName={tituloCard}
+                    fontHeading={FONT_HEADING}
+                    embebida={embebida}
+                />
+            }
+        >
+            {marcas ? (
+                <GeneroMarcas
+                    marcas={marcas}
+                    tituloClassName={tituloCard}
+                    fontHeading={FONT_HEADING}
+                    embebida={embebida}
+                />
+            ) : null}
+        </Deferred>
+    );
+}
 
 export default function LegajoShow({
     legajo,
@@ -245,6 +278,7 @@ export default function LegajoShow({
     puedeEditarLegajo = false,
     puedeCambiarEstado = false,
     puedeExportarWord = false,
+    puedePrepararReuna = false,
     puedeGestionarCud,
     puedeGestionarCoberturaSalud = false,
     puedeGestionarMedidasAbrigo = false,
@@ -425,6 +459,7 @@ export default function LegajoShow({
 
     const hayAccionesSecundarias =
         puedeExportarWord ||
+        puedePrepararReuna ||
         secciones.estadisticas ||
         puedeCambiarEstado ||
         secciones.derivaciones;
@@ -636,7 +671,7 @@ export default function LegajoShow({
                                     cierreForm.processing ||
                                     !cierreForm.data.motivo_cierre.trim()
                                 }
-                                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#A84635] px-4 sm:h-9 text-xs font-bold text-white transition hover:bg-[#8E392D] focus-visible:ring-2 focus-visible:ring-[#E8A49B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#A84635] px-4 text-xs font-bold text-white transition hover:bg-[#8E392D] focus-visible:ring-2 focus-visible:ring-[#E8A49B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9"
                             >
                                 <Lock size={15} />
                                 {cierreForm.processing
@@ -652,29 +687,29 @@ export default function LegajoShow({
                 className="admin-page-shell legajo-detail-page min-h-screen px-3 py-4 sm:px-5 sm:py-6 lg:px-6"
                 style={{ fontFamily: FONT_BODY }}
             >
-                <section className="mb-4 overflow-hidden rounded-2xl border border-[#DCE3DF] bg-white text-[#173247] shadow-sm">
-                    <div className="p-4 sm:p-5">
+                <section className="mb-4 rounded-xl border border-[#E3E9E5] bg-white text-[#173247] dark:border-border dark:bg-card dark:text-foreground">
+                    <div className="p-4 sm:p-6">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <Link
                                 href="/legajos"
-                                className="-my-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#5d6f78] transition hover:text-[#2C4A5E] sm:min-h-9 sm:text-xs"
+                                className="-my-2 inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-[#5d6f78] transition hover:text-[#2C4A5E] sm:min-h-9 dark:text-muted-foreground dark:hover:text-foreground"
                             >
                                 <ArrowLeft size={15} />
                                 Volver al listado
                             </Link>
                             {editandoLegajo && (
-                                <span className="inline-flex items-center gap-2 rounded-full bg-[#FFF5D7] px-3 py-1 text-xs font-bold text-[#8A6420] ring-1 ring-[#E6C978]/60">
-                                    <span className="size-2 rounded-full bg-[#D19A32]" />
+                                <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-[#F6F1E6] px-2 text-[11px] font-medium text-[#6E5A2E]">
+                                    <span className="size-1.5 rounded-full bg-[#B8913F]" />
                                     Editando legajo
                                 </span>
                             )}
                         </div>
 
-                        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                        <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                             <div className="flex min-w-0 items-start gap-3">
                                 <div className="min-w-0">
                                     <h1
-                                        className="text-xl leading-tight font-semibold tracking-tight break-words text-[#173247] sm:text-2xl"
+                                        className="text-2xl leading-[1.25] font-semibold tracking-tight break-words text-[#173247] sm:text-[26px] dark:text-foreground"
                                         style={{ fontFamily: FONT_HEADING }}
                                     >
                                         {secciones.persona
@@ -683,11 +718,11 @@ export default function LegajoShow({
                                               'Persona sin asociar')
                                             : `Legajo ${legajo.numero_legajo}`}
                                     </h1>
-                                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
                                         <button
                                             type="button"
                                             onClick={copiarNumero}
-                                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F4F8F5] px-2 font-mono sm:h-7 text-xs font-semibold text-[#2C4A5E] ring-1 ring-[#DCE3DF] transition hover:bg-[#EAF3ED]"
+                                            className="-mx-1 inline-flex h-8 items-center gap-1.5 rounded-md px-1 font-mono text-[13px] font-medium text-[#5d6f78] transition hover:text-[#173247] dark:text-muted-foreground dark:hover:text-foreground"
                                             title="Copiar número de legajo"
                                         >
                                             N° {legajo.numero_legajo}
@@ -712,7 +747,7 @@ export default function LegajoShow({
                                             </span>
                                         </button>
                                         {editandoLegajo ? (
-                                            <label className="grid gap-1 text-[length:calc(0.65rem_+_2px)] font-bold tracking-[0.08em] text-[#616c7c] uppercase">
+                                            <label className="grid gap-1 text-xs font-medium text-[#5d6f78]">
                                                 Nivel de riesgo
                                                 <select
                                                     value={
@@ -763,13 +798,14 @@ export default function LegajoShow({
                                             legajo.nivel_riesgo && (
                                                 <NivelBadge
                                                     nivel={legajo.nivel_riesgo}
+                                                    className="h-6 px-2 py-0 text-[11px]"
                                                 />
                                             )
                                         )}
                                         {legajo.estado && (
-                                            <Badge className="gap-1.5 border border-[#DCE3DF] bg-[#F4F8F5] text-[#2C4A5E]">
+                                            <Badge className="h-6 gap-1.5 border-0 bg-[#F1F4F2] px-2 py-0 text-[11px] text-[#4D5D64] dark:bg-muted dark:text-muted-foreground">
                                                 <span
-                                                    className={`size-1.5 rounded-full ${cerrado ? 'bg-[#AAB8B2]' : 'bg-[#6B8F71]'}`}
+                                                    className={`size-1.5 rounded-full ${cerrado ? 'bg-[#AAB8B2]' : 'bg-[#7FA088]'}`}
                                                 />
                                                 {legajo.estado}
                                             </Badge>
@@ -885,6 +921,22 @@ export default function LegajoShow({
                                                             </Link>
                                                         </DropdownMenuItem>
                                                     )}
+                                                    {puedePrepararReuna && (
+                                                        <DropdownMenuItem
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={legajosRoutes.reuna.url(
+                                                                    legajo.id,
+                                                                )}
+                                                                className="cursor-pointer"
+                                                            >
+                                                                <FileArchive />
+                                                                Preparar para
+                                                                REUNA
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                    )}
                                                     {secciones.estadisticas && (
                                                         <DropdownMenuItem
                                                             asChild
@@ -903,6 +955,7 @@ export default function LegajoShow({
                                                     {puedeCambiarEstado && (
                                                         <>
                                                             {(puedeExportarWord ||
+                                                                puedePrepararReuna ||
                                                                 secciones.estadisticas) && (
                                                                 <DropdownMenuSeparator />
                                                             )}
@@ -937,16 +990,16 @@ export default function LegajoShow({
                         </div>
 
                         {datosClave.length > 0 && (
-                            <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#DCE3DF] bg-[#DCE3DF] sm:grid-cols-4">
+                            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[#E3E9E5] pt-4 sm:mt-6 sm:grid-cols-4 sm:gap-6 sm:pt-6 dark:border-border">
                                 {datosClave.map((dato) => (
                                     <div
                                         key={dato.etiqueta}
-                                        className="min-w-0 bg-white px-3 py-2.5"
+                                        className="min-w-0"
                                     >
-                                        <dt className="text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.1em] text-[#5d6f78] uppercase">
+                                        <dt className="text-xs font-medium text-[#5d6f78] dark:text-muted-foreground">
                                             {dato.etiqueta}
                                         </dt>
-                                        <dd className="mt-0.5 flex items-center gap-1.5 truncate text-xs font-semibold text-[#2C4A5E]">
+                                        <dd className="mt-1 flex items-center gap-1.5 truncate text-sm text-[#173247] sm:text-[15px] dark:text-foreground">
                                             {dato.valor}
                                         </dd>
                                     </div>
@@ -966,7 +1019,7 @@ export default function LegajoShow({
                         aria-label="Secciones del legajo"
                         className="sticky top-[var(--site-header-height,0px)] z-20 -mx-3 mb-4 border-b border-[#DCE3DF] bg-[#F4F6F5] sm:mx-0 sm:rounded-lg sm:border dark:border-border dark:bg-background"
                     >
-                        <ul className="flex overflow-x-auto px-1 [scrollbar-width:none] sm:gap-1 sm:p-1">
+                        <ul className="flex [scrollbar-width:none] overflow-x-auto px-1 sm:gap-1 sm:p-1">
                             {seccionesNavegables.map((seccion) => {
                                 const activa =
                                     seccionActivaVisible === seccion.id;
@@ -1350,6 +1403,12 @@ export default function LegajoShow({
                                                             )}
                                                         </Dato>
                                                     </dl>
+                                                    {genero !== null && (
+                                                        <BloqueGenero
+                                                            marcas={genero}
+                                                            embebida
+                                                        />
+                                                    )}
                                                     {editandoLegajo && (
                                                         <div className="mt-5 flex flex-col gap-2 border-t border-[#E4E8E5] pt-5 sm:flex-row sm:justify-end">
                                                             <button
@@ -1357,7 +1416,7 @@ export default function LegajoShow({
                                                                 onClick={
                                                                     cancelarEdicionLegajo
                                                                 }
-                                                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[#D5D1C6] px-4 text-sm sm:h-10 font-semibold text-[#2B2F36] transition hover:bg-[#F4F6F5]"
+                                                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-[#D5D1C6] px-4 text-sm font-semibold text-[#2B2F36] transition hover:bg-[#F4F6F5] sm:h-10"
                                                             >
                                                                 Cancelar
                                                             </button>
@@ -1369,7 +1428,7 @@ export default function LegajoShow({
                                                                 disabled={
                                                                     legajoEditForm.processing
                                                                 }
-                                                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#2C4A5E] px-4 text-sm sm:h-10 font-semibold text-white transition hover:bg-[#1F394B] disabled:cursor-not-allowed disabled:opacity-60"
+                                                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B] disabled:cursor-not-allowed disabled:opacity-60 sm:h-10"
                                                             >
                                                                 <CheckCircle2
                                                                     size={15}
@@ -1397,33 +1456,13 @@ export default function LegajoShow({
                                                 />
                                             )}
 
-                                        {genero !== null && (
-                                            <Deferred
-                                                data="genero"
-                                                fallback={
-                                                    <MarcasGeneroCargando
-                                                        tituloClassName={
-                                                            tituloCard
-                                                        }
-                                                        fontHeading={
-                                                            FONT_HEADING
-                                                        }
-                                                    />
-                                                }
-                                            >
-                                                {genero ? (
-                                                    <GeneroMarcas
-                                                        marcas={genero}
-                                                        tituloClassName={
-                                                            tituloCard
-                                                        }
-                                                        fontHeading={
-                                                            FONT_HEADING
-                                                        }
-                                                    />
-                                                ) : null}
-                                            </Deferred>
-                                        )}
+                                        {genero !== null &&
+                                            !secciones.situacion && (
+                                                <BloqueGenero
+                                                    marcas={genero}
+                                                    embebida={false}
+                                                />
+                                            )}
                                     </div>
                                 </section>
                             </div>
@@ -1446,11 +1485,13 @@ export default function LegajoShow({
                                     <div className="grid gap-5 md:grid-cols-2">
                                         <CudModule
                                             legajoId={legajo.id}
+                                            reuna={puedePrepararReuna}
                                             cud={cud}
                                             puedeGestionar={puedeGestionarCud}
                                         />
                                         <CoberturaSaludModule
                                             legajoId={legajo.id}
+                                            reuna={puedePrepararReuna}
                                             cobertura={coberturaSalud}
                                             historial={coberturaSaludHistorial}
                                             puedeGestionar={
@@ -1483,6 +1524,7 @@ export default function LegajoShow({
                                         {secciones.medidas_abrigo && (
                                             <MedidasAbrigoModule
                                                 legajoId={legajo.id}
+                                                reuna={puedePrepararReuna}
                                                 medidas={medidasAbrigo}
                                                 puedeGestionar={
                                                     puedeGestionarMedidasAbrigo
@@ -1494,6 +1536,7 @@ export default function LegajoShow({
                                             <AuhModule
                                                 auh={auh}
                                                 legajoId={legajo.id}
+                                                reuna={puedePrepararReuna}
                                                 puedeGestionar={
                                                     puedeGestionarAuh
                                                 }
@@ -1592,7 +1635,7 @@ export default function LegajoShow({
                                                                         .value,
                                                                 )
                                                             }
-                                                            className="h-11 w-full rounded-md border border-[#DCE3DF] bg-white px-3 text-sm font-medium sm:h-10 sm:w-auto text-[#2C4A5E] transition outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
+                                                            className="h-11 w-full rounded-md border border-[#DCE3DF] bg-white px-3 text-sm font-medium text-[#2C4A5E] transition outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 sm:h-10 sm:w-auto"
                                                         >
                                                             <option value="todas">
                                                                 Todos los tipos
@@ -1665,6 +1708,9 @@ export default function LegajoShow({
                                                                 }
                                                                 legajoId={
                                                                     legajo.id
+                                                                }
+                                                                reuna={
+                                                                    puedePrepararReuna
                                                                 }
                                                                 puedeEditar={
                                                                     puedeGestionarIntervenciones

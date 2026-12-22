@@ -159,7 +159,7 @@ export default function PersonaEdit({ persona, provincias }: Props) {
                 </Link>
 
                 <h1
-                    className="mb-6 text-3xl font-semibold sm:mb-8 tracking-tight text-[#173247] sm:text-4xl"
+                    className="mb-6 text-3xl font-semibold tracking-tight text-[#173247] sm:mb-8 sm:text-4xl"
                     style={{ fontFamily: FONT_HEADING }}
                 >
                     Editar persona

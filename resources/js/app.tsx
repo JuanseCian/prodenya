@@ -187,6 +187,7 @@ if (!window.__prodenyaInertiaAppInitialized) {
                 case name.startsWith('legajos/'):
                 case name.startsWith('intervenciones/'):
                 case name.startsWith('actas/'):
+                case name.startsWith('reuna/'):
                     return null;
                 case name.startsWith('auth/'):
                     return AuthLayout;

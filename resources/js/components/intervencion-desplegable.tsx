@@ -3,6 +3,7 @@ import { ChevronDown, Eye, Pencil } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import FirmaGuardada from '@/components/firma-guardada';
+import { EnlaceReuna } from '@/components/reuna-carga';
 import { UserAvatar } from '@/components/user-avatar';
 
 export interface IntervencionDesplegableData {
@@ -33,6 +34,8 @@ interface Props {
     legajoId: number;
     puedeEditar: boolean;
     onVerActa: (hojaUrl: string) => void;
+    /** Muestra el acceso para bajar la intervención para REUNA. */
+    reuna?: boolean;
 }
 
 const botonAccion =
@@ -47,6 +50,7 @@ export default function IntervencionDesplegable({
     legajoId,
     puedeEditar,
     onVerActa,
+    reuna = false,
 }: Props) {
     const [abierta, setAbierta] = useState(false);
     const panelId = useId();
@@ -126,6 +130,16 @@ export default function IntervencionDesplegable({
                         <Eye size={15} aria-hidden="true" />
                         <span className="hidden sm:inline">Ver</span>
                     </button>
+                    {reuna && (
+                        <EnlaceReuna
+                            legajoId={legajoId}
+                            tipo="intervencion"
+                            id={intervencion.id}
+                            nombre={
+                                acta?.etiqueta ?? intervencion.tipo ?? undefined
+                            }
+                        />
+                    )}
                     {puedeEditar && (
                         <Link
                             href={`/legajos/${legajoId}/intervenciones/${intervencion.id}/edit`}
@@ -158,7 +172,9 @@ export default function IntervencionDesplegable({
                                     {intervencion.profesional && (
                                         <UserAvatar
                                             name={intervencion.profesional}
-                                            src={intervencion.profesional_avatar}
+                                            src={
+                                                intervencion.profesional_avatar
+                                            }
                                             className="size-5"
                                             fallbackClassName="text-[9px]"
                                         />

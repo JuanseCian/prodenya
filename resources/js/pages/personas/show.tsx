@@ -87,24 +87,21 @@ export default function PersonaShow({ persona, legajos }: Props) {
             >
                 <Link
                     href="/personas"
-                    className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
+                    className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#2C4A5E] hover:underline"
                 >
                     <ArrowLeft size={15} />
                     Volver al listado
                 </Link>
 
-                <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
                     <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#56735b] uppercase">
-                            <span>Persona</span>
-                            {!persona.activo && (
-                                <Badge className="border-0 bg-[#F8E1DD] text-[#A84635]">
-                                    Dada de baja
-                                </Badge>
-                            )}
-                        </div>
+                        {!persona.activo && (
+                            <Badge className="mb-3 border-0 bg-[#F8E1DD] text-[#A84635]">
+                                Dada de baja
+                            </Badge>
+                        )}
                         <h1
-                            className="mt-3 text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl"
+                            className="text-3xl font-semibold tracking-tight text-[#173247] sm:text-4xl"
                             style={{ fontFamily: FONT_HEADING }}
                         >
                             {persona.apellido}, {persona.nombre}
@@ -139,9 +136,9 @@ export default function PersonaShow({ persona, legajos }: Props) {
                     <ResumenErrores errors={errors} />
                 </div>
 
-                <div className="grid gap-6 lg:grid-cols-2">
-                    <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+                    <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                             <CardTitle
                                 className={tituloCard}
                                 style={{ fontFamily: FONT_HEADING }}
@@ -149,7 +146,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
                                 Datos personales
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="px-5 py-5">
+                        <CardContent className="px-4 py-5 sm:px-5">
                             <dl className="grid gap-4 sm:grid-cols-2">
                                 <Dato etiqueta="Fecha de nacimiento">
                                     {persona.fecha_nacimiento_texto}
@@ -170,8 +167,8 @@ export default function PersonaShow({ persona, legajos }: Props) {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)]">
-                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                    <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm">
+                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                             <CardTitle
                                 className={tituloCard}
                                 style={{ fontFamily: FONT_HEADING }}
@@ -179,7 +176,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
                                 Domicilio
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="px-5 py-5">
+                        <CardContent className="px-4 py-5 sm:px-5">
                             <dl className="grid gap-4 sm:grid-cols-2">
                                 <Dato etiqueta="Dirección">{domicilio}</Dato>
                                 <Dato etiqueta="Provincia">
@@ -193,8 +190,8 @@ export default function PersonaShow({ persona, legajos }: Props) {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)] lg:col-span-2">
-                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                    <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm lg:col-span-2">
+                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                             <CardTitle
                                 className={tituloCard}
                                 style={{ fontFamily: FONT_HEADING }}
@@ -202,7 +199,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
                                 Observaciones
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="px-5 py-5">
+                        <CardContent className="px-4 py-5 sm:px-5">
                             <dl>
                                 <Dato etiqueta="Notas">
                                     {persona.observaciones}
@@ -211,8 +208,8 @@ export default function PersonaShow({ persona, legajos }: Props) {
                         </CardContent>
                     </Card>
 
-                    <Card className="border-[#DCE3DF] !bg-white py-0 shadow-[0_14px_35px_rgba(23,50,71,0.06)] lg:col-span-2">
-                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4">
+                    <Card className="gap-0 border-[#DCE3DF] !bg-white py-0 shadow-sm lg:col-span-2">
+                        <CardHeader className="border-b border-[#E4E8E5] bg-[#F8FAF9] px-4 py-4 sm:px-5">
                             <CardTitle
                                 className={tituloCard}
                                 style={{ fontFamily: FONT_HEADING }}
@@ -223,7 +220,7 @@ export default function PersonaShow({ persona, legajos }: Props) {
                         <CardContent className="p-0">
                             {legajos.length === 0 ? (
                                 <p className="px-5 py-6 text-sm text-[#2B2F36]/70">
-                                    Esta persona todavía no tiene legajos.
+                                    Sin legajos.
                                 </p>
                             ) : (
                                 <ul className="divide-y divide-[#EEF0ED]">

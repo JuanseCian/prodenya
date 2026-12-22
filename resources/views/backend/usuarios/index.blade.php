@@ -29,7 +29,7 @@
         .users-stat:hover, .users-stat:focus-visible { border-color: #4b8b6b; outline: none; }
         .users-stat.is-active { border-color: #4b8b6b; box-shadow: inset 0 -2px #4b8b6b; }
         .users-stat strong { color: #162b3a; display: block; font-size: calc(1.4rem + 2px); font-variant-numeric: tabular-nums; font-weight: 600; }
-        .users-stat span { color: #71828a; display: block; font-size: calc(0.7rem + 2px); font-weight: 500; margin-top: 4px; }
+        .users-stat span { color: #5d6f78; display: block; font-size: calc(0.7rem + 2px); font-weight: 500; margin-top: 4px; }
         .users-filter { background: #fff; border: 1px solid #dce8e3; border-radius: 8px; }
         .users-status { border-radius: 999px; box-shadow: inset 0 0 0 1px; display: inline-flex; font-size: calc(0.65rem + 2px); font-weight: 800; padding: 5px 9px; }
         .users-detail-backdrop { background: rgba(15, 36, 48, 0.48); inset: 0; opacity: 0; pointer-events: none; position: fixed; transition: opacity 180ms ease; z-index: 50; }
@@ -39,7 +39,7 @@
         .users-detail-header { align-items: flex-start; border-bottom: 1px solid #e1ece6; display: flex; gap: 14px; justify-content: space-between; padding: 24px; }
         .users-detail-avatar { align-items: center; background: #e3f2e9; border-radius: 15px; color: #397461; display: flex; flex: 0 0 48px; font-size: calc(1.1rem + 2px); font-weight: 800; height: 48px; justify-content: center; }
         .users-detail h2 { color: #162b3a; font-size: calc(1.15rem + 2px); font-weight: 800; margin: 0; }
-        .users-detail-email { color: #71828a; font-size: calc(0.78rem + 2px); margin-top: 4px; overflow-wrap: anywhere; }
+        .users-detail-email { color: #5d6f78; font-size: calc(0.78rem + 2px); margin-top: 4px; overflow-wrap: anywhere; }
         .users-detail-close { align-items: center; background: #f5f6fa; border: 0; border-radius: 9px; color: #647087; display: flex; height: 36px; justify-content: center; width: 36px; }
         .users-detail-close:hover { background: #eceef5; color: #26334a; }
         .users-detail-body { padding: 21px 24px 30px; }
@@ -123,37 +123,37 @@
         </section>
 
         <section class="users-filter p-4 md:p-5">
-            <form method="GET" action="{{ route('admin.usuarios.index') }}" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-[minmax(220px,1.4fr)_repeat(6,minmax(0,1fr))_auto]">
+            <form method="GET" action="{{ route('admin.usuarios.index') }}" class="grid items-end gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-[minmax(220px,1.4fr)_repeat(6,minmax(0,1fr))_auto]">
                 <label class="relative block">
                     <span class="sr-only">Buscar usuario</span>
                     <i class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 text-slate-500"></i>
                     <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Nombre, email o DNI" class="w-full rounded-xl border border-slate-200 py-2.5 pr-3 pl-10 text-sm outline-none transition focus:border-[#78AD8C] focus:ring-2 focus:ring-[#78AD8C]">
                 </label>
-                <select name="estado" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
+                <select name="estado" aria-label="Estado" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
                     <option value="">Todos los estados</option>
                     @foreach ($estadoLabels as $estadoKey => $label)
                         <option value="{{ $estadoKey }}" @selected($estado === $estadoKey)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <select name="rol_id" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
+                <select name="rol_id" aria-label="Rol" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
                     <option value="">Todos los roles</option>
                     @foreach ($roles as $role)
                         <option value="{{ $role->id }}" @selected((string) $rolId === (string) $role->id)>{{ ucfirst($role->nombre) }}</option>
                     @endforeach
                 </select>
-                <input type="date" name="desde" value="{{ request('desde') }}" aria-label="Desde" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
-                <input type="date" name="hasta" value="{{ request('hasta') }}" aria-label="Hasta" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]">
-                <select name="orden" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]"><option value="created_at" @selected($orden === 'created_at')>Orden: registro</option><option value="name" @selected($orden === 'name')>Orden: nombre</option><option value="ultimo_acceso" @selected($orden === 'ultimo_acceso')>Orden: acceso</option><option value="estado_cuenta" @selected($orden === 'estado_cuenta')>Orden: estado</option></select>
-                <select name="direccion" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]"><option value="desc" @selected($direccion === 'desc')>Descendente</option><option value="asc" @selected($direccion === 'asc')>Ascendente</option></select>
+                <label class="grid gap-1 text-xs font-semibold text-slate-600">Registro desde<input type="date" name="desde" value="{{ request('desde') }}" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-600 outline-none focus:border-[#78AD8C]"></label>
+                <label class="grid gap-1 text-xs font-semibold text-slate-600">Registro hasta<input type="date" name="hasta" value="{{ request('hasta') }}" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-600 outline-none focus:border-[#78AD8C]"></label>
+                <select name="orden" aria-label="Ordenar por" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]"><option value="created_at" @selected($orden === 'created_at')>Orden: registro</option><option value="name" @selected($orden === 'name')>Orden: nombre</option><option value="ultimo_acceso" @selected($orden === 'ultimo_acceso')>Orden: acceso</option><option value="estado_cuenta" @selected($orden === 'estado_cuenta')>Orden: estado</option></select>
+                <select name="direccion" aria-label="Dirección del orden" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-[#78AD8C]"><option value="desc" @selected($direccion === 'desc')>Descendente</option><option value="asc" @selected($direccion === 'asc')>Ascendente</option></select>
                 <button type="submit" class="rounded-xl bg-[#2C4A5E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#173247]">Filtrar</button>
             </form>
         </section>
 
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="flex flex-col gap-2 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div><h2 class="text-base font-bold text-slate-800">Listado de usuarios</h2><p class="mt-1 text-xs text-slate-500">{{ $usuarios->total() }} registros encontrados. Seleccioná una fila para abrir el detalle.</p></div>
+                <div><h2 class="text-base font-bold text-slate-800">Listado de usuarios</h2><p class="mt-1 text-xs text-slate-500">{{ $usuarios->total() }} registros encontrados</p></div>
                 @if ($buscar || $estado || $rolId || request('desde') || request('hasta'))
-                    <a href="{{ route('admin.usuarios.index') }}" class="text-xs font-bold text-[#2C4A5E] hover:underline">Limpiar filtros</a>
+                    <a href="{{ route('admin.usuarios.index') }}" class="inline-flex min-h-11 items-center text-xs font-bold text-[#2C4A5E] hover:underline sm:min-h-0">Limpiar filtros</a>
                 @endif
             </div>
             <div class="overflow-x-auto">

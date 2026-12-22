@@ -622,7 +622,7 @@ export default function Mailbox({
                         </div>
                     )}
 
-                    <section className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:h-[calc(100svh-11rem)] lg:min-h-[560px] lg:grid-cols-[200px_minmax(320px,380px)_minmax(0,1fr)]">
+                    <section className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:h-[calc(100svh-11rem)] lg:min-h-[560px] lg:grid-cols-[220px_minmax(320px,380px)_minmax(0,1fr)]">
                         <aside className="min-w-0 border-b border-border bg-surface-soft p-3 lg:overflow-y-auto lg:border-r lg:border-b-0">
                             <nav
                                 aria-label="Carpetas"

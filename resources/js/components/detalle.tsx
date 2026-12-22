@@ -6,16 +6,23 @@ export const FONT_HEADING = "'Lora', serif";
 export const FONT_BODY = "'Public Sans', sans-serif";
 
 export const NIVEL_ESTILO: Record<string, string> = {
-    Bajo: 'bg-[#E3F0E6] text-[#41634A]',
-    Medio: 'bg-[#FBF1DC] text-[#8A6420]',
-    Alto: 'bg-[#FCE9DC] text-[#9A4E1C]',
-    Critico: 'bg-[#F8E1DD] text-[#A84635]',
+    Bajo: 'bg-[#EEF3EF] text-[#4A5E50] dark:bg-[#22352a] dark:text-[#b9d3c0]',
+    Medio: 'bg-[#F6F1E6] text-[#6E5A2E] dark:bg-[#3a3322] dark:text-[#e0cb98]',
+    Alto: 'bg-[#F6EDE6] text-[#7A4E33] dark:bg-[#3d2c22] dark:text-[#e5bfa5]',
+    Critico:
+        'bg-[#F5E7E4] text-[#8A3F33] dark:bg-[#402622] dark:text-[#eeb1a6]',
 };
 
-export function NivelBadge({ nivel }: { nivel: string }) {
+export function NivelBadge({
+    nivel,
+    className = '',
+}: {
+    nivel: string;
+    className?: string;
+}) {
     return (
         <Badge
-            className={`border-0 ${NIVEL_ESTILO[nivel] ?? 'bg-[#EEF0ED] text-[#2B2F36]'}`}
+            className={`border-0 ${NIVEL_ESTILO[nivel] ?? 'bg-[#EEF0ED] text-[#2B2F36]'} ${className}`}
         >
             {nivel === 'Critico' ? 'Crítico' : nivel}
         </Badge>
