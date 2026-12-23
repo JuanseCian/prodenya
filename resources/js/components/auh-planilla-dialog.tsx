@@ -408,7 +408,9 @@ export default function AuhPlanillaDialog({
                         <div className="flex min-w-0 items-center gap-3">
                             <div className="min-w-0">
                                 <p className="text-xs text-[#5d6f78]">
-                                    Planilla AUH
+                                    {tipo.startsWith('per_')
+                                        ? 'Medidas de abrigo'
+                                        : 'Planilla AUH'}
                                 </p>
                                 <h2
                                     id="auh-planilla-title"

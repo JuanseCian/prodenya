@@ -92,21 +92,21 @@ class Acta extends Model
         ],
         'auh_per_inicial' => [
             'label' => 'PER inicial',
-            'grupo' => 'AUH',
+            'grupo' => 'Medidas de abrigo',
             'descripcion' => 'Diagnóstico, responsables y lugar de la medida de abrigo.',
             'auh' => 'per_inicial',
             'intervencion' => 'AUH · PER inicial',
         ],
         'auh_per_final' => [
             'label' => 'PER final (restitución de derechos)',
-            'grupo' => 'AUH',
+            'grupo' => 'Medidas de abrigo',
             'descripcion' => 'Informe de cese de la medida por restitución de derechos.',
             'auh' => 'per_final',
             'intervencion' => 'AUH · PER final (restitución de derechos)',
         ],
         'auh_per_adoptabilidad' => [
             'label' => 'PER final (adoptabilidad)',
-            'grupo' => 'AUH',
+            'grupo' => 'Medidas de abrigo',
             'descripcion' => 'Evaluación de lo actuado y petición por adoptabilidad.',
             'auh' => 'per_adoptabilidad',
             'intervencion' => 'AUH · PER final (adoptabilidad)',
@@ -183,7 +183,7 @@ class Acta extends Model
             return $tipo;
         }
 
-        return isset($config['auh']) ? "AUH · {$config['label']}" : $config['label'];
+        return isset($config['auh']) ? "{$config['grupo']} · {$config['label']}" : $config['label'];
     }
 
     public function etiqueta(): string

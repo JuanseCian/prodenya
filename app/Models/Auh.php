@@ -35,6 +35,13 @@ class Auh extends Model
     public const PLANILLAS_OPCIONALES = ['per_inicial', 'per_final', 'per_adoptabilidad'];
 
     /**
+     * Planillas del trámite que en el legajo se muestran dentro de Medidas de abrigo.
+     *
+     * @var array<int, string>
+     */
+    public const PLANILLAS_MEDIDA_ABRIGO = ['per_inicial', 'per_final', 'per_adoptabilidad'];
+
+    /**
      * Quién debe firmar cada planilla, según el modelo.
      *
      * @var array<string, array<string, string>>

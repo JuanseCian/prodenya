@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { ChevronDown, Download, Plus, Upload, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 
 import { EnlaceReuna } from '@/components/reuna-carga';
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +54,8 @@ interface Props {
     reuna?: boolean;
     medidas: MedidaAbrigoResumen[];
     puedeGestionar: boolean;
+    /** Contenido que sigue a las medidas, como las planillas PER. */
+    children?: ReactNode;
 }
 
 const tipoActaLabels: Record<TipoActa, string> = {
@@ -94,6 +96,7 @@ export default function MedidasAbrigoModule({
     reuna = false,
     medidas,
     puedeGestionar,
+    children,
 }: Props) {
     const [open, setOpen] = useState(false);
     const [abierta, alternar, fijarAbierta] = usePlegable('medidas-abrigo');
@@ -282,6 +285,8 @@ export default function MedidasAbrigoModule({
                         Sin medidas de abrigo.
                     </p>
                 )}
+
+                {children}
             </CardContent>
 
             {puedeGestionar && (

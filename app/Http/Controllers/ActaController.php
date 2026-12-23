@@ -78,7 +78,7 @@ class ActaController extends Controller
             'filtros' => ['buscar' => $busqueda, 'tipo' => array_key_exists($tipo, Acta::TIPOS) ? $tipo : ''],
             'tipos' => collect(Acta::TIPOS)->map(fn (array $config, string $clave) => [
                 'tipo' => $clave,
-                'label' => isset($config['auh']) ? "AUH · {$config['label']}" : $config['label'],
+                'label' => Acta::etiquetaDe($clave),
             ])->values()->all(),
             'status' => session('status'),
         ]);

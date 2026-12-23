@@ -49,6 +49,8 @@ export interface AuhResumen {
     planillas: string[];
     /** Planillas que se pueden hacer pero no cuentan como obligatorias. */
     planillas_opcionales: string[];
+    /** Planillas que se muestran en Medidas de abrigo y no en AUH. */
+    planillas_medida_abrigo: string[];
     documentacion: string[];
     tipo_otra: string;
     formulario: FormularioPlanillas;
@@ -85,7 +87,11 @@ const formatSize = (bytes: number): string =>
 const primerError = (errores: Errores): string | undefined =>
     errores.archivo ?? errores.descripcion ?? errores.tipo ?? errores.auh;
 
-export default function AuhModule({
+/**
+ * Carga, firma y descarga de los archivos de AUH. Lo comparten la sección AUH y
+ * las planillas de medida de abrigo, que se guardan en el mismo trámite.
+ */
+function useDocumentosAuh({
     legajoId,
     auh,
     puedeGestionar,
@@ -95,31 +101,14 @@ export default function AuhModule({
     const [errorPorTipo, setErrorPorTipo] = useState<Record<string, string>>(
         {},
     );
-    const [descripcionOtra, setDescripcionOtra] = useState('');
-    const [archivoOtra, setArchivoOtra] = useState<File | null>(null);
-    const [otraInputKey, setOtraInputKey] = useState(0);
     const [planillaAbierta, setPlanillaAbierta] = useState<TipoPlanilla | null>(
         null,
     );
 
     const archivoPorTipo = (tipo: string): AuhArchivo | undefined =>
         auh.archivos.find((archivo) => archivo.tipo === tipo);
-    const otros = auh.archivos.filter(
-        (archivo) => archivo.tipo === auh.tipo_otra,
-    );
     const esOpcional = (tipo: string): boolean =>
         auh.planillas_opcionales.includes(tipo);
-    const obligatorios = [
-        ...auh.planillas.filter((tipo) => !esOpcional(tipo)),
-        ...auh.documentacion,
-    ];
-    const cargados = obligatorios.filter((tipo) => archivoPorTipo(tipo)).length;
-    const completo = cargados === obligatorios.length;
-    const planillasSinFirmar = auh.planillas.filter(
-        (tipo) => !esOpcional(tipo) && !archivoPorTipo(tipo),
-    ).length;
-    const [abierta, alternar] = usePlegable('auh');
-
     const subir = (
         tipo: string,
         archivo: File,
@@ -179,32 +168,17 @@ export default function AuhModule({
     const quitar = (archivo: AuhArchivo) => {
         if (
             !window.confirm(
-                `¿Quitar "${archivo.nombre}" del trámite de AUH? Quedará guardado en el historial.`,
+                `¿Quitar "${archivo.nombre}" ${
+                    auh.planillas_medida_abrigo.includes(archivo.tipo)
+                        ? 'de Medidas de abrigo'
+                        : 'del trámite de AUH'
+                }? Quedará guardado en el historial.`,
             )
         ) {
             return;
         }
 
         router.delete(archivo.eliminar_url, { preserveScroll: true });
-    };
-
-    const agregarOtra = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!archivoOtra) {
-            setErrorPorTipo((actual) => ({
-                ...actual,
-                [auh.tipo_otra]: 'Seleccioná el archivo.',
-            }));
-
-            return;
-        }
-
-        subir(auh.tipo_otra, archivoOtra, descripcionOtra, () => {
-            setDescripcionOtra('');
-            setArchivoOtra(null);
-            setOtraInputKey((key) => key + 1);
-        });
     };
 
     const botonArchivo = (archivo: AuhArchivo) => (
@@ -353,6 +327,110 @@ export default function AuhModule({
         );
     };
 
+    const dialogoPlanilla = planillaAbierta && (
+        <AuhPlanillaDialog
+            legajoId={legajoId}
+            tipo={planillaAbierta}
+            titulo={auh.tipos[planillaAbierta]}
+            formulario={auh.formulario}
+            firmantes={auh.firmantes[planillaAbierta] ?? {}}
+            onClose={() => setPlanillaAbierta(null)}
+        />
+    );
+
+    return {
+        archivoPorTipo,
+        esOpcional,
+        subir,
+        quitar,
+        subiendoTipo,
+        errorPorTipo,
+        setErrorPorTipo,
+        botonArchivo,
+        filaDocumento,
+        dialogoPlanilla,
+    };
+}
+
+/** PER inicial y finales: se muestran dentro de Medidas de abrigo. */
+export function PlanillasMedidaAbrigo(props: Props) {
+    const { filaDocumento, dialogoPlanilla } = useDocumentosAuh(props);
+
+    return (
+        <section>
+            <h3 className="text-sm font-semibold text-[#2C4A5E]">Planillas</h3>
+            <ul className="mt-3 space-y-3">
+                {props.auh.planillas_medida_abrigo.map(filaDocumento)}
+            </ul>
+            {dialogoPlanilla}
+        </section>
+    );
+}
+
+interface AuhModuleProps extends Props {
+    /** Las planillas de medida de abrigo ya se muestran en su propia sección. */
+    sinPlanillasMedida?: boolean;
+}
+
+export default function AuhModule({
+    sinPlanillasMedida = false,
+    ...props
+}: AuhModuleProps) {
+    const { auh, puedeGestionar } = props;
+    const {
+        archivoPorTipo,
+        esOpcional,
+        subir,
+        quitar,
+        subiendoTipo,
+        errorPorTipo,
+        setErrorPorTipo,
+        botonArchivo,
+        filaDocumento,
+        dialogoPlanilla,
+    } = useDocumentosAuh(props);
+    const [descripcionOtra, setDescripcionOtra] = useState('');
+    const [archivoOtra, setArchivoOtra] = useState<File | null>(null);
+    const [otraInputKey, setOtraInputKey] = useState(0);
+
+    const planillas = sinPlanillasMedida
+        ? auh.planillas.filter(
+              (tipo) => !auh.planillas_medida_abrigo.includes(tipo),
+          )
+        : auh.planillas;
+    const otros = auh.archivos.filter(
+        (archivo) => archivo.tipo === auh.tipo_otra,
+    );
+    const obligatorios = [
+        ...planillas.filter((tipo) => !esOpcional(tipo)),
+        ...auh.documentacion,
+    ];
+    const cargados = obligatorios.filter((tipo) => archivoPorTipo(tipo)).length;
+    const completo = cargados === obligatorios.length;
+    const planillasSinFirmar = planillas.filter(
+        (tipo) => !esOpcional(tipo) && !archivoPorTipo(tipo),
+    ).length;
+    const [abierta, alternar] = usePlegable('auh');
+
+    const agregarOtra = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (!archivoOtra) {
+            setErrorPorTipo((actual) => ({
+                ...actual,
+                [auh.tipo_otra]: 'Seleccioná el archivo.',
+            }));
+
+            return;
+        }
+
+        subir(auh.tipo_otra, archivoOtra, descripcionOtra, () => {
+            setDescripcionOtra('');
+            setArchivoOtra(null);
+            setOtraInputKey((key) => key + 1);
+        });
+    };
+
     return (
         <Card className="gap-0 overflow-hidden rounded-2xl border-[#DCE3DF] !bg-white py-0">
             <CardHeader
@@ -406,7 +484,7 @@ export default function AuhModule({
                         Planillas
                     </h3>
                     <ul className="mt-3 space-y-3">
-                        {auh.planillas.map(filaDocumento)}
+                        {planillas.map(filaDocumento)}
                     </ul>
                 </section>
 
@@ -516,16 +594,7 @@ export default function AuhModule({
                 </section>
             </CardContent>
 
-            {planillaAbierta && (
-                <AuhPlanillaDialog
-                    legajoId={legajoId}
-                    tipo={planillaAbierta}
-                    titulo={auh.tipos[planillaAbierta]}
-                    formulario={auh.formulario}
-                    firmantes={auh.firmantes[planillaAbierta] ?? {}}
-                    onClose={() => setPlanillaAbierta(null)}
-                />
-            )}
+            {dialogoPlanilla}
         </Card>
     );
 }

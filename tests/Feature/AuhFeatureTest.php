@@ -166,6 +166,7 @@ test('the legajo page shows the active AUH documentation', function () {
             ->where('puedeGestionarAuh', true)
             ->has('auh.planillas', 6)
             ->where('auh.planillas_opcionales', ['per_inicial', 'per_final', 'per_adoptabilidad'])
+            ->where('auh.planillas_medida_abrigo', ['per_inicial', 'per_final', 'per_adoptabilidad'])
             ->has('auh.archivos', 1)
             ->where('auh.archivos.0.tipo', 'documentacion_menor')
             ->where('auh.archivos.0.nombre', 'dni-menor.pdf')

@@ -286,7 +286,28 @@ test('a new AUH form can be saved in several legajos without duplicating the Act
         ->and(AuhArchivo::count())->toBe(2);
 });
 
-test('the initial PER is offered among the AUH quick actas and is titled after the child', function () {
+test('the PER actas have their own section right after AUH', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)
+        ->get(route('actas.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('actas/index')
+            ->where('tipos', function ($tipos) {
+                $secciones = collect($tipos)->mapWithKeys(fn ($seccion) => [
+                    $seccion['grupo'] => collect($seccion['tipos'])->pluck('tipo')->all(),
+                ]);
+
+                return $secciones->keys()->all() === ['Actas', 'Notas', 'AUH', 'Medidas de abrigo']
+                    && $secciones['AUH'] === ['auh_nota_elevacion', 'auh_declaracion_jurada', 'auh_informe_relacion']
+                    && $secciones['Medidas de abrigo'] === ['auh_per_inicial', 'auh_per_final', 'auh_per_adoptabilidad'];
+            }));
+
+    expect(Acta::etiquetaDe('auh_per_inicial'))->toBe('Medidas de abrigo · PER inicial')
+        ->and(Acta::etiquetaDe('auh_nota_elevacion'))->toBe('AUH · Nota de elevación');
+});
+
+test('the initial PER is offered among the protection measure quick actas and is titled after the child', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
     $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
 
@@ -294,7 +315,7 @@ test('the initial PER is offered among the AUH quick actas and is titled after t
         ->get(route('actas.create', ['auh_per_inicial', 'legajo' => $legajo->id]))
         ->assertInertia(fn (Assert $page) => $page
             ->component('actas/create')
-            ->where('grupo', 'AUH')
+            ->where('grupo', 'Medidas de abrigo')
             ->where('tipoAuh', 'per_inicial')
             ->where('datos.per_documentacion', [''])
             ->where('datos.per_instituciones', ['']));
@@ -347,7 +368,7 @@ test('files attached to an initial PER without legajo reach the legajo AUH once 
     Storage::disk('local')->assertExists($archivo->ruta_archivo);
 });
 
-test('the final PER is offered among the AUH quick actas and is titled after the child', function () {
+test('the final PER is offered among the protection measure quick actas and is titled after the child', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
     $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
 

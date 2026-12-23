@@ -26,7 +26,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
 import ActaPreviewDialog from '@/components/acta-preview-dialog';
-import AuhModule from '@/components/auh-module';
+import AuhModule, { PlanillasMedidaAbrigo } from '@/components/auh-module';
 import type { AuhResumen } from '@/components/auh-module';
 import CoberturaSaludModule from '@/components/cobertura-salud-module';
 import type { CoberturaResumen } from '@/components/cobertura-salud-module';
@@ -1529,12 +1529,28 @@ export default function LegajoShow({
                                                 puedeGestionar={
                                                     puedeGestionarMedidasAbrigo
                                                 }
-                                            />
+                                            >
+                                                {secciones.auh && auh && (
+                                                    <PlanillasMedidaAbrigo
+                                                        auh={auh}
+                                                        legajoId={legajo.id}
+                                                        reuna={
+                                                            puedePrepararReuna
+                                                        }
+                                                        puedeGestionar={
+                                                            puedeGestionarAuh
+                                                        }
+                                                    />
+                                                )}
+                                            </MedidasAbrigoModule>
                                         )}
 
                                         {secciones.auh && auh && (
                                             <AuhModule
                                                 auh={auh}
+                                                sinPlanillasMedida={
+                                                    secciones.medidas_abrigo
+                                                }
                                                 legajoId={legajo.id}
                                                 reuna={puedePrepararReuna}
                                                 puedeGestionar={
