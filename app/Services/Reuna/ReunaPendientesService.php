@@ -3,6 +3,7 @@
 namespace App\Services\Reuna;
 
 use App\Models\Auh;
+use App\Models\Legajo;
 use App\Models\MedidaAbrigo;
 use App\Models\ReunaCarga;
 use App\Models\User;
@@ -60,6 +61,20 @@ class ReunaPendientesService
             now()->addMinutes(5),
             fn () => $this->consulta($usuario, false, [])->count(),
         );
+    }
+
+    /**
+     * Claves ("tipo-id") de los elementos de un legajo pendientes de cargar en REUNA
+     * que el usuario puede ver: creados desde la fecha de corte y sin marca de carga.
+     *
+     * @return array<int, string>
+     */
+    public function pendientesDeLegajo(User $usuario, Legajo $legajo): array
+    {
+        return $this->consulta($usuario, false, ['legajo_id' => $legajo->id])
+            ->get()
+            ->map(fn (object $fila): string => "{$fila->tipo}-{$fila->id}")
+            ->all();
     }
 
     public function olvidarContador(User $usuario): void
@@ -122,7 +137,7 @@ class ReunaPendientesService
     }
 
     /**
-     * @param  array{tipo?: string|null, buscar?: string|null, desde?: string|null, hasta?: string|null}  $filtros
+     * @param  array{tipo?: string|null, buscar?: string|null, desde?: string|null, hasta?: string|null, legajo_id?: int|null}  $filtros
      */
     private function consulta(User $usuario, bool $cargados, array $filtros): Builder
     {
@@ -157,6 +172,7 @@ class ReunaPendientesService
             })
             ->leftJoin('users as u', 'u.id', '=', 'rc.cargado_por')
             ->whereNull('l.eliminacion_autorizada_en')
+            ->when(filled($filtros['legajo_id'] ?? null), fn (Builder $query) => $query->where('l.id', (int) $filtros['legajo_id']))
             ->when($cargados, fn (Builder $query) => $query->whereNotNull('rc.id'), fn (Builder $query) => $query->whereNull('rc.id'))
             ->when($buscar !== '', fn (Builder $query) => $query->where(fn (Builder $subconsulta) => $subconsulta
                 ->where('l.numero_legajo', 'like', "%{$buscar}%")

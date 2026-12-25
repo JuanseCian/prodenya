@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AvisoController;
 use App\Http\Controllers\EstadisticasController;
+use App\Http\Controllers\FirmaUsuarioController;
 use App\Http\Controllers\ManualController;
 use App\Http\Controllers\PuntajeController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,9 @@ Route::middleware(['auth', 'verified'])
             Route::get('home', AdminHomeController::class)->name('home');
             Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
             Route::put('usuarios/{user}/secciones-legajo', [AdminUserController::class, 'updateLegajoSecciones'])->whereNumber('user')->name('usuarios.secciones-legajo');
+            Route::get('usuarios/{user}/firma', [FirmaUsuarioController::class, 'mostrar'])->whereNumber('user')->name('usuarios.firma');
+            Route::post('usuarios/{user}/firma', [FirmaUsuarioController::class, 'actualizar'])->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.firma.update');
+            Route::delete('usuarios/{user}/firma', [FirmaUsuarioController::class, 'borrar'])->whereNumber('user')->name('usuarios.firma.destroy');
         });
 
         Route::middleware('rol:admin,coordinador')->group(function () {

@@ -39,6 +39,21 @@ import legajosRoutes from '@/routes/legajos';
 import mailbox from '@/routes/mailbox';
 
 type Folder = 'inbox' | 'sent' | 'archive' | 'spam' | 'trash';
+type CuentaClave = 'institucional' | 'gmail';
+
+interface Cuenta {
+    clave: CuentaClave;
+    etiqueta: string;
+    direccion: string;
+    principal: boolean;
+    no_leidos: number;
+}
+
+/** Cuenta que recibió o envió cada mensaje, según su proveedor. */
+const cuentaDeProveedor: Record<string, CuentaClave> = {
+    hostinger: 'institucional',
+    google: 'gmail',
+};
 
 interface Mensaje {
     id: number;
@@ -102,8 +117,11 @@ interface Props {
         con_adjuntos: boolean | null;
         legajo_id: number | null;
         folder: Folder;
+        cuenta: CuentaClave | null;
     };
     carpetas: Record<Folder, number>;
+    cuentas: Cuenta[];
+    cuentaActual: CuentaClave | null;
     noLeidos: number;
     estados: string[];
     clasificaciones: { value: string; label: string }[];
@@ -181,7 +199,10 @@ export default function Mailbox({
     googleConnected,
     googleEmail,
     googleSendAccess,
+    cuentas,
+    cuentaActual,
 }: Props) {
+    const [cuenta, setCuenta] = useState<CuentaClave | null>(cuentaActual);
     const [buscar, setBuscar] = useState(filtros.buscar ?? '');
     const [noLeidosFiltro, setNoLeidosFiltro] = useState(filtros.no_leidos);
     const [soloAdjuntosFiltro, setSoloAdjuntosFiltro] = useState(
@@ -222,6 +243,7 @@ export default function Mailbox({
     const [composeSubject, setComposeSubject] = useState('');
     const [composeBody, setComposeBody] = useState('');
     const [composeReplyId, setComposeReplyId] = useState<number | null>(null);
+    const [composeDesde, setComposeDesde] = useState('');
     const [composeFiles, setComposeFiles] = useState<File[]>([]);
     const [sending, setSending] = useState(false);
     const [guardandoDerivacion, setGuardandoDerivacion] = useState(false);
@@ -245,7 +267,8 @@ export default function Mailbox({
             clasificacionEstadoFiltro ===
                 (filtros.clasificacion_estado ?? '') &&
             prioridadFiltro === (filtros.prioridad ?? '') &&
-            folder === filtros.folder
+            folder === filtros.folder &&
+            cuenta === filtros.cuenta
         ) {
             return;
         }
@@ -271,6 +294,9 @@ export default function Mailbox({
                             ? { prioridad: prioridadFiltro }
                             : {}),
                         ...(folder !== 'inbox' ? { folder } : {}),
+                        ...(cuenta && cuenta !== cuentas[0]?.clave
+                            ? { cuenta }
+                            : {}),
                     },
                 }),
                 {},
@@ -288,6 +314,8 @@ export default function Mailbox({
         clasificacionEstadoFiltro,
         prioridadFiltro,
         folder,
+        cuenta,
+        cuentas,
         filtros,
     ]);
 
@@ -433,6 +461,22 @@ export default function Mailbox({
               ? 'Enviando documentación'
               : 'Enviando mensaje';
 
+    const direccionDeCuenta = (clave: CuentaClave | null): string =>
+        cuentas.find((item) => item.clave === clave)?.direccion ?? '';
+
+    const cambiarCuenta = (clave: CuentaClave) => {
+        if (clave === cuenta) {
+            return;
+        }
+
+        setMensajeId(null);
+        setFolder('inbox');
+        setCuenta(clave);
+    };
+
+    /** Los controles de Gmail solo tienen sentido con su cuenta a la vista. */
+    const mostrarGmail = cuentaActual === 'gmail' || cuentas.length === 0;
+
     const abrirNuevoCorreo = () => {
         setComposeTo('');
         setComposeCc('');
@@ -440,6 +484,7 @@ export default function Mailbox({
         setComposeSubject('');
         setComposeBody('');
         setComposeReplyId(null);
+        setComposeDesde(direccionDeCuenta(cuentaActual));
         setComposeFiles([]);
         setComposeOpen(true);
     };
@@ -455,6 +500,11 @@ export default function Mailbox({
         );
         setComposeBody('');
         setComposeReplyId(mensaje.id);
+        setComposeDesde(
+            direccionDeCuenta(
+                cuentaDeProveedor[mensaje.provider ?? ''] ?? cuentaActual,
+            ),
+        );
         setComposeFiles([]);
         setComposeOpen(true);
     };
@@ -467,6 +517,10 @@ export default function Mailbox({
 
         if (!composeReplyId) {
             data.append('to_email', composeTo);
+
+            if (cuentaActual) {
+                data.append('cuenta', cuentaActual);
+            }
         }
 
         if (composeCc) {
@@ -498,7 +552,7 @@ export default function Mailbox({
         setSyncing(true);
         router.post(
             mailbox.sync.url(),
-            {},
+            cuentaActual ? { cuenta: cuentaActual } : {},
             { preserveScroll: true, onFinish: () => setSyncing(false) },
         );
     };
@@ -552,7 +606,7 @@ export default function Mailbox({
                             Mailbox institucional
                         </h1>
                         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
-                            {googleConnected ? (
+                            {!mostrarGmail ? null : googleConnected ? (
                                 <div className="flex h-11 max-w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-card pr-1 pl-3 text-xs sm:h-9">
                                     <span className="size-2 rounded-full bg-success" />
                                     <span className="max-w-[220px] min-w-0 truncate font-medium text-foreground">
@@ -615,6 +669,66 @@ export default function Mailbox({
                             </Button>
                         </div>
                     </header>
+
+                    {cuentas.length > 1 && (
+                        <div
+                            role="tablist"
+                            aria-label="Cuentas de correo"
+                            className="mb-4 grid grid-cols-2 gap-2 sm:flex"
+                        >
+                            {cuentas.map((item) => {
+                                const activa = item.clave === cuenta;
+
+                                return (
+                                    <button
+                                        key={item.clave}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activa}
+                                        onClick={() =>
+                                            cambiarCuenta(item.clave)
+                                        }
+                                        className={`flex min-h-12 max-w-full min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors sm:shrink-0 sm:gap-3 ${
+                                            activa
+                                                ? 'border-primary bg-primary text-primary-foreground'
+                                                : 'border-border bg-card text-foreground hover:bg-accent'
+                                        }`}
+                                    >
+                                        {item.clave === 'gmail' ? (
+                                            <Mail className="size-4 shrink-0" />
+                                        ) : (
+                                            <Inbox className="size-4 shrink-0" />
+                                        )}
+                                        <span className="grid min-w-0">
+                                            <span className="truncate text-sm font-semibold">
+                                                {item.etiqueta}
+                                                {item.principal && (
+                                                    <span
+                                                        className={`ml-2 hidden text-xs font-medium sm:inline ${activa ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}
+                                                    >
+                                                        Principal
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <span
+                                                className={`max-w-[15rem] truncate text-xs sm:max-w-none ${activa ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}
+                                            >
+                                                {item.direccion}
+                                            </span>
+                                        </span>
+                                        {item.no_leidos > 0 && (
+                                            <span
+                                                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${activa ? 'bg-primary-foreground/20' : 'bg-primary/10 text-primary'}`}
+                                                aria-label={`${item.no_leidos} sin leer`}
+                                            >
+                                                {item.no_leidos}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
 
                     {syncError && (
                         <div className="mb-4 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -1175,11 +1289,7 @@ export default function Mailbox({
                                                               'Remitente desconocido'}
                                                     </p>
                                                     <p className="truncate text-xs text-muted-foreground">
-                                                        {detalle.direction ===
-                                                        'outgoing'
-                                                            ? (googleEmail ??
-                                                              '')
-                                                            : detalle.from_email}
+                                                        {detalle.from_email}
                                                         {detalle.cc_email &&
                                                             ` · CC: ${detalle.cc_email}`}
                                                     </p>
@@ -1499,7 +1609,9 @@ export default function Mailbox({
                                 : 'Nuevo correo'}
                         </DialogTitle>
                         <DialogDescription>
-                            Se envía desde la cuenta institucional vinculada.
+                            {composeDesde
+                                ? `Se envía desde ${composeDesde}.`
+                                : 'Se envía desde la cuenta institucional vinculada.'}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={enviarCorreo} className="grid gap-4">

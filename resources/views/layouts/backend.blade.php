@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" @class(['dark' => ($appearance ?? 'system') === 'dark'])>
+<html lang="es">
 
 <head>
 
@@ -13,24 +13,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ asset('assets/img/SN.png') }}">
 
-    <script>
-        (function() {
-            let stored = null;
-            try {
-                stored = localStorage.getItem('appearance');
-            } catch (e) {}
-            const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('appearance='));
-            const cookieAppearance = cookie ? decodeURIComponent(cookie.slice('appearance='.length)) : null;
-            const appearance = ['light', 'dark', 'system'].includes(stored)
-                ? stored
-                : (['light', 'dark', 'system'].includes(cookieAppearance) ? cookieAppearance : '{{ $appearance ?? "system" }}');
-
-            document.documentElement.classList.toggle(
-                'dark',
-                appearance === 'dark' || (appearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches),
-            );
-        })();
-    </script>
 
     <title>
         @yield('title', 'Panel') | PRODENYA
@@ -41,7 +23,6 @@
     <script>
         /* Misma escala tipográfica que el resto del sistema: cada tamaño lleva 2px más. */
         tailwind.config = {
-            darkMode: 'selector',
             theme: {
                 extend: {
                     fontSize: {
@@ -80,72 +61,9 @@
             --admin-topbar: rgba(255, 255, 255, 0.82);
         }
 
-        html.dark {
-            --admin-ink: #edf6fb;
-            --admin-muted: #a9bdc7;
-            --admin-line: #304753;
-            --admin-soft: #172832;
-            --admin-green: #8bc39a;
-            --admin-green-dark: #b9d5e1;
-            --admin-navy: #142630;
-            --admin-surface: #14232c;
-            --admin-topbar: rgba(16, 26, 32, 0.82);
-        }
-
-        /* Safety net for raw Tailwind utility classes used across admin Blade
-         * pages that predate dark mode. New pages should prefer native
-         * `dark:` utilities now that tailwind.config sets darkMode:'selector'. */
-        html.dark [class~="bg-white"],
-        html.dark [class~="bg-slate-50"] { background-color: var(--admin-soft) !important; }
-        html.dark [class~="bg-slate-100"] { background-color: #1d2f39 !important; }
-        html.dark [class~="border-slate-100"],
-        html.dark [class~="border-slate-200"],
-        html.dark [class~="divide-slate-100"] { border-color: var(--admin-line) !important; }
-        html.dark [class~="text-slate-900"],
-        html.dark [class~="text-slate-800"] { color: var(--admin-ink) !important; }
-        html.dark [class~="text-slate-700"],
-        html.dark [class~="text-slate-600"] { color: #c3d2d9 !important; }
-        html.dark [class~="text-slate-500"],
-        html.dark [class~="text-slate-500"],
-        html.dark [class~="text-slate-300"] { color: var(--admin-muted) !important; }
-        html.dark [class~="hover:bg-slate-50"]:hover,
-        html.dark [class~="hover:bg-slate-100"]:hover,
-        html.dark [class~="hover:bg-slate-50/70"]:hover { background-color: #22343e !important; }
-
-        html.dark [class~="bg-[#E7F2EB]"] { background-color: rgba(139, 195, 154, 0.14) !important; }
-        html.dark [class~="text-[#39795B]"],
-        html.dark [class~="text-[#2C4A5E]"],
-        html.dark [class~="text-[#2C4A5E]"] { color: #8bc39a !important; }
-        html.dark [class~="bg-[#2C4A5E]"] { background-color: #2f6350 !important; }
-        html.dark [class~="hover:bg-[#173247]"]:hover,
-        html.dark [class~="hover:bg-[#E7F2EB]"]:hover { background-color: #26503f !important; }
-        html.dark [class~="hover:bg-[#E7F2EB]"]:hover { background-color: rgba(139, 195, 154, 0.1) !important; }
-        html.dark [class~="hover:text-[#2C4A5E]"]:hover { color: #b9e8cc !important; }
-        html.dark [class~="focus:border-[#78AD8C]"]:focus { border-color: #7db493 !important; }
-        html.dark [class~="focus:ring-[#78AD8C]"]:focus { --tw-ring-color: rgba(139, 195, 154, 0.18) !important; }
-
-        html.dark [class~="bg-amber-50"] { background-color: rgba(229, 186, 108, 0.16) !important; }
-        html.dark [class~="text-amber-700"] { color: #e5ba6c !important; }
-        html.dark [class~="ring-amber-200"] { --tw-ring-color: rgba(229, 186, 108, 0.4) !important; }
-        html.dark [class~="bg-emerald-50"] { background-color: rgba(139, 195, 154, 0.16) !important; }
-        html.dark [class~="text-emerald-700"] { color: #8bc39a !important; }
-        html.dark [class~="ring-emerald-200"],
-        html.dark [class~="border-emerald-200"] { --tw-ring-color: rgba(139, 195, 154, 0.4) !important; border-color: rgba(139, 195, 154, 0.4) !important; }
-        html.dark [class~="bg-rose-50"] { background-color: rgba(213, 128, 112, 0.16) !important; }
-        html.dark [class~="text-rose-700"] { color: #d58070 !important; }
-        html.dark [class~="ring-rose-200"],
-        html.dark [class~="border-rose-200"] { --tw-ring-color: rgba(213, 128, 112, 0.4) !important; border-color: rgba(213, 128, 112, 0.4) !important; }
-        html.dark [class~="bg-orange-50"] { background-color: rgba(229, 186, 108, 0.16) !important; }
-        html.dark [class~="text-orange-700"] { color: #e5ba6c !important; }
-        html.dark [class~="ring-orange-200"] { --tw-ring-color: rgba(229, 186, 108, 0.4) !important; }
-
         body.backend-body {
             background: var(--admin-soft);
             color: var(--admin-ink);
-        }
-
-        html.dark body.backend-body {
-            background: #101a20;
         }
 
         /* ---------- Sidebar ---------- */
@@ -156,10 +74,6 @@
             color: #fff;
             overflow: hidden;
             transition: transform 220ms ease, width 220ms ease;
-        }
-
-        html.dark .backend-sidebar {
-            background: #0f222d;
         }
 
         .backend-brand {
@@ -389,10 +303,6 @@
             outline: none;
         }
 
-        .backend-theme-toggle {
-            color: var(--admin-muted);
-        }
-
         .backend-icon-badge {
             background: #e11d48;
             border: 2px solid var(--admin-surface);
@@ -407,15 +317,6 @@
             right: -0.35rem;
             text-align: center;
             top: -0.35rem;
-        }
-
-        .backend-theme-icon-dark,
-        html.dark .backend-theme-icon-light {
-            display: none;
-        }
-
-        html.dark .backend-theme-icon-dark {
-            display: inline-block;
         }
 
         .backend-user-trigger {
@@ -440,10 +341,6 @@
         .backend-topbar .backend-avatar {
             background: var(--admin-navy);
             color: #fff;
-        }
-
-        html.dark .backend-topbar .backend-avatar {
-            background: #2f6350;
         }
 
         .backend-user-name {
@@ -500,10 +397,6 @@
 
         .backend-user-menu .backend-logout {
             color: #be123c;
-        }
-
-        html.dark .backend-user-menu .backend-logout {
-            color: #fda4af;
         }
 
         @keyframes backend-pop {
@@ -753,17 +646,6 @@
                 <div class="flex shrink-0 items-center gap-2 sm:gap-3">
 
                     @auth
-                        <button
-                            type="button"
-                            id="backend-appearance-toggle"
-                            class="backend-icon-button backend-theme-toggle"
-                            aria-label="Cambiar a modo oscuro"
-                            title="Cambiar tema"
-                        >
-                            <i class="bi bi-sun backend-theme-icon-light" aria-hidden="true"></i>
-                            <i class="bi bi-moon-stars backend-theme-icon-dark" aria-hidden="true"></i>
-                        </button>
-
                         {{-- Menú de usuario --}}
                         <div class="relative">
                             <button
@@ -882,7 +764,6 @@
             const topbar = document.getElementById('backend-topbar');
             const userToggle = document.getElementById('backend-user-toggle');
             const userMenu = document.getElementById('backend-user-menu');
-            const appearanceToggle = document.getElementById('backend-appearance-toggle');
 
             const storage = {
                 get(key) {
@@ -898,25 +779,6 @@
                     } catch (e) {}
                 },
             };
-
-            /* Tema rápido desde el header */
-            const syncAppearanceToggle = () => {
-                if (!appearanceToggle) return;
-                const isDark = document.documentElement.classList.contains('dark');
-                appearanceToggle.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-                appearanceToggle.setAttribute('aria-pressed', String(isDark));
-            };
-
-            appearanceToggle?.addEventListener('click', () => {
-                const isDark = document.documentElement.classList.contains('dark');
-                const nextAppearance = isDark ? 'light' : 'dark';
-
-                document.documentElement.classList.toggle('dark', nextAppearance === 'dark');
-                storage.set('appearance', nextAppearance);
-                document.cookie = `appearance=${nextAppearance}; path=/; max-age=31536000; samesite=lax`;
-                syncAppearanceToggle();
-            });
-            syncAppearanceToggle();
 
             /* Sombra del topbar al hacer scroll */
             const syncTopbarShadow = () => topbar?.classList.toggle('is-scrolled', window.scrollY > 8);

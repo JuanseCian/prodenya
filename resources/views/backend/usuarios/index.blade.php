@@ -66,38 +66,6 @@
         .users-action-open { background: rgba(57, 116, 97, 0.06); border-color: rgba(57, 116, 97, 0.22); color: #397461; }
         .users-action-open:hover { background: rgba(57, 116, 97, 0.14); border-color: rgba(57, 116, 97, 0.4); box-shadow: 0 4px 10px rgba(57, 116, 97, 0.14); color: #286047; }
 
-        html.dark .users-stat { background: var(--admin-soft); border-color: var(--admin-line); }
-        html.dark .users-stat:hover { background: #1c3544; border-color: #3f5c6a; }
-        html.dark .users-stat strong { color: var(--admin-ink); }
-        html.dark .users-stat span { color: var(--admin-muted); }
-        html.dark .users-filter { background: var(--admin-soft); border-color: var(--admin-line); }
-        html.dark .users-detail { background: #172832; }
-        html.dark .users-detail-header { border-color: var(--admin-line); }
-        html.dark .users-detail-avatar { background: rgba(139, 195, 154, 0.16); color: #8bc39a; }
-        html.dark .users-detail h2 { color: var(--admin-ink); }
-        html.dark .users-detail-email { color: var(--admin-muted); }
-        html.dark .users-detail-close { background: #20343e; color: #a9bdc7; }
-        html.dark .users-detail-close:hover { background: #28404c; color: #edf6fb; }
-        html.dark .users-detail-section { border-color: var(--admin-line); }
-        html.dark .users-detail-section h3 { color: var(--admin-ink); }
-        html.dark .users-detail-grid dt { color: var(--admin-muted); }
-        html.dark .users-detail-grid dd { color: #c3d2d9; }
-        html.dark .users-action-box { background: #1d2f39; border-color: var(--admin-line); }
-        html.dark .users-action-box h4 { color: var(--admin-ink); }
-        html.dark .users-timeline-item { border-color: var(--admin-line); }
-        html.dark .users-timeline-item strong { color: #c3d2d9; }
-        html.dark .users-timeline-item small { color: var(--admin-muted); }
-        html.dark .users-page .bg-[#2C4A5E] { background-color: #2f6350 !important; }
-        html.dark .users-page .bg-[#2C4A5E]:hover { background-color: #26503f !important; }
-        html.dark .users-page .text-[#2C4A5E] { color: #8bc39a !important; }
-        html.dark .users-page input:focus, html.dark .users-page select:focus, html.dark .users-page textarea:focus { border-color: #4a916f !important; box-shadow: 0 0 0 3px rgba(139, 195, 154, 0.18) !important; }
-        html.dark .users-page table thead { border-color: var(--admin-line); }
-        html.dark .users-page table thead th { color: #8bc39a; }
-        html.dark .users-page table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
-        html.dark .users-page table tbody tr:hover { background: rgba(139, 195, 154, 0.08); }
-        html.dark .users-action-open { background: rgba(139, 195, 154, 0.1); border-color: rgba(139, 195, 154, 0.3); color: #8bc39a; }
-        html.dark .users-action-open:hover { background: rgba(139, 195, 154, 0.18); border-color: rgba(139, 195, 154, 0.46); color: #b9e8cc; }
-
         @media (max-width: 700px) {
             .users-detail { max-width: none; }
         }
@@ -226,6 +194,37 @@
                             </form>
                         @endif
                     </section>
+
+                    @if (auth()->user()->esAdmin())
+                        <section class="users-detail-section">
+                            <h3>Firma electrónica</h3>
+                            <div class="users-action-box">
+                                <div class="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 p-2">
+                                    @if ($seleccionado->firma_path)
+                                        <img src="{{ route('admin.usuarios.firma', ['user' => $seleccionado, 'v' => $seleccionado->firma_actualizada_en?->timestamp]) }}" alt="Firma de {{ $seleccionado->name }}" class="max-h-20 w-auto max-w-full object-contain">
+                                    @else
+                                        <p class="text-xs text-slate-500">Sin firma guardada.</p>
+                                    @endif
+                                </div>
+                                <form method="POST" action="{{ route('admin.usuarios.firma.update', $seleccionado) }}" enctype="multipart/form-data" class="mt-3 grid gap-2">
+                                    @csrf
+                                    <label class="grid gap-1 text-xs font-bold text-slate-600">
+                                        {{ $seleccionado->firma_path ? 'Reemplazar firma' : 'Cargar firma' }}
+                                        <input type="file" name="firma" accept="image/png,image/jpeg" required class="min-w-0 text-xs font-normal text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2 file:py-1.5 file:text-xs file:font-semibold">
+                                    </label>
+                                    <span class="text-[length:calc(11px_+_2px)] font-normal text-slate-500">PNG o JPG · máximo 2 MB. Solo el usuario puede usarla al firmar.</span>
+                                    <button class="rounded-lg bg-[#2C4A5E] px-3 py-2 text-xs font-bold text-white hover:bg-[#173247]">Guardar firma</button>
+                                </form>
+                                @if ($seleccionado->firma_path)
+                                    <form method="POST" action="{{ route('admin.usuarios.firma.destroy', $seleccionado) }}" class="mt-2">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Quitar firma</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </section>
+                    @endif
                 @endif
 
                 @if ($seleccionado->motivo_suspension)

@@ -25,13 +25,14 @@ import EstadisticasMapa from '@/components/estadisticas-mapa';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
+import { useIsMobile } from '@/hooks/use-mobile';
 import estadisticas from '@/routes/estadisticas';
 
 function VerMas({ href }: { href: string }) {
     return (
         <Link
             href={href}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bi-blue)] hover:underline"
+            className="inline-flex min-h-10 items-center gap-1 text-xs font-semibold text-[var(--bi-blue)] hover:underline sm:min-h-0"
         >
             Ver detalle <ArrowRight size={13} aria-hidden="true" />
         </Link>
@@ -57,11 +58,11 @@ function Alerta({
     return (
         <Link
             href={href}
-            className="stats-card group flex items-center gap-4 border-l-4 p-4 transition hover:shadow-md"
+            className="stats-card group flex min-h-12 items-center gap-4 border-l-4 px-3 py-2 transition hover:shadow-md sm:p-4"
             style={{ borderLeftColor: tono }}
         >
             <span
-                className="grid size-11 shrink-0 place-items-center rounded-xl"
+                className="hidden size-11 shrink-0 place-items-center rounded-xl sm:grid"
                 style={{
                     color: tono,
                     backgroundColor: `color-mix(in srgb, ${tono} 12%, transparent)`,
@@ -69,11 +70,11 @@ function Alerta({
             >
                 <Icon size={20} aria-hidden="true" />
             </span>
-            <span className="min-w-0">
-                <strong className="block text-2xl leading-tight font-bold tabular-nums">
+            <span className="flex min-w-0 items-baseline gap-3 sm:block">
+                <strong className="block w-8 shrink-0 text-xl leading-tight font-bold tabular-nums sm:w-auto sm:text-2xl">
                     {value.toLocaleString('es-AR')}
                 </strong>
-                <span className="block truncate text-xs text-[var(--bi-muted)]">
+                <span className="block truncate text-sm text-[var(--bi-muted)] sm:text-xs">
                     {label}
                 </span>
             </span>
@@ -88,7 +89,8 @@ function Alerta({
 
 function Actividad({ data }: { data: EstadisticasData['actividadTimeline'] }) {
     const [todo, setTodo] = useState(false);
-    const visibles = todo ? data : data.slice(0, 7);
+    const limite = useIsMobile() ? 4 : 7;
+    const visibles = todo ? data : data.slice(0, limite);
 
     if (data.length === 0) {
         return (
@@ -129,13 +131,13 @@ function Actividad({ data }: { data: EstadisticasData['actividadTimeline'] }) {
                     </li>
                 ))}
             </ol>
-            {data.length > 7 && (
+            {data.length > limite && (
                 <button
                     type="button"
                     onClick={() => setTodo((valor) => !valor)}
-                    className="mt-4 text-xs font-semibold text-[var(--bi-blue)] hover:underline"
+                    className="mt-2 inline-flex min-h-10 items-center text-xs font-semibold text-[var(--bi-blue)] hover:underline"
                 >
-                    {todo ? 'Ver menos' : `Ver ${data.length - 7} más`}
+                    {todo ? 'Ver menos' : `Ver ${data.length - limite} más`}
                 </button>
             )}
         </div>
@@ -167,7 +169,7 @@ function Territorio({ props }: { props: EstadisticasData }) {
                                 role="tab"
                                 aria-selected={vista === opcion}
                                 onClick={() => setVista(opcion)}
-                                className={`rounded-md px-3 py-1 transition ${vista === opcion ? 'bg-[var(--bi-card)] text-[var(--bi-blue)] shadow-sm' : 'text-[var(--bi-muted)]'}`}
+                                className={`min-h-9 rounded-md px-3 py-1 transition ${vista === opcion ? 'bg-[var(--bi-card)] text-[var(--bi-blue)] shadow-sm' : 'text-[var(--bi-muted)]'}`}
                             >
                                 {opcion === 'mapa' ? 'Mapa' : 'Barrios'}
                             </button>
@@ -224,14 +226,13 @@ export default function EstadisticasResumen(props: EstadisticasData) {
             <EstadisticasShell
                 active="resumen"
                 title="Resumen"
-                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
                 filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
                 <StatsPage>
                     <section
                         aria-label="Requiere atención"
-                        className={`grid gap-4 sm:grid-cols-2 ${tieneTareas ? 'xl:grid-cols-3' : ''}`}
+                        className={`grid gap-2 sm:grid-cols-2 sm:gap-4 ${tieneTareas ? 'xl:grid-cols-3' : ''}`}
                     >
                         <Alerta
                             icon={TriangleAlert}

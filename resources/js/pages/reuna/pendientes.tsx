@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { CheckCircle2, Download, FileArchive, Search } from 'lucide-react';
+import { CheckCircle2, Download, Eye, FileArchive, Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
@@ -8,6 +8,8 @@ import {
     EstadoCarga,
     fechaCorta,
 } from '@/components/reuna-carga';
+import { ReunaVistaPrevia } from '@/components/reuna-vista-previa';
+import type { DocumentoVistaPrevia } from '@/components/reuna-vista-previa';
 import legajosRoutes from '@/routes/legajos';
 import legajoReunaRoutes from '@/routes/legajos/reuna';
 import reunaRoutes from '@/routes/reuna';
@@ -60,22 +62,28 @@ interface Props {
 }
 
 const inputClass =
-    'h-11 w-full min-w-0 rounded-md border border-[#D5DDD8] bg-white px-3 text-base text-[#173247] outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 sm:h-10 sm:text-sm dark:border-border dark:bg-card dark:text-foreground';
+    'h-11 w-full min-w-0 rounded-md border border-[#D5DDD8] bg-white px-3 text-base text-[#173247] outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 sm:h-10 sm:text-sm';
 
 const botonSecundario =
-    'inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-[#D5DDD8] bg-white px-3 text-[13px] font-medium text-[#2C4A5E] transition hover:bg-[#F3F6F4] focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none disabled:opacity-50 sm:h-9 dark:border-border dark:bg-card dark:text-foreground';
+    'inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-[#D5DDD8] bg-white px-3 text-[13px] font-medium text-[#2C4A5E] transition hover:bg-[#F3F6F4] focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none disabled:opacity-50 sm:h-9';
 
 const botonPrimario =
     'inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-[#2C4A5E] px-3.5 text-[13px] font-semibold text-white transition hover:bg-[#233D4E] focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none disabled:opacity-50 sm:h-9';
 
-function urlDescarga(item: Item): string {
+/** Descarga del documento; con `ver` se muestra en el navegador (vista previa). */
+function urlDescarga(item: Item, ver = false): string {
+    const opciones = ver ? { query: { ver: 1 } } : undefined;
+
     return item.tipo === 'legajo'
-        ? legajoReunaRoutes.ficha.url(item.legajo_id)
-        : legajoReunaRoutes.documento.url({
-              legajo: item.legajo_id,
-              tipo: item.tipo,
-              id: item.id,
-          });
+        ? legajoReunaRoutes.ficha.url(item.legajo_id, opciones)
+        : legajoReunaRoutes.documento.url(
+              {
+                  legajo: item.legajo_id,
+                  tipo: item.tipo,
+                  id: item.id,
+              },
+              opciones,
+          );
 }
 
 function limpiarEtiqueta(etiqueta: string): string {
@@ -97,6 +105,22 @@ export default function PendientesReuna({
     const [formulario, setFormulario] = useState(filtros);
     const [seleccion, setSeleccion] = useState<string[]>([]);
     const [marcando, setMarcando] = useState(false);
+    const [vistaPrevia, setVistaPrevia] = useState<DocumentoVistaPrevia | null>(
+        null,
+    );
+    const ver = (item: Item) =>
+        setVistaPrevia({
+            titulo: item.descripcion,
+            detalle: [
+                item.tipo_etiqueta,
+                item.numero_legajo,
+                fechaCorta(item.fecha),
+            ]
+                .filter(Boolean)
+                .join(' · '),
+            urlVer: urlDescarga(item, true),
+            urlDescarga: urlDescarga(item),
+        });
     const pendientes = filtros.estado === 'pendientes';
     const clavesPagina = items.data.map((item) => item.clave);
     const todaLaPagina =
@@ -173,10 +197,10 @@ export default function PendientesReuna({
             <main className="admin-page-shell min-h-screen bg-background px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
                 <div className="mx-auto max-w-6xl">
                     <header>
-                        <h1 className="text-2xl leading-[1.25] font-semibold text-[#173247] sm:text-[26px] dark:text-foreground">
+                        <h1 className="text-2xl leading-[1.25] font-semibold text-[#173247] sm:text-[26px]">
                             Pendientes REUNA
                         </h1>
-                        <p className="mt-1 text-sm text-[#5d6f78] dark:text-muted-foreground">
+                        <p className="mt-1 text-sm text-[#5d6f78]">
                             {totalPendientes}{' '}
                             {totalPendientes === 1 ? 'elemento' : 'elementos'}{' '}
                             sin cargar desde el {fechaCorta(fechaCorte)}
@@ -186,7 +210,7 @@ export default function PendientesReuna({
                     <div
                         role="tablist"
                         aria-label="Estado"
-                        className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-[#EEF2F0] p-1 sm:inline-grid sm:w-auto dark:bg-muted"
+                        className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-[#EEF2F0] p-1 sm:inline-grid sm:w-auto"
                     >
                         {(
                             [
@@ -202,8 +226,8 @@ export default function PendientesReuna({
                                 onClick={() => cambiarEstado(valor)}
                                 className={`h-10 rounded-md px-4 text-[13px] font-medium transition focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none sm:h-9 ${
                                     filtros.estado === valor
-                                        ? 'bg-white text-[#173247] shadow-sm dark:bg-card dark:text-foreground'
-                                        : 'text-[#4D5D64] hover:text-[#173247] dark:text-muted-foreground'
+                                        ? 'bg-white text-[#173247] shadow-sm'
+                                        : 'text-[#4D5D64] hover:text-[#173247]'
                                 }`}
                             >
                                 {etiqueta}
@@ -213,9 +237,9 @@ export default function PendientesReuna({
 
                     <form
                         onSubmit={filtrar}
-                        className="mt-4 grid gap-3 rounded-xl border border-[#E3E9E5] bg-white p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_auto] lg:items-end dark:border-border dark:bg-card"
+                        className="mt-4 grid gap-3 rounded-xl border border-[#E3E9E5] bg-white p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[1.4fr_1fr_0.8fr_0.8fr_auto] lg:items-end"
                     >
-                        <label className="text-xs font-medium text-[#5d6f78] dark:text-muted-foreground">
+                        <label className="text-xs font-medium text-[#5d6f78]">
                             Legajo, persona o DNI
                             <input
                                 type="search"
@@ -229,7 +253,7 @@ export default function PendientesReuna({
                                 className={`mt-1 ${inputClass}`}
                             />
                         </label>
-                        <label className="text-xs font-medium text-[#5d6f78] dark:text-muted-foreground">
+                        <label className="text-xs font-medium text-[#5d6f78]">
                             Tipo
                             <select
                                 value={formulario.tipo}
@@ -249,7 +273,7 @@ export default function PendientesReuna({
                                 ))}
                             </select>
                         </label>
-                        <label className="text-xs font-medium text-[#5d6f78] dark:text-muted-foreground">
+                        <label className="text-xs font-medium text-[#5d6f78]">
                             Desde
                             <input
                                 type="date"
@@ -263,7 +287,7 @@ export default function PendientesReuna({
                                 className={`mt-1 ${inputClass}`}
                             />
                         </label>
-                        <label className="text-xs font-medium text-[#5d6f78] dark:text-muted-foreground">
+                        <label className="text-xs font-medium text-[#5d6f78]">
                             Hasta
                             <input
                                 type="date"
@@ -286,9 +310,9 @@ export default function PendientesReuna({
                         </button>
                     </form>
 
-                    <div className="mt-4 rounded-xl border border-[#E3E9E5] bg-white dark:border-border dark:bg-card">
-                        <div className="flex flex-col gap-3 border-b border-[#E3E9E5] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-border">
-                            <label className="inline-flex min-h-10 items-center gap-2.5 text-[13px] font-medium text-[#4D5D64] dark:text-muted-foreground">
+                    <div className="mt-4 rounded-xl border border-[#E3E9E5] bg-white">
+                        <div className="flex flex-col gap-3 border-b border-[#E3E9E5] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                            <label className="inline-flex min-h-10 items-center gap-2.5 text-[13px] font-medium text-[#4D5D64]">
                                 <input
                                     type="checkbox"
                                     checked={todaLaPagina}
@@ -345,13 +369,13 @@ export default function PendientesReuna({
                         </div>
 
                         {items.data.length === 0 ? (
-                            <p className="px-4 py-8 text-center text-sm text-[#5d6f78] dark:text-muted-foreground">
+                            <p className="px-4 py-8 text-center text-sm text-[#5d6f78]">
                                 {pendientes
                                     ? 'No hay nada pendiente para REUNA con estos filtros.'
                                     : 'Todavía no hay elementos marcados con estos filtros.'}
                             </p>
                         ) : (
-                            <ul className="divide-y divide-[#EEF2F0] dark:divide-border">
+                            <ul className="divide-y divide-[#EEF2F0]">
                                 {items.data.map((item) => (
                                     <li
                                         key={item.clave}
@@ -370,23 +394,23 @@ export default function PendientesReuna({
                                                 className="mt-0.5 size-5 shrink-0 rounded border-[#B9C4BF] accent-[#2C4A5E]"
                                             />
                                             <div className="min-w-0">
-                                                <p className="flex flex-wrap items-center gap-2 text-xs text-[#5d6f78] dark:text-muted-foreground">
-                                                    <span className="rounded bg-[#F1F4F2] px-1.5 py-0.5 text-[11px] font-medium text-[#4D5D64] dark:bg-muted dark:text-muted-foreground">
+                                                <p className="flex flex-wrap items-center gap-2 text-xs text-[#5d6f78]">
+                                                    <span className="rounded bg-[#F1F4F2] px-1.5 py-0.5 text-[11px] font-medium text-[#4D5D64]">
                                                         {item.tipo_etiqueta}
                                                     </span>
                                                     <span>
                                                         {fechaCorta(item.fecha)}
                                                     </span>
                                                 </p>
-                                                <p className="mt-1 text-sm font-medium break-words text-[#173247] dark:text-foreground">
+                                                <p className="mt-1 text-sm font-medium break-words text-[#173247]">
                                                     {item.descripcion}
                                                 </p>
-                                                <p className="mt-0.5 text-[13px] text-[#4D5D64] dark:text-muted-foreground">
+                                                <p className="mt-0.5 text-[13px] text-[#4D5D64]">
                                                     <Link
                                                         href={legajosRoutes.show.url(
                                                             item.legajo_id,
                                                         )}
-                                                        className="font-mono text-[13px] text-[#2C4A5E] hover:underline dark:text-foreground"
+                                                        className="font-mono text-[13px] text-[#2C4A5E] hover:underline"
                                                     >
                                                         {item.numero_legajo}
                                                     </Link>
@@ -408,7 +432,19 @@ export default function PendientesReuna({
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="grid grid-cols-2 gap-2 pl-8 sm:flex sm:pl-0">
+                                        <div className="grid grid-cols-3 gap-2 pl-8 sm:flex sm:pl-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => ver(item)}
+                                                className={botonSecundario}
+                                                aria-label={`Ver ${item.tipo_etiqueta} de ${item.numero_legajo}`}
+                                            >
+                                                <Eye
+                                                    className="size-4"
+                                                    aria-hidden
+                                                />
+                                                Ver
+                                            </button>
                                             <a
                                                 href={urlDescarga(item)}
                                                 className={botonSecundario}
@@ -449,7 +485,7 @@ export default function PendientesReuna({
                                         className={`inline-flex h-10 min-w-10 items-center justify-center rounded-md border px-3 text-[13px] font-medium sm:h-9 sm:min-w-9 ${
                                             enlace.active
                                                 ? 'border-[#2C4A5E] bg-[#2C4A5E] text-white'
-                                                : 'border-[#D5DDD8] bg-white text-[#2C4A5E] hover:bg-[#F3F6F4] dark:border-border dark:bg-card dark:text-foreground'
+                                                : 'border-[#D5DDD8] bg-white text-[#2C4A5E] hover:bg-[#F3F6F4]'
                                         }`}
                                     >
                                         {limpiarEtiqueta(enlace.label)}
@@ -467,6 +503,10 @@ export default function PendientesReuna({
                     )}
                 </div>
             </main>
+            <ReunaVistaPrevia
+                documento={vistaPrevia}
+                onCerrar={() => setVistaPrevia(null)}
+            />
         </>
     );
 }

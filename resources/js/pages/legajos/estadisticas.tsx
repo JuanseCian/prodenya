@@ -265,8 +265,8 @@ function Subtitulo({ children }: { children: ReactNode }) {
 
 /** Estilo de cada nivel de alerta, con la misma paleta que los estados de derivación. */
 const estiloAlerta: Record<'aviso' | 'alerta', string> = {
-    alerta: 'border-[#A8493C]/30 bg-[#A8493C]/8 text-[#8A3A2F] dark:text-[#F0B4AA]',
-    aviso: 'border-[#C98A1B]/30 bg-[#C98A1B]/8 text-[#8A5D10] dark:text-[#F2CD86]',
+    alerta: 'border-[#A8493C]/30 bg-[#A8493C]/8 text-[#8A3A2F]',
+    aviso: 'border-[#C98A1B]/30 bg-[#C98A1B]/8 text-[#8A5D10]',
 };
 
 export default function LegajoEstadisticas({
@@ -738,7 +738,7 @@ export default function LegajoEstadisticas({
                                         href={ley.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#285E46] underline sm:min-h-0 sm:no-underline sm:hover:underline dark:text-[#9BD2B3] print:hidden"
+                                        className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#285E46] underline sm:min-h-0 sm:no-underline sm:hover:underline print:hidden"
                                     >
                                         Texto oficial de la ley
                                         <ExternalLink size={12} aria-hidden />
@@ -753,7 +753,7 @@ export default function LegajoEstadisticas({
                             {marcoNormativo.leyenda}{' '}
                             <a
                                 href={legalRoutes.terminos.url()}
-                                className="font-medium text-[#285E46] underline dark:text-[#9BD2B3] print:no-underline"
+                                className="font-medium text-[#285E46] underline print:no-underline"
                             >
                                 Términos y condiciones de uso
                             </a>

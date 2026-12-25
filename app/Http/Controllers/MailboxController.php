@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\MailClassificationCategory;
 use App\Enums\MailClassificationPriority;
 use App\Enums\MailClassificationStatus;
+use App\Exceptions\CorreoInstitucionalException;
 use App\Models\AuditoriaEvento;
 use App\Models\DerivacionCaso;
 use App\Models\Legajo;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Services\DerivacionNotificationService;
 use App\Services\GoogleGmailService;
 use App\Services\HostingerMailboxService;
+use App\Services\MailboxCuentas;
 use App\Services\MailClassificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -44,8 +46,12 @@ class MailboxController extends Controller
     /** @var array<int, string> */
     private const MAILBOX_FOLDERS = ['inbox', 'sent', 'archive', 'spam', 'trash'];
 
-    public function index(Request $request, GoogleGmailService $google): Response
+    public function index(Request $request, GoogleGmailService $google, MailboxCuentas $cuentas): Response
     {
+        $cuenta = $cuentas->resolver($request->query('cuenta'));
+        $proveedor = $cuenta['proveedor'] ?? null;
+        /** Sin cuentas habilitadas (entornos de prueba) se muestran todos los mensajes. */
+        $deLaCuenta = fn (): Builder => MailMessage::query()->when($proveedor, fn (Builder $query) => $query->where('provider', $proveedor));
         $buscar = trim((string) $request->query('buscar', ''));
         $soloNoLeidos = $request->boolean('no_leidos');
         $estado = $request->query('estado');
@@ -60,7 +66,7 @@ class MailboxController extends Controller
         $estados = ['Nuevo', 'Clasificado', 'Derivado', 'Respondido', 'Desestimado'];
 
         $folder = in_array($folder, self::MAILBOX_FOLDERS, true) ? $folder : 'inbox';
-        $messageQuery = MailMessage::query()
+        $messageQuery = $deLaCuenta()
             ->select([
                 'id',
                 'message_id',
@@ -151,15 +157,18 @@ class MailboxController extends Controller
                 'con_adjuntos' => $conAdjuntos,
                 'legajo_id' => $legajoId,
                 'folder' => $folder,
+                'cuenta' => $cuenta['clave'] ?? null,
             ],
             'carpetas' => [
-                'inbox' => MailMessage::where('folder', 'inbox')->count(),
-                'sent' => MailMessage::where('direction', 'outgoing')->count(),
-                'archive' => MailMessage::where('folder', 'archive')->count(),
-                'spam' => MailMessage::where('folder', 'spam')->count(),
-                'trash' => MailMessage::where('folder', 'trash')->count(),
+                'inbox' => $deLaCuenta()->where('folder', 'inbox')->count(),
+                'sent' => $deLaCuenta()->where('direction', 'outgoing')->count(),
+                'archive' => $deLaCuenta()->where('folder', 'archive')->count(),
+                'spam' => $deLaCuenta()->where('folder', 'spam')->count(),
+                'trash' => $deLaCuenta()->where('folder', 'trash')->count(),
             ],
-            'noLeidos' => MailMessage::where('folder', 'inbox')->where('is_read', false)->count(),
+            'noLeidos' => $deLaCuenta()->where('folder', 'inbox')->where('is_read', false)->count(),
+            'cuentas' => $this->resumenCuentas($cuentas),
+            'cuentaActual' => $cuenta['clave'] ?? null,
             'estados' => $estados,
             'clasificaciones' => collect(MailClassificationCategory::cases())->map(fn (MailClassificationCategory $category) => [
                 'value' => $category->value,
@@ -265,9 +274,17 @@ class MailboxController extends Controller
         ];
     }
 
-    public function sync(HostingerMailboxService $mailbox, GoogleGmailService $google): RedirectResponse
+    public function sync(Request $request, HostingerMailboxService $mailbox, GoogleGmailService $google, MailboxCuentas $cuentas): RedirectResponse
     {
-        if ($google->isEnabled()) {
+        $cuenta = $cuentas->resolver($request->input('cuenta'));
+
+        if ($cuenta === null) {
+            return back()->withErrors([
+                'mailbox' => 'La sincronización del buzón está deshabilitada en este entorno.',
+            ]);
+        }
+
+        if ($cuenta['clave'] === MailboxCuentas::GMAIL) {
             if (! $google->isConnected()) {
                 return back()->withErrors(['mailbox' => 'Vinculá la cuenta de Gmail antes de sincronizar.']);
             }
@@ -293,24 +310,20 @@ class MailboxController extends Controller
             }
         }
 
-        if (! config('services.hostinger_mailbox.enabled')) {
-            return back()->withErrors([
-                'mailbox' => 'La sincronización del buzón está deshabilitada en este entorno.',
-            ]);
-        }
-
         try {
             $synchronized = $mailbox->sync();
             Inertia::flash('toast', [
                 'type' => 'success',
                 'message' => $synchronized === 1
-                    ? 'Se sincronizó 1 correo nuevo.'
-                    : "Se sincronizaron {$synchronized} correos nuevos.",
+                    ? 'Se sincronizó 1 correo nuevo del correo institucional.'
+                    : "Se sincronizaron {$synchronized} correos nuevos del correo institucional.",
             ]);
         } catch (Throwable $exception) {
             report($exception);
 
-            return back()->withErrors(['mailbox' => 'No se pudo sincronizar el buzón. Verificá la configuración de Hostinger.']);
+            return back()->withErrors(['mailbox' => $exception instanceof CorreoInstitucionalException
+                ? $exception->getMessage()
+                : 'No se pudo sincronizar el correo institucional. Verificá el servidor, el usuario y la contraseña.']);
         }
 
         return back();
@@ -384,9 +397,10 @@ class MailboxController extends Controller
         return back();
     }
 
-    public function send(Request $request, HostingerMailboxService $mailbox, GoogleGmailService $google): RedirectResponse
+    public function send(Request $request, HostingerMailboxService $mailbox, GoogleGmailService $google, MailboxCuentas $cuentas): RedirectResponse
     {
         $data = $request->validate([
+            'cuenta' => ['nullable', Rule::in(array_keys(MailboxCuentas::PROVEEDORES))],
             'to_email' => ['required', 'email', 'max:255'],
             'cc_email' => ['nullable', 'email', 'max:255'],
             'bcc_email' => ['nullable', 'email', 'max:255'],
@@ -396,10 +410,11 @@ class MailboxController extends Controller
             'attachments.*' => ['file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,txt,zip'],
         ]);
 
+        $porGmail = $this->enviaPorGmail($cuentas, $google, $data['cuenta'] ?? null);
         $attachments = $this->storeAttachments($request);
 
         try {
-            if ($google->isEnabled()) {
+            if ($porGmail) {
                 $google->send($data['to_email'], $data['subject'], $data['body'], $attachments, null, $data['cc_email'] ?? null, $data['bcc_email'] ?? null);
             } else {
                 $mailbox->send($data['to_email'], $data['subject'], $data['body'], $attachments, null, $data['cc_email'] ?? null, $data['bcc_email'] ?? null);
@@ -408,7 +423,7 @@ class MailboxController extends Controller
             $this->deleteAttachments($attachments);
             report($exception);
 
-            $message = $google->isEnabled()
+            $message = $porGmail
                 ? 'No se pudo enviar el correo por Gmail. Volvé a autorizar la cuenta.'
                 : 'No se pudo enviar el correo. Verificá la configuración SMTP.';
 
@@ -420,7 +435,7 @@ class MailboxController extends Controller
         return back();
     }
 
-    public function reply(Request $request, MailMessage $mailMessage, HostingerMailboxService $mailbox, GoogleGmailService $google): RedirectResponse
+    public function reply(Request $request, MailMessage $mailMessage, HostingerMailboxService $mailbox, GoogleGmailService $google, MailboxCuentas $cuentas): RedirectResponse
     {
         $data = $request->validate([
             'subject' => ['required', 'string', 'max:255'],
@@ -435,10 +450,12 @@ class MailboxController extends Controller
             return back()->withErrors(['mailbox' => 'El remitente no tiene una dirección válida para responder.']);
         }
 
+        // Se responde desde la cuenta que recibió el correo.
+        $porGmail = $this->enviaPorGmail($cuentas, $google, $cuentas->claveDeProveedor((string) $mailMessage->provider));
         $attachments = $this->storeAttachments($request);
 
         try {
-            if ($google->isEnabled()) {
+            if ($porGmail) {
                 $google->send($mailMessage->from_email, $data['subject'], $data['body'], $attachments, $mailMessage, $data['cc_email'] ?? null, $data['bcc_email'] ?? null);
             } else {
                 $mailbox->send($mailMessage->from_email, $data['subject'], $data['body'], $attachments, $mailMessage, $data['cc_email'] ?? null, $data['bcc_email'] ?? null);
@@ -447,7 +464,7 @@ class MailboxController extends Controller
             $this->deleteAttachments($attachments);
             report($exception);
 
-            $message = $google->isEnabled()
+            $message = $porGmail
                 ? 'No se pudo enviar la respuesta por Gmail. Volvé a autorizar la cuenta.'
                 : 'No se pudo enviar la respuesta. Verificá la configuración SMTP.';
 
@@ -457,6 +474,37 @@ class MailboxController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Respuesta enviada correctamente.']);
 
         return back();
+    }
+
+    /**
+     * Gmail se usa solo si es la cuenta elegida (o la única habilitada); en otro
+     * caso sale por el correo institucional, como antes de tener dos cuentas.
+     */
+    private function enviaPorGmail(MailboxCuentas $cuentas, GoogleGmailService $google, ?string $clave): bool
+    {
+        return $google->isEnabled() && $cuentas->resolver($clave)['clave'] === MailboxCuentas::GMAIL;
+    }
+
+    /**
+     * @return list<array{clave: string, etiqueta: string, direccion: string, principal: bool, no_leidos: int}>
+     */
+    private function resumenCuentas(MailboxCuentas $cuentas): array
+    {
+        $noLeidos = MailMessage::query()
+            ->where('folder', 'inbox')
+            ->where('direction', 'incoming')
+            ->where('is_read', false)
+            ->selectRaw('provider, count(*) as total')
+            ->groupBy('provider')
+            ->pluck('total', 'provider');
+
+        return array_map(fn (array $cuenta): array => [
+            'clave' => $cuenta['clave'],
+            'etiqueta' => $cuenta['etiqueta'],
+            'direccion' => $cuenta['direccion'],
+            'principal' => $cuenta['principal'],
+            'no_leidos' => (int) ($noLeidos[$cuenta['proveedor']] ?? 0),
+        ], $cuentas->habilitadas());
     }
 
     public function downloadAttachment(MailMessage $mailMessage, int $attachment): StreamedResponse

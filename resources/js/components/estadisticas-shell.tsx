@@ -1,7 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
-    CalendarRange,
     ClipboardCheck,
     FileSpreadsheet,
     FolderOpen,
@@ -9,12 +8,9 @@ import {
     LayoutDashboard,
     LogOut,
     Menu,
-    Moon,
     PanelLeftClose,
     PanelLeftOpen,
     Printer,
-    SlidersHorizontal,
-    Sun,
     TriangleAlert,
     Trophy,
     X,
@@ -24,22 +20,12 @@ import '@fontsource-variable/inter';
 
 import type { ReactNode } from 'react';
 
-import {
-    FiltrosActivos,
-    PanelFiltros,
-} from '@/components/estadisticas-filtros';
+import EstadisticasExportar from '@/components/estadisticas-exportar';
+import { BarraFiltros } from '@/components/estadisticas-filtros';
 import type {
     DatosFiltros,
     FiltroCampo,
 } from '@/components/estadisticas-filtros';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from '@/components/ui/sheet';
-import { useAppearance } from '@/hooks/use-appearance';
 import { estadisticas as estadisticasRoute } from '@/routes';
 import estadisticas from '@/routes/estadisticas';
 
@@ -103,7 +89,6 @@ const modulos: Array<{
 ];
 
 const CLAVE_SIDEBAR = 'prodenya.estadisticas.sidebar';
-const CLAVE_FILTROS = 'prodenya.estadisticas.filtros';
 
 const leer = (clave: string, defecto: boolean): boolean => {
     if (typeof window === 'undefined') {
@@ -134,14 +119,12 @@ const guardar = (clave: string, valor: boolean): void => {
 export default function EstadisticasShell({
     active,
     title,
-    periodo,
     modulosDisponibles,
     filtros,
     children,
 }: {
     active: EstadisticasModulo;
     title: string;
-    periodo?: string;
     modulosDisponibles?: EstadisticasModulo[];
     /** Datos y campos del panel de filtros; las páginas sin filtros (Ranking) lo omiten. */
     filtros?: { datos: DatosFiltros; campos: FiltroCampo[] };
@@ -149,16 +132,15 @@ export default function EstadisticasShell({
 }) {
     const { url } = usePage();
     const queryString = url.includes('?') ? url.slice(url.indexOf('?')) : '';
-    const [colapsada, setColapsada] = useState(() =>
-        leer(CLAVE_SIDEBAR, false),
-    );
+    /** Como en el inicio: compacta por defecto; "expandida" significa fijada abierta. */
+    const [colapsada, setColapsada] = useState(() => leer(CLAVE_SIDEBAR, true));
+    /** Abierta por encima del contenido mientras el mouse o el foco están en la sidebar. */
+    const [asomada, setAsomada] = useState(false);
+    const [exportando, setExportando] = useState(false);
+    const compacta = colapsada && !asomada;
+    const esEscritorio = (): boolean =>
+        window.matchMedia('(min-width: 1024px)').matches;
     const [menuMovil, setMenuMovil] = useState(false);
-    const [panelFiltros, setPanelFiltros] = useState(() =>
-        leer(CLAVE_FILTROS, true),
-    );
-    const [hojaFiltros, setHojaFiltros] = useState(false);
-    const { resolvedAppearance, updateAppearance } = useAppearance();
-    const oscuro = resolvedAppearance === 'dark';
 
     const visibles = modulos.filter(
         (modulo) =>
@@ -172,6 +154,7 @@ export default function EstadisticasShell({
 
                 return !valor;
             });
+            setAsomada(false);
 
             return;
         }
@@ -179,25 +162,11 @@ export default function EstadisticasShell({
         setMenuMovil(true);
     };
 
-    const alternarFiltros = (): void => {
-        if (window.matchMedia('(min-width: 1280px)').matches) {
-            setPanelFiltros((valor) => {
-                guardar(CLAVE_FILTROS, !valor);
-
-                return !valor;
-            });
-
-            return;
-        }
-
-        setHojaFiltros(true);
-    };
-
     /** Acción de la sidebar con el mismo formato que los módulos: ícono en círculo y texto. */
-    const claseAccion = `group flex w-full items-center gap-3 rounded-l-3xl py-1 pl-3.5 text-left text-[0.88rem] font-medium whitespace-nowrap text-[var(--bi-icon)] transition hover:text-[var(--bi-blue)] ml-3`;
+    const claseAccion = `group flex h-[42px] w-full items-center gap-3 rounded-l-3xl pl-3.5 text-left text-[0.88rem] font-medium whitespace-nowrap text-[var(--bi-icon)] transition hover:text-[var(--bi-blue)] ml-3`;
     const circuloAccion =
         'grid size-[34px] shrink-0 place-items-center rounded-full bg-[var(--bi-icon-bg)] transition group-hover:bg-[var(--bi-icon-hover)] group-hover:text-[var(--bi-blue)]';
-    const textoColapsable = colapsada ? 'lg:hidden' : '';
+    const textoColapsable = compacta ? 'lg:hidden' : '';
 
     return (
         <div className="stats-module-shell min-h-dvh lg:flex">
@@ -215,14 +184,28 @@ export default function EstadisticasShell({
                 aria-hidden="true"
             />
 
+            <div
+                className={`stats-no-print hidden shrink-0 transition-[width] duration-300 lg:block ${colapsada ? 'lg:w-[78px]' : 'lg:w-[260px]'}`}
+                aria-hidden="true"
+            />
             <aside
-                className={`stats-no-print fixed inset-y-0 left-0 z-[47] flex w-[260px] flex-col border-r border-[var(--bi-line)] bg-[var(--bi-sidebar)] py-3 transition-[width,transform] duration-300 lg:sticky lg:top-0 lg:z-20 lg:h-dvh lg:shrink-0 lg:translate-x-0 ${colapsada ? 'lg:w-[78px]' : 'lg:w-[260px]'} ${menuMovil ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
+                className={`stats-no-print fixed inset-y-0 left-0 z-[47] flex w-[260px] flex-col border-r border-[var(--bi-line)] bg-[var(--bi-sidebar)] py-3 transition-[width,transform,box-shadow] duration-300 lg:z-30 lg:translate-x-0 ${compacta ? 'lg:w-[78px]' : 'lg:w-[260px]'} ${asomada ? 'lg:shadow-2xl' : ''} ${menuMovil ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
                 aria-label="Módulos de estadísticas"
+                onMouseEnter={() =>
+                    colapsada && esEscritorio() && setAsomada(true)
+                }
+                onMouseLeave={() => setAsomada(false)}
+                onFocus={() => colapsada && esEscritorio() && setAsomada(true)}
+                onBlur={(evento) => {
+                    if (!evento.currentTarget.contains(evento.relatedTarget)) {
+                        setAsomada(false);
+                    }
+                }}
             >
                 <div
-                    className={`mb-3 flex min-h-[50px] items-center gap-2.5 border-b border-[var(--bi-line)] px-4 pb-3 ${colapsada ? 'lg:flex-col lg:px-2' : ''}`}
+                    className={`mb-3 flex h-[53px] shrink-0 items-center gap-2.5 border-b border-[var(--bi-line)] px-4 pb-3 ${compacta ? 'lg:justify-center lg:px-2' : ''}`}
                 >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full border border-sky-200 bg-sky-50 p-1.5 dark:border-sky-900 dark:bg-sky-950">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#173247] p-1.5 shadow-sm ring-1 ring-[#173247]/20">
                         <img
                             src="/assets/img/SN.png"
                             alt=""
@@ -233,19 +216,23 @@ export default function EstadisticasShell({
                         <strong className="block text-base font-bold text-[var(--bi-blue)]">
                             PRODENYA
                         </strong>
-                        <span className="block text-[0.68rem] font-medium text-[var(--bi-muted)]">
+                        <span className="block text-xs font-medium text-[var(--bi-muted)]">
                             Estadísticas
                         </span>
                     </span>
                     <button
                         type="button"
                         onClick={alternarSidebar}
-                        className={`hidden size-8 place-items-center rounded-lg text-[var(--bi-muted)] transition hover:bg-[var(--bi-icon-bg)] hover:text-[var(--bi-blue)] lg:grid ${colapsada ? '' : 'ml-auto'}`}
+                        className={`hidden size-8 place-items-center rounded-lg text-[var(--bi-muted)] transition hover:bg-[var(--bi-icon-bg)] hover:text-[var(--bi-blue)] ${compacta ? '' : 'ml-auto lg:grid'}`}
                         aria-label={
-                            colapsada ? 'Expandir el menú' : 'Contraer el menú'
+                            colapsada
+                                ? 'Fijar el menú abierto'
+                                : 'Contraer el menú'
                         }
                         title={
-                            colapsada ? 'Expandir el menú' : 'Contraer el menú'
+                            colapsada
+                                ? 'Fijar el menú abierto'
+                                : 'Contraer el menú'
                         }
                     >
                         {colapsada ? (
@@ -274,7 +261,7 @@ export default function EstadisticasShell({
                                 key={modulo.key}
                                 href={modulo.href}
                                 onClick={() => setMenuMovil(false)}
-                                title={colapsada ? modulo.label : undefined}
+                                title={compacta ? modulo.label : undefined}
                                 aria-current={activo ? 'page' : undefined}
                                 className={`group relative flex items-center gap-3 rounded-l-3xl py-1.5 text-[0.92rem] font-medium whitespace-nowrap transition ${activo ? 'ml-0 bg-[var(--bi-blue-soft)] pl-4 font-semibold text-[var(--bi-blue)]' : 'ml-3 pl-3.5 text-[var(--bi-icon)] hover:text-[var(--bi-blue)]'}`}
                             >
@@ -306,28 +293,12 @@ export default function EstadisticasShell({
                         <>
                             <button
                                 type="button"
-                                onClick={alternarFiltros}
-                                aria-pressed={panelFiltros}
-                                title={colapsada ? 'Filtros' : undefined}
-                                className={claseAccion}
-                            >
-                                <span className={circuloAccion}>
-                                    <SlidersHorizontal
-                                        size={16}
-                                        aria-hidden="true"
-                                    />
-                                </span>
-                                <span className={textoColapsable}>Filtros</span>
-                            </button>
-                            <a
-                                href={`${estadisticas.exportar.url()}${queryString}`}
-                                title={
-                                    colapsada ? 'Exportar a Excel' : undefined
-                                }
+                                onClick={() => setExportando(true)}
+                                title={compacta ? 'Exportar' : undefined}
                                 className={claseAccion}
                             >
                                 <span
-                                    className={`${circuloAccion} text-emerald-600`}
+                                    className={`${circuloAccion} text-emerald-700`}
                                 >
                                     <FileSpreadsheet
                                         size={16}
@@ -335,15 +306,15 @@ export default function EstadisticasShell({
                                     />
                                 </span>
                                 <span className={textoColapsable}>
-                                    Exportar a Excel
+                                    Exportar
                                 </span>
-                            </a>
+                            </button>
                         </>
                     )}
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        title={colapsada ? 'Imprimir' : undefined}
+                        title={compacta ? 'Imprimir' : undefined}
                         className={claseAccion}
                     >
                         <span className={circuloAccion}>
@@ -351,37 +322,11 @@ export default function EstadisticasShell({
                         </span>
                         <span className={textoColapsable}>Imprimir</span>
                     </button>
-                    <button
-                        type="button"
-                        onClick={() =>
-                            updateAppearance(oscuro ? 'light' : 'dark')
-                        }
-                        title={
-                            colapsada
-                                ? oscuro
-                                    ? 'Modo claro'
-                                    : 'Modo oscuro'
-                                : undefined
-                        }
-                        className={claseAccion}
-                    >
-                        <span className={circuloAccion}>
-                            {oscuro ? (
-                                <Sun size={16} aria-hidden="true" />
-                            ) : (
-                                <Moon size={16} aria-hidden="true" />
-                            )}
-                        </span>
-                        <span className={textoColapsable}>
-                            {oscuro ? 'Modo claro' : 'Modo oscuro'}
-                        </span>
-                    </button>
-
                     <div className="mt-2 px-3">
                         <a
                             href="/"
-                            title={colapsada ? 'Volver al inicio' : undefined}
-                            className={`flex items-center gap-2 rounded-xl bg-[#A84635]/10 px-3 py-2.5 text-sm font-semibold text-[#A84635] transition hover:bg-[#A84635]/15 dark:text-[#f0a493] ${colapsada ? 'lg:justify-center lg:px-0' : ''}`}
+                            title={compacta ? 'Volver al inicio' : undefined}
+                            className={`flex h-10 items-center gap-2 rounded-xl bg-[#A84635]/10 px-3 text-sm font-semibold text-[#A84635] transition hover:bg-[#A84635]/15 ${compacta ? 'lg:justify-center lg:px-0' : ''}`}
                         >
                             <LogOut size={16} aria-hidden="true" />
                             <span className={textoColapsable}>
@@ -398,85 +343,26 @@ export default function EstadisticasShell({
                         <h1 className="min-h-11 content-center text-2xl font-bold tracking-tight text-[var(--bi-ink)]">
                             {title}
                         </h1>
-                        {filtros && (
-                            <button
-                                type="button"
-                                onClick={() => setHojaFiltros(true)}
-                                className="stats-no-print ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--bi-line)] bg-[var(--bi-card)] px-3.5 text-sm font-semibold text-[var(--bi-ink)] xl:hidden"
-                            >
-                                <SlidersHorizontal
-                                    size={16}
-                                    className="text-[var(--bi-blue)]"
-                                    aria-hidden="true"
-                                />
-                                Filtros
-                            </button>
-                        )}
-                        {periodo && (
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--bi-line)] bg-[var(--bi-card)] px-2.5 py-1 text-xs font-semibold text-[var(--bi-ink)]">
-                                <CalendarRange
-                                    size={13}
-                                    className="text-[var(--bi-blue)]"
-                                    aria-hidden="true"
-                                />
-                                {periodo}
-                            </span>
-                        )}
                     </div>
                     {filtros && (
-                        <div className="px-4 pt-4 sm:px-6 lg:px-8 [&:empty]:hidden">
-                            <FiltrosActivos datos={filtros.datos} />
+                        <div className="mx-auto max-w-[1600px] px-3 pt-3 sm:px-6 sm:pt-4 lg:px-8">
+                            <BarraFiltros
+                                datos={filtros.datos}
+                                campos={filtros.campos}
+                            />
                         </div>
                     )}
                     {children}
                 </main>
-
-                {filtros && panelFiltros && (
-                    <aside
-                        className="stats-no-print hidden w-[300px] shrink-0 border-l border-[var(--bi-line)] bg-[var(--bi-sidebar)] xl:sticky xl:top-0 xl:block xl:h-dvh xl:overflow-y-auto"
-                        aria-label="Filtros"
-                    >
-                        <div className="flex items-center justify-between border-b border-[var(--bi-line)] px-5 py-3.5">
-                            <h2 className="flex items-center gap-2 text-sm font-bold">
-                                <SlidersHorizontal
-                                    size={15}
-                                    className="text-[var(--bi-blue)]"
-                                    aria-hidden="true"
-                                />
-                                Filtros
-                            </h2>
-                            <button
-                                type="button"
-                                onClick={alternarFiltros}
-                                className="grid size-9 place-items-center rounded-md text-[var(--bi-muted)] hover:bg-[var(--bi-icon-bg)]"
-                                aria-label="Ocultar el panel de filtros"
-                            >
-                                <X size={15} />
-                            </button>
-                        </div>
-                        <PanelFiltros
-                            datos={filtros.datos}
-                            campos={filtros.campos}
-                        />
-                    </aside>
-                )}
             </div>
-
             {filtros && (
-                <Sheet open={hojaFiltros} onOpenChange={setHojaFiltros}>
-                    <SheetContent className="stats-module-shell flex flex-col gap-0 overflow-y-auto p-0 sm:max-w-sm">
-                        <SheetHeader className="border-b border-[var(--bi-line)]">
-                            <SheetTitle>Filtros</SheetTitle>
-                            <SheetDescription>
-                                Los cambios se aplican al instante.
-                            </SheetDescription>
-                        </SheetHeader>
-                        <PanelFiltros
-                            datos={filtros.datos}
-                            campos={filtros.campos}
-                        />
-                    </SheetContent>
-                </Sheet>
+                <EstadisticasExportar
+                    abierto={exportando}
+                    onCambiar={setExportando}
+                    secciones={filtros.datos.exportacion.secciones}
+                    pdfDisponible={filtros.datos.exportacion.pdfDisponible}
+                    queryString={queryString}
+                />
             )}
         </div>
     );

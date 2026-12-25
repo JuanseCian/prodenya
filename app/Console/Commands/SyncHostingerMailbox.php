@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 use Throwable;
 
 #[Signature('mailbox:sync {--days= : Cantidad de días de histórico a sincronizar}')]
-#[Description('Sincroniza el buzón de contacto de Hostinger con Mailbox')]
+#[Description('Sincroniza el correo institucional (IMAP) con Mailbox')]
 class SyncHostingerMailbox extends Command
 {
     public function handle(HostingerMailboxService $mailbox): int
@@ -23,7 +23,7 @@ class SyncHostingerMailbox extends Command
         try {
             $days = $this->option('days');
             $synchronized = $mailbox->sync($days !== null ? max(1, (int) $days) : null);
-            $this->info("{$synchronized} correo(s) sincronizado(s) desde Hostinger.");
+            $this->info("{$synchronized} correo(s) sincronizado(s) desde el correo institucional.");
 
             return self::SUCCESS;
         } catch (Throwable $exception) {

@@ -31,6 +31,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $profesion
  * @property string $email
  * @property string|null $avatar_path
+ * @property string|null $firma_path
+ * @property Carbon|null $firma_actualizada_en
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property int|null $rol_id
@@ -52,7 +54,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 // rol_id y activo NO son fillable a propósito: no deben poder asignarse
 // por mass assignment (por ejemplo desde un formulario de registro).
 #[Fillable(['name', 'email', 'password', 'dni', 'telefono', 'profesion', 'current_team_id', 'avatar_path'])]
-#[Hidden(['password', 'avatar_path', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'avatar_path', 'firma_path', 'firma_actualizada_en', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     protected $table = 'users';
@@ -90,6 +92,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'activo' => 'boolean',
             'ultimo_acceso' => 'datetime',
+            'firma_actualizada_en' => 'datetime',
             'aprobado_en' => 'datetime',
             'rechazado_en' => 'datetime',
             'suspendido_en' => 'datetime',

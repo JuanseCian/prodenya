@@ -29,6 +29,7 @@ class ProblematicaSeeder extends Seeder
             13 => 'Salud',
             15 => 'Medidas de abrigo',
             16 => 'Otros',
+            17 => 'Lazos comunitarios',
         ];
 
         $filas = [];

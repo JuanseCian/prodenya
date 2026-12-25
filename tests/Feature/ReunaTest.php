@@ -15,6 +15,9 @@ use App\Services\ConversorPdfService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpWord\IOFactory as WordIOFactory;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\Settings;
 
 beforeEach(function () {
     $this->withoutVite();
@@ -304,4 +307,82 @@ test('el paquete con más del máximo de documentos pide acotar', function () {
         ->get(route('legajos.reuna.paquete', $legajo))
         ->assertRedirect(route('legajos.reuna', $legajo))
         ->assertSessionHas('status', fn ($mensaje) => str_contains($mensaje, 'Acotá'));
+});
+
+test('un acta en PDF se puede ver en el navegador sin descargarla, y queda auditado', function () {
+    simularConversor(false);
+    $legajo = legajoParaReuna($this->admin);
+    $acta = medidaConActa($legajo, $this->admin);
+
+    $respuesta = $this->actingAs($this->admin)
+        ->get(route('legajos.reuna.documento', [$legajo, 'medida_acta', $acta->id, 'ver' => 1]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    expect($respuesta->headers->get('content-disposition'))->toStartWith('inline')
+        ->and(AuditoriaEvento::where('evento', 'reuna.documento_previsualizado')->count())->toBe(1)
+        ->and(AuditoriaEvento::where('evento', 'reuna.documento_descargado')->count())->toBe(0);
+});
+
+test('un acta en Word se ve como HTML con el texto escapado y sin scripts', function () {
+    simularConversor(false);
+    $legajo = legajoParaReuna($this->admin);
+    $intervencion = intervencionConActa($legajo, $this->admin);
+    $word = new PhpWord;
+    $word->addSection()->addText('Acta de prueba <script>alert(1)</script>');
+    $ruta = $intervencion->acta()->value('ruta_archivo');
+    Settings::setOutputEscapingEnabled(true);
+    WordIOFactory::createWriter($word, 'Word2007')->save(Storage::disk('local')->path($ruta));
+    Settings::setOutputEscapingEnabled(false);
+
+    $respuesta = $this->actingAs($this->admin)
+        ->get(route('legajos.reuna.documento', [$legajo, 'intervencion', $intervencion->id, 'ver' => 1]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+
+    expect($respuesta->getContent())->toContain('Acta de prueba &lt;script&gt;')
+        ->not->toContain('<script>alert(1)</script>')
+        ->and($respuesta->headers->get('Content-Security-Policy'))->toContain("default-src 'none'")->toContain('sandbox');
+});
+
+test('la vista previa de una ficha generada no deja archivos temporales', function () {
+    simularConversor(false);
+    $legajo = legajoParaReuna($this->admin);
+    $intervencion = Intervencion::create([
+        'legajo_id' => $legajo->id,
+        'tipo_intervencion_id' => TipoIntervencion::firstOrCreate(['nombre' => 'Llamado'], ['activo' => true])->id,
+        'profesional_id' => $this->admin->id,
+        'fecha_intervencion' => '2026-12-16',
+        'detalle' => 'Llamado telefónico de seguimiento.',
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('legajos.reuna.documento', [$legajo, 'intervencion', $intervencion->id, 'ver' => 1]))
+        ->assertOk()
+        ->assertSee('Llamado telefónico de seguimiento.');
+
+    $this->actingAs($this->admin)
+        ->get(route('legajos.reuna.ficha', [$legajo, 'ver' => 1]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'text/html; charset=UTF-8')
+        ->assertSee('Inventada');
+
+    expect(Storage::disk('local')->files('reuna/tmp'))->toBe([])
+        ->and(AuditoriaEvento::where('evento', 'reuna.ficha_previsualizada')->count())->toBe(1);
+});
+
+test('la vista previa respeta los mismos permisos que la descarga', function () {
+    simularConversor(false);
+    $legajo = legajoParaReuna($this->admin);
+    $otro = legajoParaReuna($this->admin, 'RNA-002');
+    $actaAjena = medidaConActa($otro, $this->admin);
+    $profesional = User::factory()->create(['rol_id' => 5, 'secciones_legajo_visibles' => ['intervenciones']]);
+
+    $this->actingAs($this->admin)
+        ->get(route('legajos.reuna.documento', [$legajo, 'medida_acta', $actaAjena->id, 'ver' => 1]))
+        ->assertNotFound();
+
+    $this->actingAs($profesional)
+        ->get(route('legajos.reuna.documento', [$otro, 'medida_acta', $actaAjena->id, 'ver' => 1]))
+        ->assertForbidden();
 });

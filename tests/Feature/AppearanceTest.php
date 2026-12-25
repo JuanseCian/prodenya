@@ -2,44 +2,30 @@
 
 use App\Models\User;
 
-test('appearance defaults to system when no cookie is set', function () {
-    $response = $this->get(route('login'));
+/*
+ * El sistema solo tiene modo claro: una cookie "appearance" que haya quedado de cuando
+ * existía el modo oscuro no debe cambiar nada.
+ */
 
-    $response->assertOk();
-    $response->assertViewHas('appearance', 'system');
-    $response->assertDontSee('<html lang="es" class="dark">', false);
-});
-
-test('appearance middleware keeps a valid stored dark preference', function () {
-    // The "appearance" cookie is excluded from encryption (bootstrap/app.php)
-    // so the client-side anti-flash script can read it via document.cookie —
-    // withUnencryptedCookie mirrors that real, unencrypted browser cookie.
+test('the login page always renders in light mode, even with an old dark appearance cookie', function () {
     $response = $this->withUnencryptedCookie('appearance', 'dark')->get(route('login'));
 
     $response->assertOk();
-    $response->assertViewHas('appearance', 'dark');
-    $response->assertSee('<html lang="es" class="dark">', false);
+    $response->assertDontSee('class="dark"', false);
+    $response->assertDontSee("localStorage.getItem('appearance')", false);
 });
 
-test('appearance middleware ignores an invalid cookie value', function () {
-    $response = $this->withUnencryptedCookie('appearance', 'not-a-real-theme')->get(route('login'));
-
-    $response->assertOk();
-    $response->assertViewHas('appearance', 'system');
-});
-
-test('a light preference does not apply the dark html class on login', function () {
-    $response = $this->withUnencryptedCookie('appearance', 'light')->get(route('login'));
-
-    $response->assertOk();
-    $response->assertDontSee('<html lang="es" class="dark">', false);
-});
-
-test('authenticated pages honor a dark appearance cookie', function () {
+test('authenticated pages always render in light mode', function () {
     $response = $this->actingAs(User::factory()->create())
         ->withUnencryptedCookie('appearance', 'dark')
         ->get(route('home'));
 
     $response->assertOk();
-    $response->assertViewHas('appearance', 'dark');
+    $response->assertDontSee('class="dark"', false);
+});
+
+test('the appearance settings page no longer exists', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/settings/appearance')
+        ->assertNotFound();
 });

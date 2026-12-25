@@ -50,8 +50,6 @@
         .admin-link:hover { text-decoration: underline; }
         .admin-empty { color: var(--admin-muted); font-size: calc(0.8rem + 2px); padding: 24px 20px; text-align: center; }
 
-        html.dark .admin-action-detail { color: #e5ba6c; }
-
         @media (max-width: 700px) {
             .admin-table th:nth-child(3), .admin-table td:nth-child(3) { display: none; }
         }

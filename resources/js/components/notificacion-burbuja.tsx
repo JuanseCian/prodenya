@@ -88,12 +88,12 @@ export function NotificacionBurbuja({
         <div
             role="status"
             aria-live="polite"
-            className="prodenya-toast-motion pointer-events-auto relative w-[min(calc(100vw-2rem),370px)] rounded-xl border border-[#DFE4EA] bg-white text-[#243140] shadow-md dark:border-[#3B4552] dark:bg-[#232A34] dark:text-[#EDF1F5]"
+            className="prodenya-toast-motion pointer-events-auto relative w-[min(calc(100vw-2rem),370px)] rounded-xl border border-[#DFE4EA] bg-white text-[#243140] shadow-md"
         >
             <button
                 type="button"
                 onClick={tieneDestino ? onOpen : onDismiss}
-                className="flex w-full items-start gap-3 rounded-xl p-3.5 pr-12 text-left transition hover:bg-[#F7F9F8] focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none dark:hover:bg-white/5"
+                className="flex w-full items-start gap-3 rounded-xl p-3.5 pr-12 text-left transition hover:bg-[#F7F9F8] focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none"
             >
                 <span
                     aria-hidden="true"
@@ -102,19 +102,19 @@ export function NotificacionBurbuja({
                     {variante.icon}
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-xs leading-4 font-medium text-[#5d6f78] dark:text-white/70">
+                    <span className="block text-xs leading-4 font-medium text-[#5d6f78]">
                         {variante.etiqueta}
                     </span>
                     <span className="block truncate text-sm leading-5 font-semibold">
                         {notification.titulo ?? 'Nueva notificación'}
                     </span>
                     {notification.mensaje && (
-                        <span className="mt-0.5 line-clamp-3 block text-sm leading-5 break-words text-[#2B2F36]/80 dark:text-white/70">
+                        <span className="mt-0.5 line-clamp-3 block text-sm leading-5 break-words text-[#2B2F36]/80">
                             {notification.mensaje}
                         </span>
                     )}
                     {tieneDestino && (
-                        <span className="mt-1.5 block text-xs font-semibold text-[#285E46] dark:text-[#9CC5A5]">
+                        <span className="mt-1.5 block text-xs font-semibold text-[#285E46]">
                             Ver
                         </span>
                     )}
@@ -124,7 +124,7 @@ export function NotificacionBurbuja({
                 type="button"
                 aria-label="Cerrar notificación"
                 onClick={onDismiss}
-                className="absolute top-1 right-1 grid size-10 place-items-center rounded-lg text-[#5d6f78] transition hover:bg-[#F4F6F5] hover:text-[#173247] focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+                className="absolute top-1 right-1 grid size-10 place-items-center rounded-lg text-[#5d6f78] transition hover:bg-[#F4F6F5] hover:text-[#173247] focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none"
             >
                 <X size={16} />
             </button>

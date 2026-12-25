@@ -12,6 +12,8 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** El usuario tiene una firma electrónica guardada en su perfil. */
+    firmaGuardada?: boolean;
 };
 
 /* @chisel-passkeys */

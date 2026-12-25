@@ -19,6 +19,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * Preparación de legajos y documentos para cargarlos a mano en REUNA, el registro
@@ -40,6 +41,7 @@ class ReunaController extends Controller
             ['tipo' => 'legajo', 'id' => $legajo->id],
             ...$documentos->map(fn (ReunaDocumento $documento) => ['tipo' => $documento->tipo, 'id' => $documento->id])->all(),
         ]);
+        $pendientes = $this->pendientes->pendientesDeLegajo($usuario, $legajo);
 
         AuditoriaEvento::registrar('reuna.ficha_vista', $legajo);
 
@@ -51,6 +53,7 @@ class ReunaController extends Controller
                     ? trim("{$legajo->persona->apellido}, {$legajo->persona->nombre}", ', ')
                     : null,
                 'carga' => $marcas["legajo-{$legajo->id}"] ?? null,
+                'pendiente' => in_array("legajo-{$legajo->id}", $pendientes, true),
             ],
             'ficha' => $fichas->datos($legajo, $usuario),
             'documentos' => $documentos->map(fn (ReunaDocumento $documento) => [
@@ -63,7 +66,9 @@ class ReunaController extends Controller
                 'extension' => $documento->extension,
                 'es_word' => $documento->esWord(),
                 'descarga_url' => route('legajos.reuna.documento', [$legajo, $documento->tipo, $documento->id]),
+                'ver_url' => route('legajos.reuna.documento', [$legajo, $documento->tipo, $documento->id, 'ver' => 1]),
                 'carga' => $marcas[$documento->clave()] ?? null,
+                'pendiente' => in_array($documento->clave(), $pendientes, true),
             ])->values()->all(),
             'tipos' => collect($this->documentos->tiposVisibles($usuario))
                 ->map(fn (string $tipo) => ['valor' => $tipo, 'etiqueta' => ReunaDocumentosService::TIPOS[$tipo]['etiqueta']])
@@ -72,19 +77,28 @@ class ReunaController extends Controller
             'conversionPdf' => $conversor->disponible(),
             'puedeMarcar' => $usuario->tieneRol('admin', 'administrativo'),
             'maximoPaquete' => ReunaDocumentosService::MAXIMO_PAQUETE,
+            'pendientes' => count($pendientes),
+            'fechaCorte' => $this->pendientes->fechaCorte()->toDateString(),
         ]);
     }
 
-    public function ficha(Request $request, Legajo $legajo): BinaryFileResponse
+    /**
+     * Ficha de carga del legajo. Con `?ver=1` se muestra en el navegador en vez de descargarse.
+     */
+    public function ficha(Request $request, Legajo $legajo): HttpResponse
     {
         $archivo = $this->documentos->entregarFicha($legajo, $request->user());
+        $ver = $request->boolean('ver');
 
-        AuditoriaEvento::registrar('reuna.ficha_descargada', $legajo, null, ['formato' => $archivo['formato']]);
+        AuditoriaEvento::registrar($ver ? 'reuna.ficha_previsualizada' : 'reuna.ficha_descargada', $legajo, null, ['formato' => $archivo['formato']]);
 
-        return $this->descarga($archivo);
+        return $ver ? $this->documentos->vistaPrevia($archivo) : $this->descarga($archivo);
     }
 
-    public function documento(Request $request, Legajo $legajo, string $tipo, int $id): BinaryFileResponse
+    /**
+     * Un documento del legajo. Con `?ver=1` se muestra en el navegador en vez de descargarse.
+     */
+    public function documento(Request $request, Legajo $legajo, string $tipo, int $id): HttpResponse
     {
         $this->authorizeLegajoSection($request->user(), $legajo, ReunaDocumentosService::TIPOS[$tipo]['seccion']);
 
@@ -97,11 +111,17 @@ class ReunaController extends Controller
             abort(404);
         }
 
-        AuditoriaEvento::registrar('reuna.documento_descargado', $legajo, null, [
+        $ver = $request->boolean('ver');
+
+        AuditoriaEvento::registrar($ver ? 'reuna.documento_previsualizado' : 'reuna.documento_descargado', $legajo, null, [
             'tipo' => $tipo,
             'id' => $id,
             'formato' => $archivo['formato'],
         ]);
+
+        if ($ver) {
+            return $this->documentos->vistaPrevia($archivo);
+        }
 
         return $this->descarga($archivo, $documento->esWord() && $archivo['formato'] === 'docx');
     }

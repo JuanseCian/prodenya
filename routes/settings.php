@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FirmaUsuarioController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Teams\TeamController;
@@ -21,6 +22,12 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('mi-firma', [FirmaUsuarioController::class, 'propia'])->name('firma.propia');
+    Route::post('settings/profile/firma', [FirmaUsuarioController::class, 'actualizarPropia'])->middleware('throttle:20,1')->name('profile.firma.update');
+    Route::delete('settings/profile/firma', [FirmaUsuarioController::class, 'borrarPropia'])->name('profile.firma.destroy');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
@@ -34,8 +41,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/sessions/other', [SecurityController::class, 'destroyOtherSessions'])
         ->middleware('throttle:6,1')
         ->name('sessions.destroy-other');
-
-    Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 
     Route::post('invitations/{invitation}/accept', [TeamInvitationController::class, 'accept'])
         ->name('invitations.accept');

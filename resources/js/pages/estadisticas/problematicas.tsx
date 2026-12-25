@@ -6,7 +6,6 @@ import {
     CAMPOS_CASOS,
     useFiltroCruzado,
 } from '@/components/estadisticas-filtros';
-import type { FiltroCampo } from '@/components/estadisticas-filtros';
 import {
     BI_COLORES,
     GraficoBarrasApiladas,
@@ -18,11 +17,6 @@ import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
 import estadisticas from '@/routes/estadisticas';
-
-/** La problemática se elige desde el ranking, no desde el panel de filtros. */
-const CAMPOS: FiltroCampo[] = CAMPOS_CASOS.filter(
-    (campo) => campo !== 'problematica',
-);
 
 /** Al cambiar de problemática sólo se recarga lo que muestra el detalle. */
 const PROPS_DEL_DETALLE = [
@@ -119,9 +113,8 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
             <EstadisticasShell
                 active="problematicas"
                 title="Problemáticas"
-                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
-                filtros={{ datos: props, campos: CAMPOS }}
+                filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
                 <StatsPage>
                     <section

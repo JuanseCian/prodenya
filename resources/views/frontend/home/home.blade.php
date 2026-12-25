@@ -313,30 +313,6 @@
         @keyframes home-skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
         @keyframes home-panel-spin { to { transform: rotate(360deg); } }
 
-        .dark .home-page { background: #0d1620; }
-        .dark .home-eyebrow { color: #9ce0bf; }
-        .dark .home-section-heading h2 { color: #edf6fb; }
-        .dark .home-shortcuts { border-color: #294252; }
-        .dark .home-shortcut { background: #152532; border-color: #294252; color: #d9e7ee; }
-        .dark .home-shortcut small { color: #9bb2c1; }
-        .dark .home-overview { border-color: #294252; }
-        .dark .home-overview-date, .dark .home-daily-date { color: #9bb2c1; }
-        .dark .home-daily-preview { background: #152532; border-color: #294252; }
-        .dark .home-daily-header h2, .dark .home-preview-section-heading h3, .dark .home-preview-summary strong { color: #d9e7ee; }
-        .dark .home-preview-summary div { background: #1b303f; border-color: #294252; }
-        .dark .home-preview-summary span { color: #9bb2c1; }
-        .dark .home-preview-section { border-color: #294252; }
-        .dark .home-preview-loading, .dark .home-panel-loading, .dark .home-control-empty { color: #a8bbc5; }
-        .dark .home-skeleton { background: linear-gradient(100deg, #1c3544 20%, #294252 45%, #1c3544 70%); background-size: 240% 100%; }
-        .dark .home-control-date { color: #9ccfb2; }
-        .dark .home-preview-section-heading a, .dark .home-obligation-link { color: #9ccfb2; }
-        .dark .home-control-panel { background: rgba(21, 37, 50, 0.98); border-color: #294252; color: #d9e7ee; }
-        .dark .home-control-header, .dark .home-control-section { border-color: #294252; }
-        .dark .home-control-header h2, .dark .home-control-section-heading h3, .dark .home-control-summary strong, .dark .home-obligation-copy strong { color: #d9e7ee; }
-        .dark .home-control-summary div { background: #1b303f; border-color: #294252; }
-        .dark .home-control-summary span, .dark .home-obligation-copy small { color: #9bb2c1; }
-        .dark .home-obligation { border-color: #294252; }
-
         @media (max-width: 720px) {
             .home-container { padding-left: 16px; padding-right: 16px; }
             .home-overview { align-items: stretch; gap: 22px; grid-template-areas: 'copy' 'actions'; grid-template-columns: minmax(0, 1fr); min-height: auto; padding-bottom: 28px; padding-top: 32px; }
@@ -363,7 +339,6 @@
             .home-page, .home-toast, .home-overview, .home-shortcuts, .home-daily-preview { animation: none; }
             .home-panel-backdrop, .home-control-panel, .home-panel-launch, .home-shortcut { transition: none; }
             .home-skeleton { animation: none; background: #e9f1ec; }
-            .dark .home-skeleton { background: #1c3544; }
         }
 
         /* Greeting and pending counters */
@@ -375,10 +350,6 @@
         .home-pulse-chip.is-alert { background: #fdf2f3; border-color: #f0cdd3; color: #9b3f4c; }
         .home-pulse-chip.is-alert strong { color: #9b3f4c; }
         .home-pulse-chip.is-ok { background: #eef7f1; border-color: #cfe5d7; color: #397461; cursor: default; }
-
-        html.dark .home-greeting { color: #edf6fb; }
-        html.dark .home-pulse-chip { background: #152532; border-color: #294252; }
-        html.dark .home-pulse-chip, html.dark .home-pulse-chip strong { color: #dbe7ee; }
 
         @media (max-width: 640px) {
             .home-greeting { font-size: calc(1.35rem + 2px); }

@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { FileDown, PenLine, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent, PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 
 import AuhPlanillaHoja from '@/components/auh-planilla-hoja';
 import type { FirmaEnCurso } from '@/components/auh-planilla-hoja';
@@ -374,6 +375,16 @@ export default function AuhPlanillaDialog({
         return () => window.removeEventListener('keydown', alPresionarTecla);
     });
 
+    /** Mientras la planilla está abierta, la página de fondo no se desplaza. */
+    useEffect(() => {
+        const anterior = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        return () => {
+            document.body.style.overflow = anterior;
+        };
+    }, []);
+
     /**
      * Cierra solo si el toque empieza y termina fuera de la hoja: así un trazo
      * de firma que se sale del recuadro no cierra la planilla.
@@ -390,9 +401,9 @@ export default function AuhPlanillaDialog({
         inicioFuera.current = false;
     };
 
-    return (
+    return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#173247]/35 p-2 sm:p-4"
+            className="fixed inset-0 z-[70] flex items-stretch justify-center bg-[#173247]/45 sm:items-center sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="auh-planilla-title"
@@ -401,13 +412,13 @@ export default function AuhPlanillaDialog({
         >
             <form
                 onSubmit={firmar}
-                className="flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#EEF1EF] shadow-xl"
+                className="flex h-dvh w-full max-w-5xl flex-col overflow-hidden bg-[#EEF1EF] shadow-xl sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl"
             >
-                <header className="border-b border-[#DCE3DF] bg-[#FBFCFB] px-4 py-3 sm:px-5">
+                <header className="border-b border-[#DCE3DF] bg-white px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-5 sm:pt-3">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <div className="min-w-0">
-                                <p className="text-xs text-[#5d6f78]">
+                                <p className="text-xs font-medium text-[#5d6f78]">
                                     {tipo.startsWith('per_')
                                         ? 'Medidas de abrigo'
                                         : 'Planilla AUH'}
@@ -429,10 +440,10 @@ export default function AuhPlanillaDialog({
                             <X className="size-5" />
                         </button>
                     </div>
-                    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-sm text-[#616c7c]">
-                            Completá los espacios resaltados y firmá sobre cada
-                            línea. Lo vacío sale punteado en el Word.
+                    <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-xs text-[#5d6f78] sm:text-sm">
+                            Completá los espacios en amarillo y firmá sobre cada
+                            línea. Lo que quede vacío sale punteado.
                         </p>
                         {formulario.personas.length > 0 && (
                             <select
@@ -457,7 +468,7 @@ export default function AuhPlanillaDialog({
                 </header>
 
                 <div
-                    className="flex-1 overflow-y-auto px-2 py-5 sm:px-6"
+                    className="flex-1 overflow-y-auto overscroll-contain py-3 sm:px-6 sm:py-5"
                     onPointerDown={alPresionarFuera}
                     onClick={alTocarFuera}
                 >
@@ -488,20 +499,23 @@ export default function AuhPlanillaDialog({
                     />
                 </div>
 
-                <footer className="border-t border-[#DCE3DF] bg-[#FBFCFB] px-4 py-3 sm:px-5 sm:py-4">
+                <footer className="border-t border-[#DCE3DF] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-4">
                     {mensajesError.length > 0 && (
-                        <ul className="mb-3 list-disc space-y-0.5 pl-5 text-sm text-[#9B5964]">
+                        <ul
+                            role="alert"
+                            className="mb-3 max-h-24 list-disc space-y-0.5 overflow-y-auto pl-5 text-sm text-[#9B5964]"
+                        >
                             {mensajesError.map((mensaje) => (
                                 <li key={mensaje}>{mensaje}</li>
                             ))}
                         </ul>
                     )}
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
                         <Button
                             type="button"
                             variant="outline"
                             onClick={cerrar}
-                            className="min-h-11 sm:min-h-0"
+                            className="hidden sm:inline-flex"
                         >
                             Cancelar
                         </Button>
@@ -513,9 +527,16 @@ export default function AuhPlanillaDialog({
                             className="min-h-11 sm:min-h-0"
                         >
                             <FileDown className="size-4" />
-                            {generando
-                                ? 'Generando...'
-                                : 'Descargar sin firmar'}
+                            {generando ? (
+                                'Generando...'
+                            ) : (
+                                <>
+                                    <span className="sm:hidden">Descargar</span>
+                                    <span className="hidden sm:inline">
+                                        Descargar sin firmar
+                                    </span>
+                                </>
+                            )}
                         </Button>
                         <Button
                             type="submit"
@@ -523,13 +544,23 @@ export default function AuhPlanillaDialog({
                             className="min-h-11 bg-[#2C4A5E] text-white hover:bg-[#173247] sm:min-h-0"
                         >
                             <PenLine className="size-4" />
-                            {firmando
-                                ? 'Guardando...'
-                                : 'Firmar y guardar en el legajo'}
+                            {firmando ? (
+                                'Guardando...'
+                            ) : (
+                                <>
+                                    <span className="sm:hidden">
+                                        Firmar y guardar
+                                    </span>
+                                    <span className="hidden sm:inline">
+                                        Firmar y guardar en el legajo
+                                    </span>
+                                </>
+                            )}
                         </Button>
                     </div>
                 </footer>
             </form>
-        </div>
+        </div>,
+        document.body,
     );
 }

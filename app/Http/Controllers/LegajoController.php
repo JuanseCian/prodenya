@@ -30,6 +30,7 @@ use App\Services\GeneroLookupService;
 use App\Services\LegajoEstadisticasExcelService;
 use App\Services\LegajoEstadisticasService;
 use App\Services\LegajoWordExportService;
+use App\Services\Reuna\ReunaPendientesService;
 use App\Support\Barrios;
 use App\Support\MarcoNormativo;
 use App\Support\UbicacionPorNombre;
@@ -933,8 +934,6 @@ class LegajoController extends Controller
                 ->values()
                 ->all(),
             'puedeGestionarCoberturaSalud' => $secciones['persona'],
-            'puedeGestionarMedidasAbrigo' => $secciones['medidas_abrigo']
-                && $usuario->tieneRol('admin', 'operador', 'coordinador', 'profesional'),
             'medidasAbrigo' => $secciones['medidas_abrigo'] ? $legajo->medidasAbrigo->map(fn (MedidaAbrigo $medida) => [
                 'id' => $medida->id,
                 'ubicacion' => $medida->ubicacion,
@@ -973,7 +972,8 @@ class LegajoController extends Controller
                 && $secciones['seguimiento'],
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
                 && collect($secciones)->every(fn (bool $visible): bool => $visible),
-            'puedePrepararReuna' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo'),
+            'puedePrepararReuna' => $puedePrepararReuna = $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo'),
+            'reunaPendientes' => $puedePrepararReuna ? count(app(ReunaPendientesService::class)->pendientesDeLegajo($request->user(), $legajo)) : 0,
             'responsablesDisponibles' => $puedeIniciarDerivaciones ? $this->responsablesActivos() : [],
             'puedeVerVinculos' => $puedeVerVinculos,
             'vinculos' => $vinculos,

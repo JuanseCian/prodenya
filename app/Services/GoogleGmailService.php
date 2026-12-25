@@ -291,7 +291,7 @@ class GoogleGmailService
         $folder = in_array('SPAM', $labels, true)
             ? 'spam'
             : (in_array('TRASH', $labels, true) ? 'trash' : (in_array('INBOX', $labels, true) ? 'inbox' : 'archive'));
-        $record = MailMessage::query()->firstOrNew(['message_id' => $messageId]);
+        $record = MailMessage::query()->firstOrNew(['provider' => 'google', 'message_id' => $messageId]);
         $isNew = ! $record->exists;
 
         $record->fill([

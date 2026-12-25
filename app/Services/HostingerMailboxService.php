@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Exceptions\CorreoInstitucionalException;
 use App\Jobs\ClassifyMailMessage;
 use App\Mail\MailboxMessage;
 use App\Models\MailMessage;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -77,7 +79,7 @@ class HostingerMailboxService
         $password = (string) ($config['password'] ?? '');
 
         if ($username === '' || $password === '') {
-            throw new RuntimeException('Faltan las credenciales IMAP de Hostinger en el entorno.');
+            throw new RuntimeException('Faltan las credenciales IMAP del correo institucional en el entorno.');
         }
 
         $client = (new ClientManager)->make([
@@ -93,7 +95,7 @@ class HostingerMailboxService
         try {
             $client->connect();
         } catch (Throwable $exception) {
-            throw new RuntimeException('No se pudo conectar con el buzón IMAP de Hostinger: '.$exception->getMessage());
+            throw CorreoInstitucionalException::desdeConexion($exception, (string) $config['host']);
         }
 
         try {
@@ -103,13 +105,15 @@ class HostingerMailboxService
                 throw new RuntimeException('No se encontró la carpeta configurada en el buzón IMAP.');
             }
 
-            $lastUid = (int) (MailMessage::query()->max('mailbox_uid') ?? 0);
+            // Los UID son propios de cada casilla: se toma el último de esta cuenta.
+            $lastUid = (int) ($this->mensajesDeLaCuenta($config)->max('mailbox_uid') ?? 0);
             $query = $folder->query()->leaveUnread();
 
+            // La primera vez se trae solo lo reciente, para no descargar toda la casilla.
             $messages = match (true) {
                 $days !== null => $query->whereSince(now()->subDays($days))->get(),
                 $lastUid > 0 => $query->getByUidGreaterOrEqual($lastUid + 1),
-                default => $query->whereAll()->get(),
+                default => $query->whereSince(now()->subDays((int) ($config['sync_days'] ?? 30)))->get(),
             };
 
             $synchronized = 0;
@@ -136,10 +140,10 @@ class HostingerMailboxService
         $sender = $message->from?->first();
         $senderEmail = $sender?->mail ? strtolower($sender->mail) : '';
 
-        $record = MailMessage::query()
+        $record = $this->mensajesDeLaCuenta($config)
             ->where('mailbox_uid', $uid)
             ->first()
-            ?? MailMessage::query()->where('message_id', $messageId)->first()
+            ?? MailMessage::query()->where('provider', 'hostinger')->where('message_id', $messageId)->first()
             ?? new MailMessage;
         $isNew = ! $record->exists;
 
@@ -176,6 +180,21 @@ class HostingerMailboxService
         if ($isNew) {
             ClassifyMailMessage::dispatch($record->id);
         }
+    }
+
+    /**
+     * Correos recibidos en esta casilla: los de otra casilla IMAP configurada antes
+     * tienen otros UID y no deben mezclarse.
+     *
+     * @param  array<string, mixed>  $config
+     * @return Builder<MailMessage>
+     */
+    private function mensajesDeLaCuenta(array $config): Builder
+    {
+        return MailMessage::query()
+            ->where('provider', 'hostinger')
+            ->where('direction', 'incoming')
+            ->where('to_email', $config['to_email']);
     }
 
     private function textBody(Message $message): string

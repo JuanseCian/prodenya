@@ -46,8 +46,6 @@
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
-@custom-variant dark (&:is(.dark *));
-
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
@@ -175,51 +173,6 @@
     --sidebar-ring: #78ad8c;
 }
 
-.dark {
-    --background: #101a20;
-    --foreground: #edf6fb;
-    --page: #101a20;
-    --surface: #172832;
-    --surface-soft: #1d303b;
-    --ink: #edf6fb;
-    --brand: #7ead8b;
-    --brand-strong: #b9d5e1;
-    --card: #172832;
-    --card-foreground: #edf6fb;
-    --popover: #1d303b;
-    --popover-foreground: #edf6fb;
-    --primary: #8bc39a;
-    --primary-foreground: #10251c;
-    --secondary: #234338;
-    --secondary-foreground: #d8f0df;
-    --muted: #20343e;
-    --muted-foreground: #a9bdc7;
-    --accent: #234338;
-    --accent-foreground: #d8f0df;
-    --destructive: #d58070;
-    --destructive-foreground: #27120e;
-    --success: #77d6a1;
-    --success-foreground: #10251c;
-    --warning: #e5ba6c;
-    --warning-foreground: #3a2b0f;
-    --border: #304753;
-    --input: #405864;
-    --ring: #8bc39a;
-    --chart-1: #b9d5e1;
-    --chart-2: #8bc39a;
-    --chart-3: #77d6a1;
-    --chart-4: #e5ba6c;
-    --chart-5: #e99b8e;
-    --sidebar: #142630;
-    --sidebar-foreground: #edf6fb;
-    --sidebar-primary: #8bc39a;
-    --sidebar-primary-foreground: #10251c;
-    --sidebar-accent: #234338;
-    --sidebar-accent-foreground: #d8f0df;
-    --sidebar-border: #304753;
-    --sidebar-ring: #8bc39a;
-}
-
 @layer base {
     *,
     ::before,
@@ -232,10 +185,6 @@
         color-scheme: light;
     }
 
-    html.dark {
-        color-scheme: dark;
-    }
-
     body {
         background-color: var(--background);
         color: var(--foreground);
@@ -244,45 +193,6 @@
 
 /* Legacy modules still contain a small set of fixed light utilities. Keep them
  * readable while those views are migrated to semantic tokens. */
-.dark [class~='bg-white'],
-.dark [class~='!bg-white'],
-.dark [class~='bg-[#FBFCFB]'],
-.dark [class~='bg-[#FAFBFA]'],
-.dark [class~='bg-[#F8FAF9]'],
-.dark [class~='bg-[#F8FAFA]'],
-.dark [class~='bg-[#F4F6F5]'],
-.dark [class~='bg-[#F3F7F4]'] {
-    background-color: var(--surface) !important;
-}
-
-.dark [class~='bg-[#F2F6F5]'],
-.dark [class~='bg-[#EEF3F0]'],
-.dark [class~='bg-[#F7FAF8]'],
-.dark [class~='bg-[#FAFBFA]'] {
-    background-color: var(--background) !important;
-}
-
-.dark [class~='text-[#173247]'],
-.dark [class~='text-[#2C4A5E]'],
-.dark [class~='text-[#2B2F36]'],
-.dark [class~='text-[#203846]'] {
-    color: var(--foreground) !important;
-}
-
-.dark [class~='text-[#616c7c]'],
-.dark [class~='text-[#71828A]'],
-.dark [class~='text-[#71828a]'],
-.dark [class~='text-[#819197]'] {
-    color: var(--muted-foreground) !important;
-}
-
-.dark [class~='border-[#DCE3DF]'],
-.dark [class~='border-[#DCE3E6]'],
-.dark [class~='border-[#D7E5DD]'],
-.dark [class~='border-[#E4E8E5]'],
-.dark [class~='border-[#E5EEE8]'] {
-    border-color: var(--border) !important;
-}
 
 .stats-module-shell {
     /* Paleta y superficies del panel de estadísticas (mismo lenguaje visual que Comunidad). */
@@ -307,29 +217,12 @@
         sans-serif;
 }
 
-.dark .stats-module-shell {
-    --bi-blue-soft: rgba(30, 112, 228, 0.16);
-    --bi-body: #0b0f19;
-    --bi-card: #111827;
-    --bi-sidebar: #111827;
-    --bi-line: #1f2937;
-    --bi-icon-bg: #1f2937;
-    --bi-icon: #9ca3af;
-    --bi-icon-hover: #374151;
-    --bi-ink: #f1f5f9;
-    --bi-muted: #9ca3af;
-}
-
 .stats-card {
     background: var(--bi-card);
     border-radius: 1rem;
     box-shadow:
         0 1px 2px rgb(15 23 42 / 4%),
         0 1px 3px rgb(15 23 42 / 6%);
-}
-
-.dark .stats-card {
-    box-shadow: 0 0 0 1px var(--bi-line);
 }
 
 .stats-module-shell a:focus-visible,
@@ -391,18 +284,6 @@
         min-height: 0 !important;
     }
 
-    .dark .legajo-stats-print {
-        --background: #ffffff;
-        --foreground: #203846;
-        --surface-soft: #f7faf8;
-        --card: #ffffff;
-        --card-foreground: #203846;
-        --muted: #edf2f0;
-        --muted-foreground: #5d6f78;
-        --border: #dce7ed;
-        color-scheme: light;
-    }
-
     .legajo-stats-print section,
     .legajo-stats-print article {
         break-inside: avoid;
@@ -426,20 +307,7 @@
     font-size: calc(0.72rem + 2px);
 }
 
-.dark .stats-map-popup strong {
-    color: #edf6fb;
-}
-
-.dark .stats-map-popup span,
-.dark .stats-map-popup small {
-    color: #b7c9d4;
-}
-
 .legajo-detail-page {
-    background-color: var(--background);
-}
-
-.dark .legajo-detail-page {
     background-color: var(--background);
 }
 
@@ -460,15 +328,6 @@
 .legajo-detail-page [data-slot='card']:hover {
     border-color: #bfd2c6;
     box-shadow: 0 8px 20px rgba(23, 50, 71, 0.07);
-}
-
-.dark .legajo-detail-page [data-slot='card'] {
-    border-color: var(--border);
-}
-
-.dark .legajo-detail-page [data-slot='card']:hover {
-    border-color: #3f5c6a;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
 }
 
 .legajo-detail-page [data-slot='card-header'] {
@@ -503,10 +362,6 @@
 }
 
 .legajos-page {
-    background-color: var(--background);
-}
-
-.dark .legajos-page {
     background-color: var(--background);
 }
 
@@ -610,8 +465,13 @@
 .legajo-panel-enter-previous {
     animation-duration: 360ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-fill-mode: both;
-    will-change: opacity, transform, filter;
+    /*
+     * Solo "backwards": al terminar no queda transform ni filter aplicado. Si
+     * quedaran, el panel se volvería el contenedor de cualquier elemento
+     * position: fixed de adentro, y los modales se dibujarían dentro de la
+     * pestaña en vez de sobre la pantalla.
+     */
+    animation-fill-mode: backwards;
 }
 
 .legajo-panel-enter-next {
@@ -620,6 +480,18 @@
 
 .legajo-panel-enter-previous {
     animation-name: legajo-panel-enter-previous;
+}
+
+/* Hojas de planillas (AUH y PER): en pantallas chicas se prioriza la lectura sobre el calco del papel. */
+@media (max-width: 639px) {
+    .planilla-hoja {
+        font-size: 15px;
+        line-height: 1.65;
+    }
+
+    .planilla-hoja .text-justify {
+        text-align: left;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -692,10 +564,6 @@
 .admin-card:hover {
     border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
     box-shadow: 0 16px 34px rgb(23 50 71 / 8%);
-}
-
-.dark .admin-card {
-    box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
 }
 
 .admin-dashboard a,

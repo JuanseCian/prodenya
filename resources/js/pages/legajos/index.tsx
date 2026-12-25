@@ -70,11 +70,10 @@ const FONT_BODY = "'Public Sans', sans-serif";
 const NIVELES = ['Bajo', 'Medio', 'Alto', 'Critico'];
 
 const NIVEL_ESTILO: Record<string, string> = {
-    Bajo: 'bg-[#E3F0E6] text-[#41634A] dark:bg-[#1c3a2a] dark:text-[#9ce0bf]',
-    Medio: 'bg-[#FBF1DC] text-[#8A6420] dark:bg-[#3a2f14] dark:text-[#e5ba6c]',
-    Alto: 'bg-[#FCE9DC] text-[#9A4E1C] dark:bg-[#3a2416] dark:text-[#e99b8e]',
-    Critico:
-        'bg-[#F8E1DD] text-[#A84635] dark:bg-[#3a1f1a] dark:text-[#d58070]',
+    Bajo: 'bg-[#E3F0E6] text-[#41634A]',
+    Medio: 'bg-[#FBF1DC] text-[#8A6420]',
+    Alto: 'bg-[#FCE9DC] text-[#9A4E1C]',
+    Critico: 'bg-[#F8E1DD] text-[#A84635]',
 };
 
 const thClass =
@@ -109,7 +108,7 @@ function LegajoActions({
             <Link
                 href={`/legajos/${legajo.id}`}
                 aria-label={`Abrir legajo ${legajo.numero_legajo}`}
-                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#2C4A5E] px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-9 md:px-3 md:text-xs dark:hover:bg-[#3a5873]"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#2C4A5E] px-4 text-sm font-bold whitespace-nowrap text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-9 md:px-3 md:text-xs"
             >
                 Abrir legajo
             </Link>
@@ -339,7 +338,7 @@ export default function LegajosIndex({
                         <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-col sm:items-end">
                             <Link
                                 href="/legajos/create"
-                                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2C4A5E] px-5 text-sm font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:bg-[#3a5873]"
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#2C4A5E] px-5 text-sm font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                             >
                                 <FolderPlus size={16} />
                                 Nuevo legajo
@@ -572,7 +571,7 @@ export default function LegajosIndex({
                                         {!hayFiltros && (
                                             <Link
                                                 href="/legajos/create"
-                                                className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-[#2C4A5E] px-4 text-sm font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:hover:bg-[#3a5873]"
+                                                className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-[#2C4A5E] px-4 text-sm font-bold text-white transition hover:bg-[#173247] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                             >
                                                 <FolderPlus size={15} />
                                                 Nuevo legajo

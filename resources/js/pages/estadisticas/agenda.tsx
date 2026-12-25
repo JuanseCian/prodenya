@@ -28,7 +28,6 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
             <EstadisticasShell
                 active="agenda"
                 title="Agenda"
-                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
                 filtros={{
                     datos: props,
@@ -36,7 +35,7 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                 }}
             >
                 <StatsPage>
-                    <section className="grid gap-4 sm:grid-cols-3">
+                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
                         <EstadisticaKpi
                             label="Eventos"
                             value={props.kpis.agenda}

@@ -3,77 +3,169 @@
 namespace App\Services;
 
 use App\Models\MedidaAbrigo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
+use PhpOffice\PhpWord\SimpleType\Jc;
 
 /**
- * Arma el Excel de estadísticas: una hoja por sección, respetando los filtros aplicados.
+ * Exportación de estadísticas: arma las secciones (con sus tablas) una sola vez, respetando
+ * los filtros aplicados, y las vuelca a Excel (una hoja por sección) o a Word.
+ *
+ * @phpstan-type Tabla array{titulo: string, filas: array<int, array<int, mixed>>}
+ * @phpstan-type Seccion array{titulo: string, tablas: array<string, Tabla>}
  */
-class EstadisticasExcelService
+class EstadisticasExportService
 {
     private const COLOR_ENCABEZADO = 'DBEAFE';
 
+    private const COLOR_TITULO = '173247';
+
     /**
-     * Genera el archivo .xlsx en una ruta temporal y la devuelve.
+     * Secciones y tablas que se pueden exportar, en orden, con el módulo que requieren.
+     *
+     * @var array<string, array{titulo: string, modulo: string|null, tablas: array<string, string>}>
+     */
+    public const CATALOGO = [
+        'resumen' => ['titulo' => 'Resumen', 'modulo' => null, 'tablas' => [
+            'periodo' => 'Período y filtros',
+            'indicadores' => 'Indicadores',
+        ]],
+        'evolucion' => ['titulo' => 'Evolución', 'modulo' => null, 'tablas' => [
+            'series' => 'Evolución por período',
+        ]],
+        'problematicas' => ['titulo' => 'Problemáticas', 'modulo' => null, 'tablas' => [
+            'desglose' => 'Legajos e intervenciones por problemática',
+        ]],
+        'subproblematicas' => ['titulo' => 'Subproblemáticas', 'modulo' => null, 'tablas' => [
+            'desglose' => 'Legajos e intervenciones por subproblemática',
+        ]],
+        'medidas' => ['titulo' => 'Medidas de abrigo', 'modulo' => null, 'tablas' => [
+            'vigentes' => 'Medidas vigentes hoy',
+            'iniciadas' => 'Medidas iniciadas en el período',
+            'duracion' => 'Duración de las medidas iniciadas',
+        ]],
+        'barrios' => ['titulo' => 'Barrios', 'modulo' => null, 'tablas' => [
+            'legajos' => 'Legajos por barrio',
+        ]],
+        'intervenciones' => ['titulo' => 'Intervenciones', 'modulo' => null, 'tablas' => [
+            'tipo' => 'Intervenciones por tipo',
+            'profesional' => 'Intervenciones por profesional',
+        ]],
+        'tareas' => ['titulo' => 'Tareas', 'modulo' => 'tareas', 'tablas' => [
+            'estado' => 'Tareas por estado',
+        ]],
+        'agenda' => ['titulo' => 'Agenda', 'modulo' => 'agenda', 'tablas' => [
+            'estado' => 'Eventos por estado',
+            'tipo' => 'Eventos por tipo',
+        ]],
+    ];
+
+    /**
+     * Catálogo visible para el usuario según sus módulos, para el diálogo de exportación.
+     *
+     * @param  array<int, string>  $modulos
+     * @return array<int, array{id: string, titulo: string, tablas: array<int, array{id: string, titulo: string}>}>
+     */
+    public function catalogo(array $modulos): array
+    {
+        return collect(self::CATALOGO)
+            ->filter(fn (array $seccion): bool => $seccion['modulo'] === null || in_array($seccion['modulo'], $modulos, true))
+            ->map(fn (array $seccion, string $id): array => [
+                'id' => $id,
+                'titulo' => $seccion['titulo'],
+                'tablas' => collect($seccion['tablas'])
+                    ->map(fn (string $titulo, string $tabla): array => ['id' => "{$id}.{$tabla}", 'titulo' => $titulo])
+                    ->values()
+                    ->all(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Secciones con sus tablas armadas. Con $secciones se limita a esas; con $tabla
+     * ("seccion.tabla") devuelve solo esa tabla dentro de su sección.
      *
      * @param  array<string, mixed>  $datos  Datos de estadísticas tal como los arma EstadisticasController.
+     * @param  array<int, string>|null  $secciones
+     * @return array<string, Seccion>
      */
-    public function generar(array $datos): string
+    public function secciones(array $datos, ?array $secciones = null, ?string $tabla = null): array
+    {
+        $disponibles = array_column($this->catalogo($datos['modulosDisponibles']), 'id');
+        [$seccionPuntual, $tablaPuntual] = $tabla !== null ? array_pad(explode('.', $tabla, 2), 2, null) : [null, null];
+        $elegidas = match (true) {
+            $seccionPuntual !== null => [$seccionPuntual],
+            $secciones !== null => $secciones,
+            default => $disponibles,
+        };
+
+        $resultado = [];
+
+        foreach ($disponibles as $id) {
+            if (! in_array($id, $elegidas, true)) {
+                continue;
+            }
+
+            $tablas = $this->tablas($id, $datos);
+
+            if ($tablaPuntual !== null) {
+                $tablas = array_intersect_key($tablas, [$tablaPuntual => true]);
+            }
+
+            if ($tablas !== []) {
+                $resultado[$id] = ['titulo' => self::CATALOGO[$id]['titulo'], 'tablas' => $tablas];
+            }
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Genera el .xlsx en una ruta temporal y la devuelve: una hoja por sección, con sus
+     * tablas una debajo de otra y el encabezado de cada tabla resaltado.
+     *
+     * @param  array<string, Seccion>  $secciones
+     */
+    public function excel(array $secciones): string
     {
         $libro = new Spreadsheet;
         $libro->getProperties()->setCreator('PRODENYA')->setTitle('Estadísticas');
         $libro->removeSheetByIndex(0);
-        $modulos = $datos['modulosDisponibles'];
 
-        $this->hoja($libro, 'Resumen', $this->filasResumen($datos));
-        $this->hoja($libro, 'Evolución', $this->filasEvolucion($datos));
-        $columnas = ['Legajos abiertos', 'Legajos cerrados', 'Legajos total', 'Intervenciones en abiertos', 'Intervenciones en cerrados', 'Intervenciones total'];
-        $desglose = fn (array $item): array => [
-            $item['abiertos'], $item['cerrados'], $item['total'],
-            $item['intervencionesAbiertos'], $item['intervencionesCerrados'], $item['intervenciones'],
-        ];
-        $totales = $datos['totalesProblematicas'];
-        $problematicas = array_values(array_filter($datos['problematicas'], fn (array $item): bool => $item['total'] + $item['intervenciones'] > 0));
+        foreach ($secciones as $seccion) {
+            $hoja = $libro->createSheet();
+            $hoja->setTitle(Str::limit($seccion['titulo'], 31, ''));
+            $filas = [];
+            $encabezados = [];
 
-        $this->hoja($libro, 'Problemáticas', [
-            ['Problemática', ...$columnas],
-            ...array_map(fn (array $item): array => [$item['nombre'], ...$desglose($item)], $problematicas),
-            ['Total', $totales['abiertos'], $totales['cerrados'], $totales['legajos'], $totales['intervencionesAbiertos'], $totales['intervencionesCerrados'], $totales['intervenciones']],
-        ], [1, count($problematicas) + 2]);
-        $this->hoja($libro, 'Subproblemáticas', [
-            ['Problemática', 'Subproblemática', ...$columnas],
-            ...array_map(fn (array $item): array => [$item['problematica'], $item['nombre'], ...$desglose($item)], $datos['subProblematicas']),
-        ]);
-        $this->hoja($libro, 'Medidas de abrigo', $this->filasMedidas($datos['medidasAbrigo']), [1, 5, 9]);
-        $this->hoja($libro, 'Barrios', [
-            ['Barrio', 'Legajos'],
-            ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $datos['barrios']),
-        ]);
-        $this->hoja($libro, 'Intervenciones', [
-            ['Tipo de intervención', 'Cantidad'],
-            ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $datos['intervencionesPorTipo']),
-            [],
-            ['Profesional', 'Cantidad'],
-            ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $datos['intervencionesPorProfesional']),
-        ], [1, count($datos['intervencionesPorTipo']) + 3]);
+            foreach (array_values($seccion['tablas']) as $indice => $tabla) {
+                if ($indice > 0) {
+                    $filas[] = [];
+                }
 
-        if (in_array('tareas', $modulos, true)) {
-            $this->hoja($libro, 'Tareas', [
-                ['Estado', 'Cantidad'],
-                ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $datos['tareasPorEstado']),
-            ]);
-        }
+                $encabezados[] = count($filas) + 1;
+                array_push($filas, ...$tabla['filas']);
+            }
 
-        if (in_array('agenda', $modulos, true)) {
-            $this->hoja($libro, 'Agenda', [
-                ['Estado', 'Eventos'],
-                ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $datos['agendaPorEstado']),
-                [],
-                ['Tipo', 'Eventos'],
-                ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $datos['agendaPorTipo']),
-            ], [1, count($datos['agendaPorEstado']) + 3]);
+            $hoja->fromArray($filas, null, 'A1', true);
+
+            foreach ($encabezados as $fila) {
+                $estilo = $hoja->getStyle("A{$fila}:".$hoja->getHighestColumn()."{$fila}");
+                $estilo->getFont()->setBold(true);
+                $estilo->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ENCABEZADO);
+            }
+
+            foreach ($hoja->getColumnIterator() as $columna) {
+                $hoja->getColumnDimension($columna->getColumnIndex())->setAutoSize(true);
+            }
+
+            $hoja->freezePane('A2');
         }
 
         $libro->setActiveSheetIndex(0);
@@ -85,12 +177,136 @@ class EstadisticasExcelService
     }
 
     /**
+     * Genera el .docx en la ruta indicada: título, período y filtros, y cada sección con sus tablas.
+     *
+     * @param  array<string, mixed>  $datos
+     * @param  array<string, Seccion>  $secciones
+     */
+    public function word(array $datos, array $secciones, string $ruta): void
+    {
+        $documento = new PhpWord;
+        $documento->setDefaultFontName('Calibri');
+        $documento->setDefaultFontSize(10);
+        $documento->addTitleStyle(1, ['size' => 18, 'bold' => true, 'color' => self::COLOR_TITULO], ['spaceAfter' => 80]);
+        $documento->addTitleStyle(2, ['size' => 13, 'bold' => true, 'color' => self::COLOR_TITULO], ['spaceBefore' => 240, 'spaceAfter' => 80]);
+        $documento->addTitleStyle(3, ['size' => 11, 'bold' => true], ['spaceBefore' => 160, 'spaceAfter' => 60]);
+
+        $hoja = $documento->addSection([
+            'orientation' => 'landscape',
+            'marginTop' => 850,
+            'marginBottom' => 850,
+            'marginLeft' => 850,
+            'marginRight' => 850,
+        ]);
+        $hoja->addFooter()->addPreserveText('Página {PAGE} de {NUMPAGES}', ['size' => 8, 'color' => '64748B'], ['alignment' => Jc::END]);
+
+        $hoja->addTitle('Estadísticas PRODENYA', 1);
+        $hoja->addText(
+            "{$datos['rango']['descripcion']} · del {$this->fecha($datos['rango']['desde'])} al {$this->fecha($datos['rango']['hasta'])}",
+            ['color' => '475569'],
+        );
+
+        $filtros = $this->filtrosLegibles($datos);
+
+        if ($filtros !== []) {
+            $hoja->addText(
+                'Filtros: '.collect($filtros)->map(fn (string $valor, string $filtro): string => "{$filtro}: {$valor}")->implode(' · '),
+                ['color' => '475569'],
+            );
+        }
+
+        foreach ($secciones as $seccion) {
+            $hoja->addTitle($seccion['titulo'], 2);
+
+            foreach ($seccion['tablas'] as $tabla) {
+                if (count($seccion['tablas']) > 1) {
+                    $hoja->addTitle($tabla['titulo'], 3);
+                }
+
+                $tablaWord = $hoja->addTable(['borderSize' => 4, 'borderColor' => 'CBD5E1', 'cellMargin' => 60, 'width' => 100 * 50, 'unit' => 'pct']);
+
+                foreach ($tabla['filas'] as $numero => $fila) {
+                    $tablaWord->addRow(null, $numero === 0 ? ['tblHeader' => true] : []);
+
+                    foreach ($fila as $columna => $valor) {
+                        $esNumero = is_int($valor) || is_float($valor);
+                        $tablaWord->addCell(null, $numero === 0 ? ['bgColor' => self::COLOR_ENCABEZADO] : [])
+                            ->addText(
+                                (string) $valor,
+                                $numero === 0 ? ['bold' => true] : [],
+                                ['alignment' => $esNumero && $columna > 0 ? Jc::END : Jc::START, 'spaceAfter' => 0],
+                            );
+                    }
+                }
+            }
+        }
+
+        IOFactory::createWriter($documento, 'Word2007')->save($ruta);
+    }
+
+    /**
+     * Filas de cada tabla de una sección; la primera fila es el encabezado.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return array<string, Tabla>
+     */
+    private function tablas(string $seccion, array $datos): array
+    {
+        $nombreTotal = fn (array $items, string $columna, string $valor): array => [
+            [$columna, $valor],
+            ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $items),
+        ];
+        $columnas = ['Legajos abiertos', 'Legajos cerrados', 'Legajos total', 'Intervenciones en abiertos', 'Intervenciones en cerrados', 'Intervenciones total'];
+        $desglose = fn (array $item): array => [
+            $item['abiertos'], $item['cerrados'], $item['total'],
+            $item['intervencionesAbiertos'], $item['intervencionesCerrados'], $item['intervenciones'],
+        ];
+
+        $filas = match ($seccion) {
+            'resumen' => [
+                'periodo' => $this->filasPeriodo($datos),
+                'indicadores' => $this->filasIndicadores($datos),
+            ],
+            'evolucion' => ['series' => $this->filasEvolucion($datos)],
+            'problematicas' => (function () use ($datos, $columnas, $desglose): array {
+                $totales = $datos['totalesProblematicas'];
+                $problematicas = array_values(array_filter($datos['problematicas'], fn (array $item): bool => $item['total'] + $item['intervenciones'] > 0));
+
+                return ['desglose' => [
+                    ['Problemática', ...$columnas],
+                    ...array_map(fn (array $item): array => [$item['nombre'], ...$desglose($item)], $problematicas),
+                    ['Total', $totales['abiertos'], $totales['cerrados'], $totales['legajos'], $totales['intervencionesAbiertos'], $totales['intervencionesCerrados'], $totales['intervenciones']],
+                ]];
+            })(),
+            'subproblematicas' => ['desglose' => [
+                ['Problemática', 'Subproblemática', ...$columnas],
+                ...array_map(fn (array $item): array => [$item['problematica'], $item['nombre'], ...$desglose($item)], $datos['subProblematicas']),
+            ]],
+            'medidas' => $this->filasMedidas($datos['medidasAbrigo']),
+            'barrios' => ['legajos' => $nombreTotal($datos['barrios'], 'Barrio', 'Legajos')],
+            'intervenciones' => [
+                'tipo' => $nombreTotal($datos['intervencionesPorTipo'], 'Tipo de intervención', 'Cantidad'),
+                'profesional' => $nombreTotal($datos['intervencionesPorProfesional'], 'Profesional', 'Cantidad'),
+            ],
+            'tareas' => ['estado' => $nombreTotal($datos['tareasPorEstado'], 'Estado', 'Cantidad')],
+            'agenda' => [
+                'estado' => $nombreTotal($datos['agendaPorEstado'], 'Estado', 'Eventos'),
+                'tipo' => $nombreTotal($datos['agendaPorTipo'], 'Tipo', 'Eventos'),
+            ],
+            default => [],
+        };
+
+        return collect($filas)
+            ->map(fn (array $filasTabla, string $id): array => ['titulo' => self::CATALOGO[$seccion]['tablas'][$id], 'filas' => $filasTabla])
+            ->all();
+    }
+
+    /**
      * @param  array<string, mixed>  $datos
      * @return array<int, array<int, mixed>>
      */
-    private function filasResumen(array $datos): array
+    private function filasPeriodo(array $datos): array
     {
-        $kpis = $datos['kpis'];
         $filas = [
             ['Estadísticas PRODENYA', ''],
             ['Período', $datos['rango']['descripcion']],
@@ -102,9 +318,18 @@ class EstadisticasExcelService
             $filas[] = [$filtro, $valor];
         }
 
+        return $filas;
+    }
+
+    /**
+     * @param  array<string, mixed>  $datos
+     * @return array<int, array<int, mixed>>
+     */
+    private function filasIndicadores(array $datos): array
+    {
+        $kpis = $datos['kpis'];
+
         return [
-            ...$filas,
-            [],
             ['Indicador', 'Valor'],
             ['Legajos en seguimiento (hoy)', $kpis['enSeguimiento']],
             ['Aperturas de legajos en el período', $kpis['aperturas']],
@@ -147,26 +372,35 @@ class EstadisticasExcelService
 
     /**
      * @param  array{vigentes: array<string, int>, iniciadas: array<string, int>, porDuracion: array<int, array{nombre: string, total: int}>}  $medidas
-     * @return array<int, array<int, mixed>>
+     * @return array<string, array<int, array<int, mixed>>>
      */
     private function filasMedidas(array $medidas): array
     {
         $etiquetas = MedidaAbrigo::UBICACION_LABELS;
 
         return [
-            ['Medidas vigentes hoy', 'Cantidad'],
-            ...array_map(fn (string $ubicacion): array => [$etiquetas[$ubicacion], $medidas['vigentes'][$ubicacion] ?? 0], MedidaAbrigo::UBICACIONES),
-            [],
-            ['Medidas iniciadas en el período', 'Cantidad'],
-            ...array_map(fn (string $ubicacion): array => [$etiquetas[$ubicacion], $medidas['iniciadas'][$ubicacion] ?? 0], MedidaAbrigo::UBICACIONES),
-            [],
-            ['Duración (iniciadas en el período)', 'Cantidad'],
-            ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $medidas['porDuracion']),
+            'vigentes' => [
+                ['Medidas vigentes hoy', 'Cantidad'],
+                ...array_map(fn (string $ubicacion): array => [$etiquetas[$ubicacion], $medidas['vigentes'][$ubicacion] ?? 0], MedidaAbrigo::UBICACIONES),
+            ],
+            'iniciadas' => [
+                ['Medidas iniciadas en el período', 'Cantidad'],
+                ...array_map(fn (string $ubicacion): array => [$etiquetas[$ubicacion], $medidas['iniciadas'][$ubicacion] ?? 0], MedidaAbrigo::UBICACIONES),
+            ],
+            'duracion' => [
+                ['Duración (iniciadas en el período)', 'Cantidad'],
+                ...array_map(fn (array $item): array => [$item['nombre'], $item['total']], $medidas['porDuracion']),
+            ],
         ];
     }
 
+    private function fecha(string $fecha): string
+    {
+        return Carbon::parse($fecha)->format('d/m/Y');
+    }
+
     /**
-     * Filtros aplicados con sus nombres legibles, para dejar constancia en el Excel.
+     * Filtros aplicados con sus nombres legibles, para dejar constancia en el archivo.
      *
      * @param  array<string, mixed>  $datos
      * @return array<string, string>
@@ -193,36 +427,5 @@ class EstadisticasExcelService
             'Estado de tarea' => $filtros['tarea_estado'],
             'Estado de agenda' => $filtros['agenda_estado'],
         ], fn (?string $valor): bool => filled($valor));
-    }
-
-    /**
-     * Agrega una hoja con las filas dadas; las filas indicadas como encabezado van en negrita con fondo.
-     *
-     * @param  array<int, array<int, mixed>>  $filas
-     * @param  array<int, int>|null  $encabezados  Números de fila (desde 1) con encabezado; por defecto la primera.
-     */
-    private function hoja(Spreadsheet $libro, string $titulo, array $filas, ?array $encabezados = null): Worksheet
-    {
-        $hoja = $libro->createSheet();
-        $hoja->setTitle($titulo);
-        $hoja->fromArray($filas, null, 'A1', true);
-
-        $encabezados ??= $titulo === 'Resumen'
-            ? [1, (int) array_search(['Indicador', 'Valor'], $filas, true) + 1]
-            : [1];
-
-        foreach ($encabezados as $fila) {
-            $estilo = $hoja->getStyle("A{$fila}:".$hoja->getHighestColumn()."{$fila}");
-            $estilo->getFont()->setBold(true);
-            $estilo->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(self::COLOR_ENCABEZADO);
-        }
-
-        foreach ($hoja->getColumnIterator() as $columna) {
-            $hoja->getColumnDimension($columna->getColumnIndex())->setAutoSize(true);
-        }
-
-        $hoja->freezePane('A2');
-
-        return $hoja;
     }
 }

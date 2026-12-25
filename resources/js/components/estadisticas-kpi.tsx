@@ -81,16 +81,16 @@ export function EstadisticaKpi({
                     <p className="truncate text-xs font-bold tracking-wide text-[var(--bi-muted)] uppercase">
                         {label}
                     </p>
-                    <p className="mt-1.5 text-[1.85rem] leading-none font-bold tracking-tight text-[var(--bi-ink)] tabular-nums">
+                    <p className="mt-1.5 text-[1.5rem] leading-none font-bold tracking-tight text-[var(--bi-ink)] tabular-nums sm:text-[1.85rem]">
                         {value.toLocaleString('es-AR')}
                     </p>
                 </div>
             </div>
 
-            <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bi-muted)]">
+            <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bi-muted)] sm:mt-3">
                 {delta !== undefined && delta !== null && (
                     <span
-                        className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold ${delta >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-red-500/10 text-red-600 dark:text-red-400'}`}
+                        className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold ${delta >= 0 ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'}`}
                         title={deltaLabel}
                     >
                         {delta >= 0 ? (
@@ -102,7 +102,9 @@ export function EstadisticaKpi({
                         {delta}%<span className="sr-only"> {deltaLabel}</span>
                     </span>
                 )}
-                {detail && <span className="truncate">{detail}</span>}
+                {detail && (
+                    <span className="line-clamp-2 sm:truncate">{detail}</span>
+                )}
             </div>
 
             {serie && serie.some((valor) => valor > 0) && (
@@ -113,7 +115,7 @@ export function EstadisticaKpi({
         </>
     );
 
-    const className = 'stats-card block min-w-0 p-4 sm:p-5';
+    const className = 'stats-card block min-w-0 p-3.5 sm:p-5';
 
     if (href) {
         return (

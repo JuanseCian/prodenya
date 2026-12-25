@@ -78,14 +78,14 @@ test('mailbox is available to the configured operational roles', function () {
     $this->actingAs($operador)->get(route('mailbox.index'))->assertForbidden();
 });
 
-test('the mailbox sync command fails safely when Hostinger credentials are missing', function () {
+test('the mailbox sync command fails safely when the institutional credentials are missing', function () {
     config([
         'services.hostinger_mailbox.enabled' => true,
         'services.hostinger_mailbox.password' => null,
     ]);
 
     $this->artisan('mailbox:sync')
-        ->expectsOutput('Faltan las credenciales IMAP de Hostinger en el entorno.')
+        ->expectsOutput('Faltan las credenciales IMAP del correo institucional en el entorno.')
         ->assertFailed();
 });
 

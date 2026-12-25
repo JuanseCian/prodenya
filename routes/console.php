@@ -18,6 +18,11 @@ Schedule::command('derivaciones:avisar-vencimientos')
     ->daily()
     ->description('Avisar vencimientos próximos de derivaciones pendientes');
 
+Schedule::command('mailbox:sync')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->description('Sincronizar nuevos correos del correo institucional con Mailbox');
+
 Schedule::command('mailbox:gmail-sync')
     ->everyFiveMinutes()
     ->withoutOverlapping()

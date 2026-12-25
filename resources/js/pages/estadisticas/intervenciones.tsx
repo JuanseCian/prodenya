@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import { EstadisticasDetalle } from '@/components/estadisticas-detalle';
 import {
     CAMPOS_CASOS,
     useFiltroCruzado,
@@ -31,7 +32,6 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
             <EstadisticasShell
                 active="intervenciones"
                 title="Intervenciones"
-                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
                 filtros={{
                     datos: props,
@@ -39,7 +39,7 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                 }}
             >
                 <StatsPage>
-                    <section className="grid gap-4 sm:grid-cols-3">
+                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
                         <EstadisticaKpi
                             label="Intervenciones"
                             value={props.kpis.intervenciones}
@@ -61,6 +61,11 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                             tone="green"
                         />
                     </section>
+
+                    <EstadisticasDetalle
+                        pagina="intervenciones"
+                        datos={props}
+                    />
 
                     <StatsPanel
                         title="Evolución"

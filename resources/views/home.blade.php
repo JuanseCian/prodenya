@@ -105,17 +105,6 @@
         .home-link strong { font-size: calc(0.9rem + 2px); font-weight: 700; }
         .home-link small { color: #718594; font-size: calc(0.76rem + 2px); line-height: 1.35; }
         .home-link-arrow { color: #8fa4b1; font-size: calc(0.8rem + 2px); margin-left: auto; }
-        .dark .home-page { background: #0d1620; color: #edf6fb; }
-        .dark .home-intro h1, .dark .home-work h2 { color: #edf6fb; }
-        .dark .home-copy, .dark .home-work-heading > p { color: #9bb2c1; }
-        .dark .home-intro-note { border-color: #3b7188; }
-        .dark .home-intro-note strong { color: #d9e7ee; }
-        .dark .home-work { border-color: #294252; }
-        .dark .home-link { background: #152532; border-color: #294252; color: #d9e7ee; }
-        .dark .home-link > i:first-child { background: #2a294d; color: #aaa4e5; }
-        .dark .home-link:hover { color: #8ed4f5; }
-        .dark .home-link small { color: #9bb2c1; }
-        .dark .home-link-arrow { color: #7192a3; }
         @media (max-width: 560px) {
             .home-container { padding-left: 16px; padding-right: 16px; }
             .home-intro { align-items: flex-start; flex-direction: column; gap: 34px; padding-bottom: 58px; padding-top: 72px; }

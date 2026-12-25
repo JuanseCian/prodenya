@@ -234,3 +234,67 @@ test('el paquete de la bandeja arma una carpeta por legajo', function () {
         ->and($nombres->contains(fn ($nombre) => str_contains($nombre, '/01_Intervenciones/')))->toBeTrue()
         ->and($nombres)->toContain('LEEME.txt');
 });
+
+test('la pantalla REUNA del legajo marca lo pendiente y cuenta los pendientes', function () {
+    $legajo = legajoPendiente($this->admin, '2026-12-05');
+    $nueva = intervencionPendiente($legajo, $this->admin, '2026-12-06');
+    $vieja = intervencionPendiente($legajo, $this->admin, '2026-11-20');
+    $cargada = intervencionPendiente($legajo, $this->admin, '2026-12-07');
+    $this->actingAs($this->administrativo)
+        ->post(route('reuna.cargas.store'), ['items' => [['tipo' => 'intervencion', 'id' => $cargada->id]]]);
+
+    $this->actingAs($this->admin)
+        ->get(route('legajos.reuna', $legajo))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('legajos/reuna')
+            ->where('legajo.pendiente', true)
+            ->where('pendientes', 2)
+            ->where('fechaCorte', '2026-12-01')
+            ->where('documentos', function ($documentos) use ($nueva, $vieja, $cargada, $legajo) {
+                $porClave = collect($documentos)->keyBy('clave');
+
+                return $porClave["intervencion-{$nueva->id}"]['pendiente'] === true
+                    && $porClave["intervencion-{$vieja->id}"]['pendiente'] === false
+                    && $porClave["intervencion-{$cargada->id}"]['pendiente'] === false
+                    && str_contains($porClave["intervencion-{$nueva->id}"]['ver_url'], 'ver=1')
+                    && str_contains($porClave["intervencion-{$nueva->id}"]['ver_url'], "/legajos/{$legajo->id}/");
+            }));
+});
+
+test('el legajo avisa cuántos elementos faltan cargar en REUNA', function () {
+    $legajo = legajoPendiente($this->admin, '2026-12-05');
+    intervencionPendiente($legajo, $this->admin, '2026-12-06');
+    intervencionPendiente($legajo, $this->admin, '2026-11-20');
+
+    $this->actingAs($this->admin)
+        ->get(route('legajos.show', $legajo))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('reunaPendientes', 2));
+});
+
+test('el aviso de REUNA no se calcula para quien no prepara legajos', function (int $rol) {
+    $legajo = legajoPendiente($this->admin, '2026-12-05');
+    intervencionPendiente($legajo, $this->admin, '2026-12-06');
+    $usuario = User::factory()->create(['rol_id' => $rol]);
+
+    $respuesta = $this->actingAs($usuario)->get(route('legajos.show', $legajo));
+
+    if ($respuesta->status() === 200) {
+        $respuesta->assertInertia(fn (Assert $page) => $page->where('reunaPendientes', 0));
+    } else {
+        $respuesta->assertForbidden();
+    }
+})->with(['operador' => 2, 'consulta' => 3, 'oficios' => 7]);
+
+test('el aviso de REUNA no falla para quien no ve ningún tipo de documento', function () {
+    $legajo = legajoPendiente($this->admin, '2026-12-05');
+    intervencionPendiente($legajo, $this->admin, '2026-12-06');
+    $profesional = User::factory()->create(['rol_id' => 5, 'secciones_legajo_visibles' => ['situacion']]);
+    $legajo->update(['profesional_id' => $profesional->id]);
+
+    $this->actingAs($profesional)
+        ->get(route('legajos.show', $legajo))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('reunaPendientes', 0));
+});

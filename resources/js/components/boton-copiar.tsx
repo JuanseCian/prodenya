@@ -75,7 +75,7 @@ export default function BotonCopiar({
             type="button"
             onClick={copiar}
             aria-label={etiqueta}
-            className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#D5DDD8] bg-white px-2.5 text-[13px] font-medium text-[#2C4A5E] transition hover:bg-[#F3F6F4] focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none sm:h-9 dark:border-border dark:bg-card dark:text-foreground ${conTexto ? '' : 'w-10 sm:w-9'} ${className}`}
+            className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#D5DDD8] bg-white px-2.5 text-[13px] font-medium text-[#2C4A5E] transition hover:bg-[#F3F6F4] focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none sm:h-9 ${conTexto ? '' : 'w-10 sm:w-9'} ${className}`}
         >
             {copiado ? (
                 <Check className="size-4 text-[#397461]" aria-hidden />

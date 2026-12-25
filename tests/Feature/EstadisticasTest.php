@@ -8,8 +8,11 @@ use App\Models\Problematica;
 use App\Models\SubProblematica;
 use App\Models\TipoIntervencion;
 use App\Models\User;
+use App\Services\ConversorPdfService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpWord\IOFactory as WordIOFactory;
 
 beforeEach(function () {
     DB::table('roles')->insert([
@@ -353,4 +356,78 @@ test('a legajo has an independent statistics page', function () {
             ->where('legajo.numero_legajo', 'PRA-ANA-222')
             ->has('estadisticas.actividad')
             ->has('estadisticas.circuito'));
+});
+
+test('statistics export only the chosen sections or a single table', function () {
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    crearPersonaConLegajo($usuario);
+
+    $secciones = $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['preset' => 'hoy', 'alcance' => 'secciones', 'secciones' => ['barrios', 'resumen']]))
+        ->assertDownload('estadisticas-'.today()->toDateString().'-secciones.xlsx');
+
+    expect(IOFactory::load($secciones->getFile()->getPathname())->getSheetNames())->toBe(['Resumen', 'Barrios']);
+
+    $puntual = $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['preset' => 'hoy', 'alcance' => 'puntual', 'tabla' => 'intervenciones.profesional']))
+        ->assertDownload('estadisticas-'.today()->toDateString().'-intervenciones-profesional.xlsx');
+    $hoja = IOFactory::load($puntual->getFile()->getPathname());
+
+    expect($hoja->getSheetNames())->toBe(['Intervenciones'])
+        ->and($hoja->getSheet(0)->toArray(null, true, false)[0])->toBe(['Profesional', 'Cantidad']);
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['alcance' => 'puntual', 'tabla' => 'legajos.inexistente']))
+        ->assertSessionHasErrors('tabla');
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['alcance' => 'secciones']))
+        ->assertSessionHasErrors('secciones');
+});
+
+test('statistics export to Word, and PDF falls back to Word when LibreOffice is missing', function () {
+    Storage::fake('local');
+    config(['services.libreoffice.binary' => '/ruta/inexistente/soffice']);
+    $usuario = User::factory()->create(['rol_id' => 1]);
+    crearPersonaConLegajo($usuario);
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas'))
+        ->assertInertia(fn ($page) => $page
+            ->where('exportacion.pdfDisponible', false)
+            ->where('exportacion.secciones.0.id', 'resumen')
+            ->where('exportacion.secciones.0.tablas.1.id', 'resumen.indicadores'));
+
+    $word = $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['preset' => 'hoy', 'formato' => 'docx', 'alcance' => 'secciones', 'secciones' => ['resumen']]))
+        ->assertDownload('estadisticas-'.today()->toDateString().'-resumen.docx');
+    $texto = collect(WordIOFactory::load($word->getFile()->getPathname())->getSections())
+        ->flatMap(fn ($seccion) => $seccion->getElements())
+        ->map(fn ($elemento) => method_exists($elemento, 'getText') ? $elemento->getText() : '')
+        ->implode(' ');
+
+    expect($texto)->toContain('Estadísticas PRODENYA')->toContain('Resumen');
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['preset' => 'hoy', 'formato' => 'pdf']))
+        ->assertDownload('estadisticas-'.today()->toDateString().'.docx')
+        ->assertHeader('X-Prodenya-Formato', 'docx');
+});
+
+test('statistics export to PDF when the converter is available', function () {
+    Storage::fake('local');
+    $this->mock(ConversorPdfService::class, function ($mock): void {
+        $mock->shouldReceive('disponible')->andReturnTrue();
+        $mock->shouldReceive('pdfDe')->once()->andReturnUsing(function (string $rutaWord): string {
+            $rutaPdf = ConversorPdfService::rutaPdf($rutaWord);
+            Storage::disk('local')->put($rutaPdf, '%PDF-1.4 ficticio');
+
+            return $rutaPdf;
+        });
+    });
+    $usuario = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($usuario)
+        ->get(route('estadisticas.exportar', ['preset' => 'hoy', 'formato' => 'pdf', 'alcance' => 'puntual', 'tabla' => 'barrios.legajos']))
+        ->assertDownload('estadisticas-'.today()->toDateString().'-barrios-legajos.pdf');
 });

@@ -6,9 +6,11 @@ import {
     ChevronRight,
     ImageOff,
     Mail,
+    PenLine,
     ShieldCheck,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import FirmaUsuarioController from '@/actions/App/Http/Controllers/FirmaUsuarioController';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import InputError from '@/components/input-error';
 import SettingsSection from '@/components/settings-section';
@@ -17,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
-import { edit as editAppearance } from '@/routes/appearance';
+import { propia as urlFirmaPropia } from '@/routes/firma';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { send } from '@/routes/verification';
@@ -25,6 +27,11 @@ import type { Auth } from '@/types';
 
 type PageProps = {
     auth: Auth;
+};
+
+type FirmaGuardada = {
+    existe: boolean;
+    actualizadaEn: string | null;
 };
 
 type AccountDetails = {
@@ -92,13 +99,16 @@ export default function Profile({
     mustVerifyEmail,
     status,
     account,
+    firma,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
     account: AccountDetails;
+    firma: FirmaGuardada;
 }) {
     const { auth } = usePage<PageProps>().props;
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const [firmaPreview, setFirmaPreview] = useState<string | null>(null);
     const [profileDirty, setProfileDirty] = useState(false);
 
     useUnsavedChanges(profileDirty);
@@ -108,8 +118,12 @@ export default function Profile({
             if (avatarPreview?.startsWith('blob:')) {
                 URL.revokeObjectURL(avatarPreview);
             }
+
+            if (firmaPreview?.startsWith('blob:')) {
+                URL.revokeObjectURL(firmaPreview);
+            }
         };
-    }, [avatarPreview]);
+    }, [avatarPreview, firmaPreview]);
 
     const initials = auth.user.name
         .split(' ')
@@ -384,6 +398,115 @@ export default function Profile({
                 </SettingsSection>
 
                 <SettingsSection
+                    title="Firma electrónica"
+                    description="Se usa solo en las firmas del Servicio: actas, intervenciones y planillas de AUH y PER."
+                >
+                    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] sm:items-start">
+                        <div className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-border bg-surface-soft p-3">
+                            {firmaPreview || firma.existe ? (
+                                <img
+                                    src={
+                                        firmaPreview ??
+                                        urlFirmaPropia.url({
+                                            query: {
+                                                v: firma.actualizadaEn ?? '',
+                                            },
+                                        })
+                                    }
+                                    alt="Tu firma guardada"
+                                    className="max-h-28 w-auto max-w-full object-contain"
+                                />
+                            ) : (
+                                <p className="text-sm text-muted-foreground">
+                                    Todavía no guardaste tu firma.
+                                </p>
+                            )}
+                        </div>
+
+                        <div>
+                            <Form
+                                {...FirmaUsuarioController.actualizarPropia.form()}
+                                encType="multipart/form-data"
+                                options={{ preserveScroll: true }}
+                                onSuccess={() => setFirmaPreview(null)}
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <Label
+                                            htmlFor="firma"
+                                            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-input bg-background px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                                        >
+                                            <PenLine className="size-4" />
+                                            {firma.existe
+                                                ? 'Reemplazar imagen'
+                                                : 'Elegir imagen'}
+                                        </Label>
+                                        <input
+                                            id="firma"
+                                            name="firma"
+                                            type="file"
+                                            accept="image/png,image/jpeg"
+                                            className="sr-only"
+                                            disabled={processing}
+                                            onChange={(event) => {
+                                                const file =
+                                                    event.target.files?.[0];
+                                                setFirmaPreview(
+                                                    file
+                                                        ? URL.createObjectURL(
+                                                              file,
+                                                          )
+                                                        : null,
+                                                );
+                                            }}
+                                        />
+                                        <p className="mt-1.5 text-xs text-muted-foreground">
+                                            PNG o JPG · máximo 2 MB. El fondo
+                                            blanco se quita solo.
+                                        </p>
+                                        {firmaPreview && (
+                                            <Button
+                                                type="submit"
+                                                className="mt-2 min-h-11 w-full rounded-xl"
+                                                disabled={processing}
+                                            >
+                                                {processing
+                                                    ? 'Guardando...'
+                                                    : 'Guardar firma'}
+                                            </Button>
+                                        )}
+                                        <InputError
+                                            className="mt-2"
+                                            message={errors.firma}
+                                        />
+                                    </>
+                                )}
+                            </Form>
+
+                            {firma.existe && !firmaPreview && (
+                                <Form
+                                    {...FirmaUsuarioController.borrarPropia.form()}
+                                    options={{ preserveScroll: true }}
+                                    className="mt-2"
+                                >
+                                    {({ processing }) => (
+                                        <Button
+                                            type="submit"
+                                            variant="ghost"
+                                            className="min-h-11 w-full rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                            disabled={processing}
+                                        >
+                                            <ImageOff className="size-4" />
+                                            Quitar firma
+                                        </Button>
+                                    )}
+                                </Form>
+                            )}
+                        </div>
+                    </div>
+                </SettingsSection>
+
+                <SettingsSection
                     title="Datos de la cuenta"
                     description="El equipo y el rol los asigna la administración."
                 >
@@ -417,11 +540,6 @@ export default function Profile({
                             href={editSecurity()}
                             title="Seguridad y accesos"
                             description="Contraseña, sesiones activas, 2FA y llaves de acceso."
-                        />
-                        <QuickLink
-                            href={editAppearance()}
-                            title="Preferencias visuales"
-                            description="Modo claro, oscuro o del sistema."
                         />
                     </div>
                 </SettingsSection>

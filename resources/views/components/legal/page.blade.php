@@ -28,7 +28,7 @@
     ];
 @endphp
 <!DOCTYPE html>
-<html lang="es" @class(['dark' => ($appearance ?? 'system') === 'dark'])>
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,25 +36,6 @@
     <meta name="description" content="{{ $descripcion ?? $intro }}">
     <link rel="icon" type="image/png" href="{{ asset('assets/img/SN.png') }}">
 
-    {{-- Resolve the stored preference before the stylesheet paints the page. --}}
-    <script>
-        (function() {
-            let stored = null;
-            try {
-                stored = localStorage.getItem('appearance');
-            } catch (e) {}
-            const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('appearance='));
-            const cookieAppearance = cookie ? decodeURIComponent(cookie.slice('appearance='.length)) : null;
-            const appearance = ['light', 'dark', 'system'].includes(stored)
-                ? stored
-                : (['light', 'dark', 'system'].includes(cookieAppearance) ? cookieAppearance : '{{ $appearance ?? "system" }}');
-
-            document.documentElement.classList.toggle(
-                'dark',
-                appearance === 'dark' || (appearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches),
-            );
-        })();
-    </script>
 
     <style>
         :root {
@@ -62,11 +43,6 @@
             font-family: Inter, ui-sans-serif, system-ui, sans-serif;
             --bg: #f3f7f5; --surface: #fff; --soft: #f7faf8; --line: #dce7df; --line-soft: #e8efeb;
             --ink: #173247; --text: #3d4b53; --muted: #5d6f78; --brand: #397461; --brand-soft: #e7f2eb;
-        }
-        html.dark {
-            color-scheme: dark;
-            --bg: #101a20; --surface: #172832; --soft: #1d303b; --line: #304753; --line-soft: #263c47;
-            --ink: #edf6fb; --text: #c3d2d9; --muted: #a9bdc7; --brand: #8bc39a; --brand-soft: #234338;
         }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; scroll-padding-top: 24px; }
@@ -149,7 +125,7 @@
         .page-footer p { color: inherit; font-size: inherit; }
 
         @media print {
-            :root, html.dark { --bg: #fff; --surface: #fff; --soft: #fff; --line: #d6dee2; --line-soft: #d6dee2; --ink: #111; --text: #222; --muted: #555; --brand: #1f4f3c; --brand-soft: #f1f5f3; }
+            :root{ --bg: #fff; --surface: #fff; --soft: #fff; --line: #d6dee2; --line-soft: #d6dee2; --ink: #111; --text: #222; --muted: #555; --brand: #1f4f3c; --brand-soft: #f1f5f3; }
             .hero { background: none; color: #111; }
             .hero-inner { padding: 0 0 16px; }
             .hero p, .meta, .brand small { color: #444; }

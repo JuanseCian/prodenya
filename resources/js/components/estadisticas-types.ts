@@ -172,6 +172,11 @@ export interface EstadisticasData {
             }>;
         }>;
     };
+    /** Secciones y tablas exportables según los módulos del usuario. */
+    exportacion: {
+        secciones: SeccionExportable[];
+        pdfDisponible: boolean;
+    };
     modificacionesTimeline: TimelineItem[];
     actividadTimeline: TimelineItem[];
     agendaTimeline: TimelineItem[];
@@ -180,10 +185,72 @@ export interface EstadisticasData {
         kpis: EstadisticasData['kpis'];
     } | null;
     catalogos: Catalogos;
+    /** Temas del selector «Ver en detalle» (solo Legajos e Intervenciones). */
+    temasDetalle: DetalleTema[];
+    /** Detalle del tema elegido; null si no se eligió ninguno. */
+    detalle: DetalleEstadistico | null;
 }
+
+export type DetalleTema = { value: string; label: string };
+
+export type FilaDetalle = {
+    id: number | string | null;
+    nombre: string;
+    total: number;
+    abiertos: number;
+    cerrados: number;
+};
+
+export type ItemDetalle = {
+    id: number | string | null;
+    nombre: string;
+    total: number;
+};
+
+export type DetalleEstadistico = {
+    tema: string;
+    titulo: string;
+    tipo: number | null;
+} & (
+    | { disponible: false; mensaje: string }
+    | {
+          disponible: true;
+          kpis: {
+              total: number;
+              abiertos: number;
+              cerrados: number;
+              /** Legajos: aperturas del período. */
+              aperturas?: number;
+              /** Intervenciones: legajos alcanzados. */
+              legajos?: number;
+          };
+          evolucion: {
+              aperturas?: number[];
+              cierres?: number[];
+              intervenciones?: number[];
+          };
+          /** Legajos: por subproblemática (en medidas, por ubicación). */
+          desglose?: FilaDetalle[];
+          edades?: FilaDetalle[];
+          generos?: NombreTotal[];
+          barrios?: ItemDetalle[] | null;
+          /** Solo para admin y coordinación; null para el resto. */
+          profesionales: ItemDetalle[] | null;
+          /** Intervenciones: por tipo (en los temas). */
+          tipos?: ItemDetalle[] | null;
+          /** Intervenciones: por problemática (en un tipo de intervención). */
+          problematicas?: FilaDetalle[] | null;
+      }
+);
 
 export interface TimelineItem {
     id: number | string;
     fecha: string | null;
     [key: string]: string | number | null | undefined;
 }
+
+export type SeccionExportable = {
+    id: string;
+    titulo: string;
+    tablas: Array<{ id: string; titulo: string }>;
+};

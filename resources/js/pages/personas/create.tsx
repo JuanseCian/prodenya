@@ -1396,7 +1396,7 @@ export default function CreatePersona({
                                 <Button
                                     type="submit"
                                     disabled={processing}
-                                    className="h-11 flex-1 bg-[#2C4A5E] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#1F394B] sm:flex-none dark:hover:bg-[#3a5873]"
+                                    className="h-11 flex-1 bg-[#2C4A5E] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#1F394B] sm:flex-none"
                                 >
                                     {processing
                                         ? 'Guardando…'

@@ -6,11 +6,10 @@ export const FONT_HEADING = "'Lora', serif";
 export const FONT_BODY = "'Public Sans', sans-serif";
 
 export const NIVEL_ESTILO: Record<string, string> = {
-    Bajo: 'bg-[#EEF3EF] text-[#4A5E50] dark:bg-[#22352a] dark:text-[#b9d3c0]',
-    Medio: 'bg-[#F6F1E6] text-[#6E5A2E] dark:bg-[#3a3322] dark:text-[#e0cb98]',
-    Alto: 'bg-[#F6EDE6] text-[#7A4E33] dark:bg-[#3d2c22] dark:text-[#e5bfa5]',
-    Critico:
-        'bg-[#F5E7E4] text-[#8A3F33] dark:bg-[#402622] dark:text-[#eeb1a6]',
+    Bajo: 'bg-[#EEF3EF] text-[#4A5E50]',
+    Medio: 'bg-[#F6F1E6] text-[#6E5A2E]',
+    Alto: 'bg-[#F6EDE6] text-[#7A4E33]',
+    Critico: 'bg-[#F5E7E4] text-[#8A3F33]',
 };
 
 export function NivelBadge({

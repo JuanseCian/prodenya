@@ -51,11 +51,7 @@ describe('Planillas PER en el legajo', () => {
     it('se muestran en Medidas de abrigo y no en AUH', () => {
         render(
             <>
-                <MedidasAbrigoModule
-                    legajoId={1}
-                    medidas={[]}
-                    puedeGestionar={false}
-                >
+                <MedidasAbrigoModule legajoId={1} medidas={[]}>
                     <PlanillasMedidaAbrigo
                         legajoId={1}
                         auh={auh}
@@ -83,6 +79,9 @@ describe('Planillas PER en el legajo', () => {
         ).toHaveLength(3);
         expect(tramite.getByText('Nota de elevación')).toBeInTheDocument();
         expect(screen.getByText('0 de 2 obligatorios')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /Registrar medida/ }),
+        ).not.toBeInTheDocument();
     });
 
     it('siguen en AUH para quien no ve Medidas de abrigo', () => {

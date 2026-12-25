@@ -193,9 +193,9 @@ interface Props {
     puedeCambiarEstado?: boolean;
     puedeExportarWord?: boolean;
     puedePrepararReuna?: boolean;
+    reunaPendientes?: number;
     puedeGestionarCud: boolean;
     puedeGestionarCoberturaSalud?: boolean;
-    puedeGestionarMedidasAbrigo?: boolean;
     usuarioActualId: number;
     usuarioActualNombre: string;
     responsablesDisponibles?: ResponsableDisponible[];
@@ -279,9 +279,9 @@ export default function LegajoShow({
     puedeCambiarEstado = false,
     puedeExportarWord = false,
     puedePrepararReuna = false,
+    reunaPendientes = 0,
     puedeGestionarCud,
     puedeGestionarCoberturaSalud = false,
-    puedeGestionarMedidasAbrigo = false,
     usuarioActualId,
     usuarioActualNombre,
     responsablesDisponibles = [],
@@ -687,12 +687,12 @@ export default function LegajoShow({
                 className="admin-page-shell legajo-detail-page min-h-screen px-3 py-4 sm:px-5 sm:py-6 lg:px-6"
                 style={{ fontFamily: FONT_BODY }}
             >
-                <section className="mb-4 rounded-xl border border-[#E3E9E5] bg-white text-[#173247] dark:border-border dark:bg-card dark:text-foreground">
+                <section className="mb-4 rounded-xl border border-[#E3E9E5] bg-white text-[#173247]">
                     <div className="p-4 sm:p-6">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <Link
                                 href="/legajos"
-                                className="-my-2 inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-[#5d6f78] transition hover:text-[#2C4A5E] sm:min-h-9 dark:text-muted-foreground dark:hover:text-foreground"
+                                className="-my-2 inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-[#5d6f78] transition hover:text-[#2C4A5E] sm:min-h-9"
                             >
                                 <ArrowLeft size={15} />
                                 Volver al listado
@@ -709,7 +709,7 @@ export default function LegajoShow({
                             <div className="flex min-w-0 items-start gap-3">
                                 <div className="min-w-0">
                                     <h1
-                                        className="text-2xl leading-[1.25] font-semibold tracking-tight break-words text-[#173247] sm:text-[26px] dark:text-foreground"
+                                        className="text-2xl leading-[1.25] font-semibold tracking-tight break-words text-[#173247] sm:text-[26px]"
                                         style={{ fontFamily: FONT_HEADING }}
                                     >
                                         {secciones.persona
@@ -722,7 +722,7 @@ export default function LegajoShow({
                                         <button
                                             type="button"
                                             onClick={copiarNumero}
-                                            className="-mx-1 inline-flex h-8 items-center gap-1.5 rounded-md px-1 font-mono text-[13px] font-medium text-[#5d6f78] transition hover:text-[#173247] dark:text-muted-foreground dark:hover:text-foreground"
+                                            className="-mx-1 inline-flex h-8 items-center gap-1.5 rounded-md px-1 font-mono text-[13px] font-medium text-[#5d6f78] transition hover:text-[#173247]"
                                             title="Copiar número de legajo"
                                         >
                                             N° {legajo.numero_legajo}
@@ -803,7 +803,7 @@ export default function LegajoShow({
                                             )
                                         )}
                                         {legajo.estado && (
-                                            <Badge className="h-6 gap-1.5 border-0 bg-[#F1F4F2] px-2 py-0 text-[11px] text-[#4D5D64] dark:bg-muted dark:text-muted-foreground">
+                                            <Badge className="h-6 gap-1.5 border-0 bg-[#F1F4F2] px-2 py-0 text-[11px] text-[#4D5D64]">
                                                 <span
                                                     className={`size-1.5 rounded-full ${cerrado ? 'bg-[#AAB8B2]' : 'bg-[#7FA088]'}`}
                                                 />
@@ -934,6 +934,14 @@ export default function LegajoShow({
                                                                 <FileArchive />
                                                                 Preparar para
                                                                 REUNA
+                                                                {reunaPendientes >
+                                                                    0 && (
+                                                                    <span className="ml-auto rounded bg-[#FBEFD9] px-1.5 text-[11px] font-semibold text-[#7A4E0F]">
+                                                                        {
+                                                                            reunaPendientes
+                                                                        }
+                                                                    </span>
+                                                                )}
                                                             </Link>
                                                         </DropdownMenuItem>
                                                     )}
@@ -990,16 +998,16 @@ export default function LegajoShow({
                         </div>
 
                         {datosClave.length > 0 && (
-                            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[#E3E9E5] pt-4 sm:mt-6 sm:grid-cols-4 sm:gap-6 sm:pt-6 dark:border-border">
+                            <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[#E3E9E5] pt-4 sm:mt-6 sm:grid-cols-4 sm:gap-6 sm:pt-6">
                                 {datosClave.map((dato) => (
                                     <div
                                         key={dato.etiqueta}
                                         className="min-w-0"
                                     >
-                                        <dt className="text-xs font-medium text-[#5d6f78] dark:text-muted-foreground">
+                                        <dt className="text-xs font-medium text-[#5d6f78]">
                                             {dato.etiqueta}
                                         </dt>
-                                        <dd className="mt-1 flex items-center gap-1.5 truncate text-sm text-[#173247] sm:text-[15px] dark:text-foreground">
+                                        <dd className="mt-1 flex items-center gap-1.5 truncate text-sm text-[#173247] sm:text-[15px]">
                                             {dato.valor}
                                         </dd>
                                     </div>
@@ -1009,6 +1017,29 @@ export default function LegajoShow({
                     </div>
                 </section>
 
+                {puedePrepararReuna && reunaPendientes > 0 && (
+                    <div
+                        role="status"
+                        className="mb-4 flex flex-col gap-2 rounded-lg border border-[#EAD3A8] bg-[#FDF6E9] px-3 py-2.5 text-[13px] text-[#6B4A12] sm:flex-row sm:items-center sm:justify-between"
+                    >
+                        <p>
+                            <span className="font-semibold">
+                                {reunaPendientes}{' '}
+                                {reunaPendientes === 1
+                                    ? 'elemento pendiente'
+                                    : 'elementos pendientes'}
+                            </span>{' '}
+                            de cargar en REUNA
+                        </p>
+                        <Link
+                            href={legajosRoutes.reuna.url(legajo.id)}
+                            className="inline-flex h-10 items-center justify-center rounded-md border border-[#EAD3A8] bg-white px-3 text-[13px] font-medium text-[#6B4A12] hover:bg-[#FBF1DE] sm:h-8"
+                        >
+                            Preparar para REUNA
+                        </Link>
+                    </div>
+                )}
+
                 <div className="mb-6">
                     <ResumenErrores errors={resumenErrors} />
                 </div>
@@ -1017,7 +1048,7 @@ export default function LegajoShow({
                     <nav
                         ref={navSeccionesRef}
                         aria-label="Secciones del legajo"
-                        className="sticky top-[var(--site-header-height,0px)] z-20 -mx-3 mb-4 border-b border-[#DCE3DF] bg-[#F4F6F5] sm:mx-0 sm:rounded-lg sm:border dark:border-border dark:bg-background"
+                        className="sticky top-[var(--site-header-height,0px)] z-20 -mx-3 mb-4 border-b border-[#DCE3DF] bg-[#F4F6F5] sm:mx-0 sm:rounded-lg sm:border"
                     >
                         <ul className="flex [scrollbar-width:none] overflow-x-auto px-1 sm:gap-1 sm:p-1">
                             {seccionesNavegables.map((seccion) => {
@@ -1040,7 +1071,7 @@ export default function LegajoShow({
                                             aria-current={
                                                 activa ? 'page' : undefined
                                             }
-                                            className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold whitespace-nowrap transition sm:min-h-9 sm:rounded-md sm:border-b-0 sm:text-[13px] ${activa ? 'border-[#2C4A5E] text-[#173247] sm:bg-white sm:shadow-sm dark:text-white dark:sm:bg-white/10' : 'border-transparent text-[#5d6f78] hover:text-[#173247] sm:hover:bg-white dark:text-muted-foreground dark:sm:hover:bg-white/10'}`}
+                                            className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold whitespace-nowrap transition sm:min-h-9 sm:rounded-md sm:border-b-0 sm:text-[13px] ${activa ? 'border-[#2C4A5E] text-[#173247] sm:bg-white sm:shadow-sm' : 'border-transparent text-[#5d6f78] hover:text-[#173247] sm:hover:bg-white'}`}
                                         >
                                             {seccion.label}
                                         </button>
@@ -1526,9 +1557,6 @@ export default function LegajoShow({
                                                 legajoId={legajo.id}
                                                 reuna={puedePrepararReuna}
                                                 medidas={medidasAbrigo}
-                                                puedeGestionar={
-                                                    puedeGestionarMedidasAbrigo
-                                                }
                                             >
                                                 {secciones.auh && auh && (
                                                     <PlanillasMedidaAbrigo

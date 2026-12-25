@@ -278,7 +278,7 @@ export function NotificationCenter({
                 className={`relative grid size-11 place-items-center border transition focus-visible:ring-2 focus-visible:ring-[#6B8F71]/50 focus-visible:outline-none ${
                     placement === 'header'
                         ? 'rounded-lg border-white/20 bg-white/10 text-white shadow-none hover:border-white/30 hover:bg-white/16'
-                        : 'rounded-full border-[#DCE3DF] bg-white text-[#2C4A5E] shadow-md hover:bg-[#F3F7F4] dark:border-[#3B4552] dark:bg-[#232A34] dark:text-white dark:hover:bg-[#2E3742]'
+                        : 'rounded-full border-[#DCE3DF] bg-white text-[#2C4A5E] shadow-md hover:bg-[#F3F7F4]'
                 }`}
             >
                 <Bell size={19} />
@@ -294,14 +294,14 @@ export function NotificationCenter({
                     ref={panelRef}
                     role="region"
                     aria-label="Notificaciones"
-                    className="absolute top-[calc(100%+0.75rem)] right-0 w-[min(calc(100vw-2rem),390px)] origin-top-right animate-in overflow-hidden rounded-xl border border-[#DCE3DF] bg-white shadow-md duration-200 fade-in-0 zoom-in-95 dark:border-[#3B4552] dark:bg-[#232A34]"
+                    className="absolute top-[calc(100%+0.75rem)] right-0 w-[min(calc(100vw-2rem),390px)] origin-top-right animate-in overflow-hidden rounded-xl border border-[#DCE3DF] bg-white shadow-md duration-200 fade-in-0 zoom-in-95"
                 >
-                    <header className="flex items-center justify-between border-b border-[#E4E8E5] px-4 py-3 dark:border-[#3B4552]">
+                    <header className="flex items-center justify-between border-b border-[#E4E8E5] px-4 py-3">
                         <div>
-                            <h2 className="text-sm font-bold text-[#173247] dark:text-white">
+                            <h2 className="text-sm font-bold text-[#173247]">
                                 Notificaciones
                             </h2>
-                            <p className="mt-0.5 text-xs text-[#616c7c] dark:text-white/70">
+                            <p className="mt-0.5 text-xs text-[#616c7c]">
                                 {unreadCount > 0
                                     ? `${unreadCount} sin leer`
                                     : 'Sin pendientes'}
@@ -336,7 +336,7 @@ export function NotificationCenter({
                                 {[0, 1, 2].map((index) => (
                                     <div
                                         key={index}
-                                        className="flex items-start gap-3 border-b border-[#EEF0ED] px-4 py-3 last:border-b-0 dark:border-[#3B4552]"
+                                        className="flex items-start gap-3 border-b border-[#EEF0ED] px-4 py-3 last:border-b-0"
                                     >
                                         <Skeleton className="mt-1 size-2 shrink-0 rounded-full" />
                                         <div className="min-w-0 flex-1 space-y-2">
@@ -356,7 +356,7 @@ export function NotificationCenter({
                                     key={notification.id}
                                     type="button"
                                     onClick={() => marcarLeida(notification)}
-                                    className={`flex w-full items-start gap-3 border-b border-[#EEF0ED] px-4 py-3 text-left transition last:border-b-0 hover:bg-[#F7FAF8] focus-visible:bg-[#F7FAF8] focus-visible:outline-none dark:border-[#3B4552] dark:hover:bg-[#2E3742]`}
+                                    className={`flex w-full items-start gap-3 border-b border-[#EEF0ED] px-4 py-3 text-left transition last:border-b-0 hover:bg-[#F7FAF8] focus-visible:bg-[#F7FAF8] focus-visible:outline-none`}
                                 >
                                     <span
                                         className={`mt-1 size-2 shrink-0 rounded-full ${notification.leida ? 'bg-[#C9D2CC]' : 'bg-[#A84635]'}`}
@@ -364,7 +364,7 @@ export function NotificationCenter({
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-start justify-between gap-2">
                                             <strong
-                                                className={`min-w-0 text-sm break-words text-[#2C4A5E] dark:text-white ${notification.leida ? 'font-medium' : 'font-semibold'}`}
+                                                className={`min-w-0 text-sm break-words text-[#2C4A5E] ${notification.leida ? 'font-medium' : 'font-semibold'}`}
                                             >
                                                 {notification.titulo}
                                             </strong>
@@ -376,10 +376,10 @@ export function NotificationCenter({
                                                 />
                                             )}
                                         </span>
-                                        <span className="mt-1 block text-xs leading-5 break-words text-[#616c7c] dark:text-white/70">
+                                        <span className="mt-1 block text-xs leading-5 break-words text-[#616c7c]">
                                             {notification.mensaje}
                                         </span>
-                                        <span className="mt-1 block text-xs text-[#616c7c] dark:text-white/70">
+                                        <span className="mt-1 block text-xs text-[#616c7c]">
                                             {formatDate(notification.creada_en)}
                                         </span>
                                     </span>

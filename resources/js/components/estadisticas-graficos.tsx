@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 
 import type { Intervalo } from '@/components/estadisticas-types';
-import { useAppearance } from '@/hooks/use-appearance';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 /** Paleta del panel (la misma de Comunidad). */
 export const BI_COLORES = {
@@ -73,15 +73,15 @@ export function etiquetaEstado(nombre: string): string {
 
 const numero = (valor: number): string => valor.toLocaleString('es-AR');
 
-function useColoresEjes() {
-    const { resolvedAppearance } = useAppearance();
-    const oscuro = resolvedAppearance === 'dark';
+/** Colores de ejes y grilla de los gráficos. */
+const COLORES_EJES = {
+    grilla: '#eef2f6',
+    texto: '#64748b',
+    pista: '#f1f5f9',
+} as const;
 
-    return {
-        grilla: oscuro ? '#1f2937' : '#eef2f6',
-        texto: oscuro ? '#9ca3af' : '#64748b',
-        pista: oscuro ? '#1f2937' : '#f1f5f9',
-    };
+function useColoresEjes() {
+    return COLORES_EJES;
 }
 
 /** Tooltip oscuro, como el de Comunidad. */
@@ -132,10 +132,12 @@ function Burbuja({
 }
 
 function SinDatos({ alto = 220 }: { alto?: number }) {
+    const esMovil = useIsMobile();
+
     return (
         <div
             className="grid place-items-center px-2 text-center text-sm text-[var(--bi-muted)]"
-            style={{ minHeight: Math.min(alto, 120) }}
+            style={{ minHeight: esMovil ? 48 : Math.min(alto, 120) }}
         >
             Sin datos para el período y los filtros elegidos.
         </div>
@@ -199,6 +201,7 @@ export function GraficoTendencia({
 }) {
     const id = useId().replace(/:/g, '');
     const ejes = useColoresEjes();
+    const esMovil = useIsMobile();
     const datos = intervalos.map((intervalo, index) => ({
         label: intervalo.label,
         ...Object.fromEntries(
@@ -228,7 +231,10 @@ export function GraficoTendencia({
                     ))}
                 </ul>
             )}
-            <div style={{ height: alto }} aria-hidden="true">
+            <div
+                style={{ height: esMovil ? Math.min(alto, 200) : alto }}
+                aria-hidden="true"
+            >
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                         data={datos}
@@ -324,6 +330,77 @@ export type ItemGrafico = {
  * Ranking en barras horizontales. Con `onSelect`, hacer clic en una barra
  * aplica el filtro cruzado; el ítem activo se resalta y los demás se atenúan.
  */
+/**
+ * Barras para el celular: el nombre completo arriba y la barra a todo el ancho debajo,
+ * en lugar de la columna fija de nombres del gráfico de escritorio.
+ */
+function BarrasMovil({
+    filas,
+}: {
+    filas: Array<{
+        clave: string;
+        nombre: string;
+        total: number;
+        segmentos: Array<{ valor: number; color: string }>;
+        atenuada: boolean;
+        onSelect?: () => void;
+    }>;
+}) {
+    const maximo = Math.max(1, ...filas.map((fila) => fila.total));
+
+    return (
+        <ul className="grid gap-1">
+            {filas.map((fila) => {
+                const contenido = (
+                    <>
+                        <span className="flex items-baseline justify-between gap-3 text-xs">
+                            <span className="min-w-0 text-[var(--bi-ink)]">
+                                {fila.nombre}
+                            </span>
+                            <strong className="shrink-0 font-semibold text-[var(--bi-ink)] tabular-nums">
+                                {numero(fila.total)}
+                            </strong>
+                        </span>
+                        <span
+                            className="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-[var(--bi-line)]"
+                            aria-hidden="true"
+                        >
+                            {fila.segmentos.map((segmento, indice) => (
+                                <span
+                                    key={indice}
+                                    className="h-full"
+                                    style={{
+                                        width: `${(segmento.valor / maximo) * 100}%`,
+                                        backgroundColor: segmento.color,
+                                    }}
+                                />
+                            ))}
+                        </span>
+                    </>
+                );
+                const clase = `block w-full rounded-md py-2 text-left transition-opacity ${fila.atenuada ? 'opacity-40' : ''}`;
+
+                return (
+                    <li key={fila.clave}>
+                        {fila.onSelect ? (
+                            <button
+                                type="button"
+                                onClick={fila.onSelect}
+                                aria-label={`Filtrar por ${fila.nombre} (${numero(fila.total)})`}
+                                className={`${clase} min-h-11 focus-visible:ring-2 focus-visible:ring-[var(--bi-blue)]/40 focus-visible:outline-none`}
+                            >
+                                {contenido}
+                            </button>
+                        ) : (
+                            <div className={clase}>{contenido}</div>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
 export function GraficoBarras<T extends ItemGrafico>({
     items,
     titulo,
@@ -350,6 +427,7 @@ export function GraficoBarras<T extends ItemGrafico>({
         .sort((a, b) => b.total - a.total);
     const visibles = verTodos ? ordenados : ordenados.slice(0, limite);
     const hayActivo = esActivo ? visibles.some(esActivo) : false;
+    const esMovil = useIsMobile();
 
     if (ordenados.length === 0) {
         return <SinDatos alto={160} />;
@@ -357,78 +435,103 @@ export function GraficoBarras<T extends ItemGrafico>({
 
     return (
         <div>
-            <div
-                style={{ height: visibles.length * 38 + 8 }}
-                aria-hidden="true"
-            >
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                        data={visibles.map((item) => ({
-                            ...item,
-                            etiqueta: formatear(item.nombre),
-                        }))}
-                        layout="vertical"
-                        margin={{ top: 0, right: 40, left: 0, bottom: 0 }}
-                        barCategoryGap={8}
-                    >
-                        <XAxis type="number" hide allowDecimals={false} />
-                        <YAxis
-                            type="category"
-                            dataKey="etiqueta"
-                            width={150}
-                            tickLine={false}
-                            axisLine={false}
-                            tick={{ fill: ejes.texto, fontSize: 12 }}
-                            tickFormatter={(valor: string) =>
-                                valor.length > 22
-                                    ? `${valor.slice(0, 21)}…`
-                                    : valor
-                            }
-                        />
-                        <Tooltip
-                            content={(contenido) => <Burbuja {...contenido} />}
-                            cursor={{ fill: ejes.pista, opacity: 0.6 }}
-                        />
-                        <Bar
-                            dataKey="total"
-                            name="Total"
-                            radius={[0, 6, 6, 0]}
-                            barSize={18}
-                            background={{ fill: ejes.pista, radius: 6 }}
-                            cursor={onSelect ? 'pointer' : undefined}
-                            onClick={
-                                onSelect
-                                    ? (_, index) => onSelect(visibles[index])
-                                    : undefined
-                            }
+            {esMovil ? (
+                <BarrasMovil
+                    filas={visibles.map((item, index) => ({
+                        clave: `${item.id ?? item.nombre}`,
+                        nombre: formatear(item.nombre),
+                        total: item.total,
+                        segmentos: [
+                            {
+                                valor: item.total,
+                                color: colorPor ? colorPor(item, index) : color,
+                            },
+                        ],
+                        atenuada: hayActivo && !esActivo?.(item),
+                        onSelect: onSelect ? () => onSelect(item) : undefined,
+                    }))}
+                />
+            ) : (
+                <div
+                    style={{ height: visibles.length * 38 + 8 }}
+                    aria-hidden="true"
+                >
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                            data={visibles.map((item) => ({
+                                ...item,
+                                etiqueta: formatear(item.nombre),
+                            }))}
+                            layout="vertical"
+                            margin={{ top: 0, right: 40, left: 0, bottom: 0 }}
+                            barCategoryGap={8}
                         >
-                            {visibles.map((item, index) => (
-                                <Cell
-                                    key={`${item.id ?? item.nombre}`}
-                                    fill={
-                                        colorPor ? colorPor(item, index) : color
-                                    }
-                                    fillOpacity={
-                                        hayActivo && !esActivo?.(item) ? 0.3 : 1
-                                    }
-                                />
-                            ))}
-                            <LabelList
-                                dataKey="total"
-                                position="right"
-                                fill={ejes.texto}
-                                fontSize={12}
-                                fontWeight={600}
-                                formatter={(valor: unknown) =>
-                                    numero(Number(valor ?? 0))
+                            <XAxis type="number" hide allowDecimals={false} />
+                            <YAxis
+                                type="category"
+                                dataKey="etiqueta"
+                                width={150}
+                                tickLine={false}
+                                axisLine={false}
+                                tick={{ fill: ejes.texto, fontSize: 12 }}
+                                tickFormatter={(valor: string) =>
+                                    valor.length > 22
+                                        ? `${valor.slice(0, 21)}…`
+                                        : valor
                                 }
                             />
-                        </Bar>
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
+                            <Tooltip
+                                content={(contenido) => (
+                                    <Burbuja {...contenido} />
+                                )}
+                                cursor={{ fill: ejes.pista, opacity: 0.6 }}
+                            />
+                            <Bar
+                                dataKey="total"
+                                name="Total"
+                                radius={[0, 6, 6, 0]}
+                                barSize={18}
+                                background={{ fill: ejes.pista, radius: 6 }}
+                                cursor={onSelect ? 'pointer' : undefined}
+                                onClick={
+                                    onSelect
+                                        ? (_, index) =>
+                                              onSelect(visibles[index])
+                                        : undefined
+                                }
+                            >
+                                {visibles.map((item, index) => (
+                                    <Cell
+                                        key={`${item.id ?? item.nombre}`}
+                                        fill={
+                                            colorPor
+                                                ? colorPor(item, index)
+                                                : color
+                                        }
+                                        fillOpacity={
+                                            hayActivo && !esActivo?.(item)
+                                                ? 0.3
+                                                : 1
+                                        }
+                                    />
+                                ))}
+                                <LabelList
+                                    dataKey="total"
+                                    position="right"
+                                    fill={ejes.texto}
+                                    fontSize={12}
+                                    fontWeight={600}
+                                    formatter={(valor: unknown) =>
+                                        numero(Number(valor ?? 0))
+                                    }
+                                />
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
+            )}
 
-            {onSelect && (
+            {onSelect && !esMovil && (
                 <ul className="sr-only">
                     {visibles.map((item) => (
                         <li key={`${item.id ?? item.nombre}`}>
@@ -456,7 +559,7 @@ export function GraficoBarras<T extends ItemGrafico>({
                 <button
                     type="button"
                     onClick={() => setVerTodos((valor) => !valor)}
-                    className="mt-3 text-xs font-semibold text-[var(--bi-blue)] hover:underline"
+                    className="mt-1 inline-flex min-h-10 items-center text-xs font-semibold text-[var(--bi-blue)] hover:underline sm:mt-3 sm:min-h-0"
                 >
                     {verTodos ? 'Ver menos' : `Ver los ${ordenados.length}`}
                 </button>
@@ -491,8 +594,11 @@ export function GraficoDona<T extends ItemGrafico>({
     }
 
     return (
-        <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row">
-            <div className="relative size-48 shrink-0" aria-hidden="true">
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5 lg:flex-col 2xl:flex-row">
+            <div
+                className="relative size-40 shrink-0 sm:size-48"
+                aria-hidden="true"
+            >
                 <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                         <Pie
@@ -562,7 +668,7 @@ export function GraficoDona<T extends ItemGrafico>({
                             </strong>
                         </>
                     );
-                    const clase = `flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${esActivo?.(item) ? 'bg-[var(--bi-blue-soft)]' : ''} ${hayActivo && !esActivo?.(item) ? 'opacity-50' : ''}`;
+                    const clase = `flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm sm:min-h-0 ${esActivo?.(item) ? 'bg-[var(--bi-blue-soft)]' : ''} ${hayActivo && !esActivo?.(item) ? 'opacity-50' : ''}`;
 
                     return (
                         <li key={`${item.id ?? item.nombre}`}>
@@ -705,7 +811,7 @@ export function ListaRanking<T extends ItemGrafico>({
                                 type="button"
                                 onClick={() => onSelect(item)}
                                 aria-pressed={activo}
-                                className="block w-full rounded-lg text-left"
+                                className="block w-full rounded-lg py-1 text-left sm:py-0"
                             >
                                 {contenido}
                             </button>
@@ -750,6 +856,7 @@ export function GraficoBarrasApiladas<T extends ItemDesglose>({
         .sort((a, b) => b.abiertos + b.cerrados - (a.abiertos + a.cerrados));
     const visibles = verTodos ? ordenados : ordenados.slice(0, limite);
     const hayActivo = esActivo ? visibles.some(esActivo) : false;
+    const esMovil = useIsMobile();
 
     if (ordenados.length === 0) {
         return <SinDatos alto={160} />;
@@ -778,85 +885,103 @@ export function GraficoBarrasApiladas<T extends ItemDesglose>({
                     En legajos cerrados
                 </li>
             </ul>
-            <div
-                style={{ height: visibles.length * 38 + 8 }}
-                aria-hidden="true"
-            >
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                        data={visibles.map((item) => ({
-                            ...item,
-                            total: item.abiertos + item.cerrados,
-                        }))}
-                        layout="vertical"
-                        margin={{ top: 0, right: 40, left: 0, bottom: 0 }}
-                        barCategoryGap={8}
-                    >
-                        <XAxis type="number" hide allowDecimals={false} />
-                        <YAxis
-                            type="category"
-                            dataKey="nombre"
-                            width={150}
-                            tickLine={false}
-                            axisLine={false}
-                            tick={{ fill: ejes.texto, fontSize: 12 }}
-                            tickFormatter={(valor: string) =>
-                                valor.length > 22
-                                    ? `${valor.slice(0, 21)}…`
-                                    : valor
-                            }
-                        />
-                        <Tooltip
-                            content={(contenido) => <Burbuja {...contenido} />}
-                            cursor={{ fill: ejes.pista, opacity: 0.6 }}
-                        />
-                        <Bar
-                            dataKey="abiertos"
-                            name="Abiertos"
-                            stackId="estado"
-                            fill={BI_COLORES.azul}
-                            barSize={18}
-                            cursor={onSelect ? 'pointer' : undefined}
-                            onClick={alClic}
+            {esMovil ? (
+                <BarrasMovil
+                    filas={visibles.map((item) => ({
+                        clave: `${item.id ?? item.nombre}`,
+                        nombre: item.nombre,
+                        total: item.abiertos + item.cerrados,
+                        segmentos: [
+                            { valor: item.abiertos, color: BI_COLORES.azul },
+                            { valor: item.cerrados, color: BI_COLORES.gris },
+                        ],
+                        atenuada: hayActivo && !esActivo?.(item),
+                        onSelect: onSelect ? () => onSelect(item) : undefined,
+                    }))}
+                />
+            ) : (
+                <div
+                    style={{ height: visibles.length * 38 + 8 }}
+                    aria-hidden="true"
+                >
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                            data={visibles.map((item) => ({
+                                ...item,
+                                total: item.abiertos + item.cerrados,
+                            }))}
+                            layout="vertical"
+                            margin={{ top: 0, right: 40, left: 0, bottom: 0 }}
+                            barCategoryGap={8}
                         >
-                            {visibles.map((item) => (
-                                <Cell
-                                    key={`a-${item.id ?? item.nombre}`}
-                                    fillOpacity={opacidad(item)}
-                                />
-                            ))}
-                        </Bar>
-                        <Bar
-                            dataKey="cerrados"
-                            name="Cerrados"
-                            stackId="estado"
-                            fill={BI_COLORES.gris}
-                            radius={[0, 6, 6, 0]}
-                            barSize={18}
-                            cursor={onSelect ? 'pointer' : undefined}
-                            onClick={alClic}
-                        >
-                            {visibles.map((item) => (
-                                <Cell
-                                    key={`c-${item.id ?? item.nombre}`}
-                                    fillOpacity={opacidad(item)}
-                                />
-                            ))}
-                            <LabelList
-                                dataKey="total"
-                                position="right"
-                                fill={ejes.texto}
-                                fontSize={12}
-                                fontWeight={600}
-                                formatter={(valor: unknown) =>
-                                    numero(Number(valor ?? 0))
+                            <XAxis type="number" hide allowDecimals={false} />
+                            <YAxis
+                                type="category"
+                                dataKey="nombre"
+                                width={150}
+                                tickLine={false}
+                                axisLine={false}
+                                tick={{ fill: ejes.texto, fontSize: 12 }}
+                                tickFormatter={(valor: string) =>
+                                    valor.length > 22
+                                        ? `${valor.slice(0, 21)}…`
+                                        : valor
                                 }
                             />
-                        </Bar>
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
-            {onSelect && (
+                            <Tooltip
+                                content={(contenido) => (
+                                    <Burbuja {...contenido} />
+                                )}
+                                cursor={{ fill: ejes.pista, opacity: 0.6 }}
+                            />
+                            <Bar
+                                dataKey="abiertos"
+                                name="Abiertos"
+                                stackId="estado"
+                                fill={BI_COLORES.azul}
+                                barSize={18}
+                                cursor={onSelect ? 'pointer' : undefined}
+                                onClick={alClic}
+                            >
+                                {visibles.map((item) => (
+                                    <Cell
+                                        key={`a-${item.id ?? item.nombre}`}
+                                        fillOpacity={opacidad(item)}
+                                    />
+                                ))}
+                            </Bar>
+                            <Bar
+                                dataKey="cerrados"
+                                name="Cerrados"
+                                stackId="estado"
+                                fill={BI_COLORES.gris}
+                                radius={[0, 6, 6, 0]}
+                                barSize={18}
+                                cursor={onSelect ? 'pointer' : undefined}
+                                onClick={alClic}
+                            >
+                                {visibles.map((item) => (
+                                    <Cell
+                                        key={`c-${item.id ?? item.nombre}`}
+                                        fillOpacity={opacidad(item)}
+                                    />
+                                ))}
+                                <LabelList
+                                    dataKey="total"
+                                    position="right"
+                                    fill={ejes.texto}
+                                    fontSize={12}
+                                    fontWeight={600}
+                                    formatter={(valor: unknown) =>
+                                        numero(Number(valor ?? 0))
+                                    }
+                                />
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
+            )}
+            {onSelect && !esMovil && (
                 <ul className="sr-only">
                     {visibles.map((item) => (
                         <li key={`${item.id ?? item.nombre}`}>
@@ -884,7 +1009,7 @@ export function GraficoBarrasApiladas<T extends ItemDesglose>({
                 <button
                     type="button"
                     onClick={() => setVerTodos((valor) => !valor)}
-                    className="mt-3 text-xs font-semibold text-[var(--bi-blue)] hover:underline"
+                    className="mt-1 inline-flex min-h-10 items-center text-xs font-semibold text-[var(--bi-blue)] hover:underline sm:mt-3 sm:min-h-0"
                 >
                     {verTodos ? 'Ver menos' : `Ver los ${ordenados.length}`}
                 </button>
@@ -929,9 +1054,89 @@ export function TablaDesglose({
             (a, b) => b.total - a.total || b.intervenciones - a.intervenciones,
         );
     const celda = 'px-3 py-2.5 text-right tabular-nums';
+    const esMovil = useIsMobile();
 
     if (conDatos.length === 0) {
         return <SinDatos alto={120} />;
+    }
+
+    if (esMovil) {
+        const detalle = (fila: Omit<FilaTabla, 'id' | 'nombre'>) => (
+            <span className="mt-1 grid grid-cols-2 gap-2 text-xs text-[var(--bi-muted)]">
+                <span>
+                    Legajos{' '}
+                    <strong className="text-[var(--bi-ink)] tabular-nums">
+                        {numero(fila.total)}
+                    </strong>
+                    <span className="block tabular-nums">
+                        {numero(fila.abiertos)} ab. · {numero(fila.cerrados)}{' '}
+                        cer.
+                    </span>
+                </span>
+                <span>
+                    Intervenciones{' '}
+                    <strong className="text-[var(--bi-ink)] tabular-nums">
+                        {numero(fila.intervenciones)}
+                    </strong>
+                    <span className="block tabular-nums">
+                        {numero(fila.intervencionesAbiertos)} ab. ·{' '}
+                        {numero(fila.intervencionesCerrados)} cer.
+                    </span>
+                </span>
+            </span>
+        );
+
+        return (
+            <div>
+                <p className="sr-only">{titulo}</p>
+                <ul className="divide-y divide-[var(--bi-line)]">
+                    {conDatos.map((fila) => {
+                        const esActiva =
+                            activo !== undefined &&
+                            activo !== null &&
+                            fila.id === activo;
+                        const contenido = (
+                            <>
+                                <span className="block text-sm font-medium text-[var(--bi-ink)]">
+                                    {fila.nombre}
+                                </span>
+                                {detalle(fila)}
+                            </>
+                        );
+
+                        return (
+                            <li
+                                key={fila.id}
+                                className={
+                                    esActiva ? 'bg-[var(--bi-blue-soft)]' : ''
+                                }
+                            >
+                                {onSelect ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelect(fila)}
+                                        aria-pressed={esActiva}
+                                        className="block min-h-11 w-full px-1 py-2.5 text-left focus-visible:ring-2 focus-visible:ring-[var(--bi-blue)]/40 focus-visible:outline-none"
+                                    >
+                                        {contenido}
+                                    </button>
+                                ) : (
+                                    <div className="px-1 py-2.5">
+                                        {contenido}
+                                    </div>
+                                )}
+                            </li>
+                        );
+                    })}
+                    <li className="rounded-lg bg-[var(--bi-icon-bg)] px-2 py-2.5">
+                        <span className="block text-sm font-bold text-[var(--bi-ink)]">
+                            Total
+                        </span>
+                        {detalle(total)}
+                    </li>
+                </ul>
+            </div>
+        );
     }
 
     return (

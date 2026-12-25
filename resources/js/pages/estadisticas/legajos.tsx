@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import { EstadisticasDetalle } from '@/components/estadisticas-detalle';
 import {
     CAMPOS_CASOS,
     useFiltroCruzado,
@@ -72,7 +73,6 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
             <EstadisticasShell
                 active="legajos"
                 title="Legajos"
-                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
                 filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
@@ -107,6 +107,8 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                             tone="red"
                         />
                     </section>
+
+                    <EstadisticasDetalle pagina="legajos" datos={props} />
 
                     <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
                         <StatsPanel

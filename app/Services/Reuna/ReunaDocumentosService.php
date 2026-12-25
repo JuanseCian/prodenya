@@ -22,6 +22,8 @@ use Illuminate\Support\Str;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 use ZipArchive;
 
@@ -289,6 +291,81 @@ class ReunaDocumentosService
         $numero = trim((string) preg_replace('/[^A-Za-z0-9-]+/', '-', Str::ascii((string) $legajo->numero_legajo)), '-');
 
         return $numero !== '' ? $numero : "legajo-{$legajo->id}";
+    }
+
+    /**
+     * Respuesta para ver un documento en el navegador, sin descargarlo: un PDF o una imagen
+     * se muestran tal cual; un Word se pasa a HTML; otros formatos muestran un aviso. Borra
+     * los archivos temporales y no deja que la página cargue nada externo ni ejecute scripts.
+     *
+     * @param  array{ruta: string, nombre: string, mime: string, formato: string, temporales: list<string>}  $archivo
+     */
+    public function vistaPrevia(array $archivo): SymfonyResponse
+    {
+        $seguridad = [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ];
+        $temporales = $archivo['temporales'];
+        $borrarTemporales = function () use ($temporales): void {
+            foreach ($temporales as $temporal) {
+                @unlink($temporal);
+            }
+        };
+
+        if (in_array($archivo['formato'], ['pdf', 'jpg', 'jpeg', 'png', 'webp'], true)) {
+            foreach ($temporales as $temporal) {
+                if ($temporal !== $archivo['ruta']) {
+                    @unlink($temporal);
+                }
+            }
+
+            $respuesta = response()->file($archivo['ruta'], $seguridad + [
+                'Content-Type' => $archivo['mime'],
+                'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $archivo['nombre'], Str::ascii($archivo['nombre'])),
+            ]);
+
+            return in_array($archivo['ruta'], $temporales, true) ? $respuesta->deleteFileAfterSend() : $respuesta;
+        }
+
+        $cuerpo = '<p class="aviso">Este formato no se puede ver en el navegador. Descargalo para abrirlo.</p>';
+
+        if ($archivo['formato'] === 'docx') {
+            // El lector de PhpWord devuelve el texto todavía escapado como en el XML del Word
+            // (`&lt;`, `&amp;`), así que el HTML sale escapado sin activar el escape del escritor,
+            // que lo escaparía dos veces. El test de vista previa lo verifica.
+            try {
+                $cuerpo = IOFactory::createWriter(IOFactory::load($archivo['ruta']), 'HTML')->getContent();
+            } catch (Throwable $exception) {
+                Log::warning('REUNA: no se pudo previsualizar un Word.', ['error' => $exception->getMessage()]);
+                $cuerpo = '<p class="aviso">No se pudo mostrar la vista previa. Descargá el documento para abrirlo.</p>';
+            }
+        }
+
+        $borrarTemporales();
+
+        return response(self::paginaVistaPrevia($cuerpo), 200, $seguridad + [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            // Sin scripts ni recursos externos: solo estilos en línea e imágenes embebidas del propio Word.
+            'Content-Security-Policy' => "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+        ]);
+    }
+
+    /**
+     * Envuelve el HTML del Word (o un aviso) en una hoja blanca centrada, como una página impresa.
+     */
+    private static function paginaVistaPrevia(string $contenido): string
+    {
+        // El escritor HTML de PhpWord devuelve un documento completo: se toma solo el cuerpo y sus estilos.
+        $estilos = preg_match_all('#<style[^>]*>.*?</style>#is', $contenido, $coincidencias) ? implode('', $coincidencias[0]) : '';
+        $cuerpo = preg_match('#<body[^>]*>(.*)</body>#is', $contenido, $coincidencia) ? $coincidencia[1] : $contenido;
+
+        return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            .$estilos
+            .'<style>html{background:#eef2f0}body{box-sizing:border-box;max-width:820px;margin:16px auto;padding:48px 56px;background:#fff;color:#173247;font-family:Arial,sans-serif;font-size:14px;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,.12)}'
+            .'img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}.aviso{color:#4d5d64;text-align:center;margin:48px 0}'
+            .'@media (max-width:640px){body{margin:0;padding:20px 16px;box-shadow:none;font-size:15px}}</style>'
+            .'</head><body>'.$cuerpo.'</body></html>';
     }
 
     public function conversionDisponible(): bool

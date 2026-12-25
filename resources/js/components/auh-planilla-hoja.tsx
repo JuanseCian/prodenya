@@ -120,6 +120,23 @@ export function Blank({
 }
 
 /**
+ * Firmantes del Servicio (equipo técnico, autoridad, MDS, centro, profesional, coordinación):
+ * pueden estampar su firma guardada. La familia y el entrevistado siempre firman en pantalla.
+ */
+const FIRMANTES_DEL_SERVICIO = [
+    'equipo',
+    'autoridad',
+    'mds',
+    'centro',
+    'profesional',
+    'coordinador',
+];
+
+export function esFirmaDelServicio(rol: string): boolean {
+    return FIRMANTES_DEL_SERVICIO.includes(rol);
+}
+
+/**
  * Espacio de firma: se firma sobre la línea, como en papel.
  */
 export function Firma({
@@ -181,6 +198,7 @@ export function Firma({
                     label="Firmar aquí"
                     value={firmas[rol]?.dibujo ?? ''}
                     onChange={(valor) => setFirma(rol, 'dibujo', valor)}
+                    permitirFirmaGuardada={esFirmaDelServicio(rol)}
                 />
             </div>
             <span className="mt-1 block w-full border-t border-dashed border-black" />
@@ -198,7 +216,7 @@ export function Hoja({
 }) {
     return (
         <div
-            className={`mx-auto w-full max-w-[794px] bg-white px-5 py-8 text-black shadow-[0_8px_30px_rgba(23,50,71,0.12)] ring-1 ring-black/5 sm:px-14 sm:py-12 ${className}`}
+            className={`planilla-hoja mx-auto w-full max-w-[794px] bg-white px-4 py-6 text-black ring-1 ring-black/5 sm:px-14 sm:py-12 sm:shadow-[0_8px_30px_rgba(23,50,71,0.12)] ${className}`}
         >
             {children}
         </div>
@@ -433,6 +451,7 @@ export function PadFirma({
                 label="Firmar aquí"
                 value={firmas[rol]?.dibujo ?? ''}
                 onChange={(valor) => setFirma(rol, 'dibujo', valor)}
+                permitirFirmaGuardada={esFirmaDelServicio(rol)}
             />
         </div>
     );

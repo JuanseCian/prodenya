@@ -912,6 +912,7 @@ export default function IntervencionForm({
                                                 <div className="mt-4">
                                                     <FirmaDigital
                                                         label="Dibujar firma"
+                                                        permitirFirmaGuardada
                                                         value={
                                                             data.firma_responsable_dibujo
                                                         }

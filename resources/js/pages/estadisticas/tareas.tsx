@@ -30,7 +30,6 @@ export default function EstadisticasTareas(props: EstadisticasData) {
             <EstadisticasShell
                 active="tareas"
                 title="Tareas"
-                periodo={props.rango.descripcion}
                 modulosDisponibles={props.modulosDisponibles}
                 filtros={{
                     datos: props,
@@ -44,7 +43,7 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                 }}
             >
                 <StatsPage>
-                    <section className="grid gap-4 sm:grid-cols-3">
+                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
                         <EstadisticaKpi
                             label="Tareas creadas"
                             value={props.kpis.tareas}

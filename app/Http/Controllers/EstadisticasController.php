@@ -14,7 +14,8 @@ use App\Models\SubProblematica;
 use App\Models\Tarea;
 use App\Models\TipoIntervencion;
 use App\Models\User;
-use App\Services\EstadisticasExcelService;
+use App\Services\ConversorPdfService;
+use App\Services\EstadisticasExportService;
 use App\Services\MapboxGeocodingService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -22,13 +23,40 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EstadisticasController extends Controller
 {
+    /**
+     * Temas del «Ver en detalle». Se resuelven por nombre en las tablas de problemáticas y
+     * subproblemáticas, así no dependen de ids fijos que cambian entre bases.
+     *
+     * @var array<string, array{titulo: string, problematica?: string, sub?: string}>
+     */
+    public const TEMAS_DETALLE = [
+        'medidas_abrigo' => ['titulo' => 'Medidas de abrigo', 'problematica' => 'Medidas de abrigo'],
+        'abuso_sexual' => ['titulo' => 'Abuso sexual infantil', 'problematica' => 'Abuso sexual'],
+        'intento_suicidio' => ['titulo' => 'Intento de suicidio', 'sub' => 'Autolesión - intento de suicidio'],
+        'lazos_comunitarios' => ['titulo' => 'Lazos comunitarios', 'problematica' => 'Lazos comunitarios'],
+    ];
+
+    /** Rangos de edad del detalle, los mismos del filtro «Edad». */
+    private const RANGOS_EDAD = [
+        '0-5' => '0 a 5',
+        '6-12' => '6 a 12',
+        '13-17' => '13 a 17',
+        '18-21' => '18 a 21',
+        '22+' => '22 o más',
+    ];
+
     public function __construct(private MapboxGeocodingService $mapboxGeocoding) {}
 
     public function __invoke(Request $request): Response
@@ -62,22 +90,87 @@ class EstadisticasController extends Controller
     }
 
     /**
-     * Exporta las estadísticas filtradas a Excel (por defecto) o a CSV (?formato=csv).
+     * Exporta las estadísticas filtradas: todas las secciones, algunas o una sola tabla,
+     * en Excel (por defecto), Word o PDF. El PDF se convierte desde el Word con LibreOffice;
+     * si no está disponible se entrega el Word. ?formato=csv conserva el CSV resumido.
      */
-    public function exportar(Request $request, EstadisticasExcelService $excel): StreamedResponse|BinaryFileResponse
+    public function exportar(Request $request, EstadisticasExportService $exportador, ConversorPdfService $conversor): StreamedResponse|BinaryFileResponse
     {
+        $secciones = array_keys(EstadisticasExportService::CATALOGO);
+        $tablas = collect(EstadisticasExportService::CATALOGO)
+            ->flatMap(fn (array $seccion, string $id): array => array_map(fn (string $tabla): string => "{$id}.{$tabla}", array_keys($seccion['tablas'])))
+            ->all();
+        $opciones = $request->validate([
+            'formato' => ['nullable', Rule::in(['xlsx', 'csv', 'docx', 'pdf'])],
+            'alcance' => ['nullable', Rule::in(['todo', 'secciones', 'puntual'])],
+            'secciones' => ['required_if:alcance,secciones', 'array'],
+            'secciones.*' => [Rule::in($secciones)],
+            'tabla' => ['required_if:alcance,puntual', 'nullable', Rule::in($tablas)],
+        ]);
+        $formato = $opciones['formato'] ?? 'xlsx';
+        $alcance = $opciones['alcance'] ?? 'todo';
         $datos = $this->datos($request);
 
-        if ($request->query('formato') !== 'csv') {
+        if ($formato === 'csv') {
+            return $this->exportarCsv($datos);
+        }
+
+        $contenido = $exportador->secciones(
+            $datos,
+            $alcance === 'secciones' ? $opciones['secciones'] : null,
+            $alcance === 'puntual' ? $opciones['tabla'] : null,
+        );
+
+        abort_if($contenido === [], 404, 'No hay datos para la selección elegida.');
+
+        $nombre = 'estadisticas-'.today()->toDateString().match ($alcance) {
+            'puntual' => '-'.Str::slug(str_replace('.', ' ', $opciones['tabla'])),
+            'secciones' => count($contenido) === 1 ? '-'.array_key_first($contenido) : '-secciones',
+            default => '',
+        };
+
+        if ($formato === 'xlsx') {
             return response()
-                ->download(
-                    $excel->generar($datos),
-                    'estadisticas-'.today()->toDateString().'.xlsx',
-                    ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
-                )
+                ->download($exportador->excel($contenido), "{$nombre}.xlsx", [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ])
                 ->deleteFileAfterSend();
         }
 
+        $disco = Storage::disk('local');
+        $rutaWord = 'exportaciones-estadisticas/'.Str::uuid().'.docx';
+        $disco->makeDirectory('exportaciones-estadisticas');
+        $exportador->word($datos, $contenido, $disco->path($rutaWord));
+
+        if ($formato === 'pdf' && $conversor->disponible()) {
+            try {
+                $rutaPdf = $conversor->pdfDe($rutaWord);
+                $disco->delete($rutaWord);
+
+                return response()
+                    ->download($disco->path($rutaPdf), "{$nombre}.pdf", ['Content-Type' => 'application/pdf'])
+                    ->deleteFileAfterSend();
+            } catch (RuntimeException $error) {
+                Log::warning('No se pudo convertir la exportación de estadísticas a PDF; se entrega el Word.', ['error' => $error->getMessage()]);
+            }
+        }
+
+        return response()
+            ->download($disco->path($rutaWord), "{$nombre}.docx", [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                // Avisa al cliente cuando pidió PDF y recibió Word.
+                ...($formato === 'pdf' ? ['X-Prodenya-Formato' => 'docx'] : []),
+            ])
+            ->deleteFileAfterSend();
+    }
+
+    /**
+     * CSV resumido con indicadores, problemáticas y barrios.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function exportarCsv(array $datos): StreamedResponse
+    {
         $filas = [
             ['Indicador', 'Valor'],
             ['Personas dadas de alta', $datos['kpis']['personasAltas']],
@@ -167,6 +260,12 @@ class EstadisticasController extends Controller
             ],
             'intervalos' => $intervalos,
             'comparacion' => $comparacion,
+            'temasDetalle' => $this->temasDetalle($request),
+            'detalle' => $this->detalle($request, $rango['desde'], $rango['hasta'], $filtros, $intervalos),
+            'exportacion' => [
+                'secciones' => app(EstadisticasExportService::class)->catalogo($modulosDisponibles),
+                'pdfDisponible' => app(ConversorPdfService::class)->disponible(),
+            ],
             'catalogos' => [
                 'profesionales' => User::query()
                     ->where('activo', true)
@@ -1007,6 +1106,255 @@ class EstadisticasController extends Controller
         }
 
         return $totales->values()->all();
+    }
+
+    /**
+     * Temas que ofrece el selector de la página. «Tipo de intervención» solo en Intervenciones.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function temasDetalle(Request $request): array
+    {
+        if (! $request->routeIs('estadisticas.legajos', 'estadisticas.intervenciones')) {
+            return [];
+        }
+
+        $temas = collect(self::TEMAS_DETALLE)
+            ->map(fn (array $tema, string $clave): array => ['value' => $clave, 'label' => $tema['titulo']])
+            ->values();
+
+        if ($request->routeIs('estadisticas.intervenciones')) {
+            $temas->push(['value' => 'tipo_intervencion', 'label' => 'Tipo de intervención']);
+        }
+
+        return $temas->all();
+    }
+
+    /**
+     * Detalle del tema elegido en «Ver en detalle». Solo se calcula en las páginas de Legajos
+     * e Intervenciones y cuando viene `detalle` en la URL. El tema reemplaza al filtro general
+     * de problemática o subproblemática; el resto de los filtros y el período se mantienen.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function detalle(Request $request, CarbonInterface $desde, CarbonInterface $hasta, array $filtros, array $intervalos): ?array
+    {
+        $pagina = match (true) {
+            $request->routeIs('estadisticas.legajos') => 'legajos',
+            $request->routeIs('estadisticas.intervenciones') => 'intervenciones',
+            default => null,
+        };
+        $tema = (string) $request->query('detalle', '');
+
+        if ($pagina === null || ! in_array($tema, array_column($this->temasDetalle($request), 'value'), true)) {
+            return null;
+        }
+
+        $veProfesionales = (bool) $request->user()?->tieneRol('admin', 'coordinador');
+
+        if ($tema === 'tipo_intervencion') {
+            $tipo = $request->integer('detalle_tipo') > 0 ? TipoIntervencion::query()->find($request->integer('detalle_tipo')) : null;
+            $base = ['tema' => $tema, 'titulo' => $tipo?->nombre ?? 'Tipo de intervención', 'tipo' => $tipo?->id];
+
+            if (! $tipo) {
+                return $base + ['disponible' => false, 'mensaje' => 'Elegí un tipo de intervención.'];
+            }
+
+            return $base + ['disponible' => true] + $this->detalleIntervenciones(
+                $desde,
+                $hasta,
+                ['tipo_intervencion' => $tipo->id] + $filtros,
+                $intervalos,
+                $veProfesionales,
+                porTipo: false,
+            );
+        }
+
+        $definicion = self::TEMAS_DETALLE[$tema];
+        $base = ['tema' => $tema, 'titulo' => $definicion['titulo'], 'tipo' => null];
+        $temaFiltros = $this->filtrosDelTema($definicion);
+
+        if ($temaFiltros === null) {
+            return $base + ['disponible' => false, 'mensaje' => 'Este tema no está cargado en las problemáticas del sistema.'];
+        }
+
+        $filtrosTema = $temaFiltros + $filtros;
+
+        return $base + ['disponible' => true] + ($pagina === 'legajos'
+            ? $this->detalleLegajos($desde, $hasta, $filtrosTema, $intervalos, $veProfesionales, $tema)
+            : $this->detalleIntervenciones($desde, $hasta, $filtrosTema, $intervalos, $veProfesionales, porTipo: true));
+    }
+
+    /**
+     * @param  array{problematica?: string, sub?: string}  $definicion
+     * @return array{problematica: int|null, sub_problematica: int|null}|null
+     */
+    private function filtrosDelTema(array $definicion): ?array
+    {
+        if (isset($definicion['sub'])) {
+            $sub = SubProblematica::query()->where('nombre', $definicion['sub'])->value('id');
+
+            return $sub ? ['problematica' => null, 'sub_problematica' => (int) $sub] : null;
+        }
+
+        $problematica = Problematica::query()->where('nombre', $definicion['problematica'])->value('id');
+
+        return $problematica ? ['problematica' => (int) $problematica, 'sub_problematica' => null] : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function detalleLegajos(CarbonInterface $desde, CarbonInterface $hasta, array $filtros, array $intervalos, bool $veProfesionales, string $tema): array
+    {
+        $activos = $this->legajosActivosQuery($desde, $hasta, $filtros);
+        $total = (clone $activos)->count();
+        $abiertos = (clone $activos)->where('estado', 'Abierto')->count();
+        $aperturas = $this->legajosQuery($desde, $hasta, $filtros);
+        $cierres = $this->legajosBaseQuery($filtros)
+            ->whereDate('fecha_cierre', '>=', $desde->toDateString())
+            ->whereDate('fecha_cierre', '<=', $hasta->toDateString());
+        $porSub = $this->desglosePorEstado($activos, 'legajos', 'sub_problematica_id');
+        $subs = SubProblematica::query()->whereKey($porSub->keys())->pluck('nombre', 'id');
+        $desglose = $porSub
+            ->map(fn (object $fila, int|string $id): array => $this->filaDetalle($subs->get($id) ?? 'Sin subproblemática', (int) $fila->total, (int) $fila->abiertos, (int) $id))
+            ->sortByDesc('total')
+            ->values();
+
+        // Una sola problemática vigente por legajo: lo que no tiene subproblemática queda aparte.
+        $sinSub = $total - $desglose->sum('total');
+
+        if ($sinSub > 0 && $tema !== 'intento_suicidio') {
+            $desglose->push($this->filaDetalle('Sin subproblemática', $sinSub, $abiertos - $desglose->sum('abiertos')));
+        }
+
+        if ($tema === 'medidas_abrigo') {
+            $desglose = $desglose
+                ->groupBy(fn (array $fila): string => match (true) {
+                    $fila['id'] === null => $fila['nombre'],
+                    Str::contains(Str::lower(Str::ascii($fila['nombre'])), 'ampliada') => 'Familia ampliada',
+                    default => 'Institución',
+                })
+                ->map(fn (Collection $filas, string $nombre): array => $this->filaDetalle($nombre, $filas->sum('total'), $filas->sum('abiertos')))
+                ->sortByDesc('total')
+                ->values();
+        }
+
+        $personas = Persona::query()
+            ->whereIn('id', (clone $activos)->select('legajos.persona_id'));
+
+        return [
+            'kpis' => [
+                'total' => $total,
+                'abiertos' => $abiertos,
+                'cerrados' => $total - $abiertos,
+                'aperturas' => (clone $aperturas)->count(),
+            ],
+            'desglose' => $desglose->all(),
+            'evolucion' => [
+                'aperturas' => $this->agruparFechas((clone $aperturas)->pluck('fecha_apertura'), $intervalos),
+                'cierres' => $this->agruparFechas((clone $cierres)->pluck('fecha_cierre'), $intervalos),
+            ],
+            'edades' => collect(self::RANGOS_EDAD)
+                ->map(function (string $nombre, string $rango) use ($desde, $hasta, $filtros): array {
+                    $consulta = $this->legajosActivosQuery($desde, $hasta, ['edad' => $rango] + $filtros);
+                    $totalRango = (clone $consulta)->count();
+
+                    return $this->filaDetalle($nombre, $totalRango, (clone $consulta)->where('estado', 'Abierto')->count(), $rango);
+                })
+                ->values()
+                ->all(),
+            'generos' => (clone $personas)
+                ->selectRaw('genero, COUNT(*) as total')
+                ->groupBy('genero')
+                ->orderByDesc('total')
+                ->get()
+                ->map(fn ($fila): array => [
+                    'nombre' => match ($fila->genero) {
+                        'M' => 'Masculino',
+                        'F' => 'Femenino',
+                        'X' => 'X',
+                        default => 'No especifica',
+                    },
+                    'total' => (int) $fila->total,
+                ])
+                ->values()
+                ->all(),
+            'barrios' => $this->barrios($activos),
+            'profesionales' => $veProfesionales ? $this->legajosPorProfesional($activos) : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function detalleIntervenciones(CarbonInterface $desde, CarbonInterface $hasta, array $filtros, array $intervalos, bool $veProfesionales, bool $porTipo): array
+    {
+        $intervenciones = $this->intervencionesQuery($desde, $hasta, $filtros);
+        $total = (clone $intervenciones)->count();
+        $enAbiertos = (clone $intervenciones)->whereHas('legajo', fn ($legajo) => $legajo->where('estado', 'Abierto'))->count();
+        $legajos = Legajo::query()->whereIn('legajos.id', (clone $intervenciones)->select('legajo_id'));
+        $detalle = [
+            'kpis' => [
+                'total' => $total,
+                'legajos' => (clone $legajos)->count(),
+                'abiertos' => $enAbiertos,
+                'cerrados' => $total - $enAbiertos,
+            ],
+            'evolucion' => [
+                'intervenciones' => $this->agruparFechas((clone $intervenciones)->pluck('fecha_intervencion'), $intervalos),
+            ],
+            'tipos' => $porTipo ? $this->agrupacionIntervenciones(clone $intervenciones) : null,
+            'profesionales' => $veProfesionales ? $this->agrupacionIntervencionesPorProfesional(clone $intervenciones) : null,
+            'problematicas' => null,
+            'barrios' => null,
+        ];
+
+        if (! $porTipo) {
+            $porProblematica = $this->desglosePorEstado($intervenciones, 'intervenciones', 'problematica_id');
+            $nombres = Problematica::query()->whereKey($porProblematica->keys())->pluck('nombre', 'id');
+            $detalle['problematicas'] = $porProblematica
+                ->map(fn (object $fila, int|string $id): array => $this->filaDetalle($nombres->get($id) ?? 'Sin problemática', (int) $fila->total, (int) $fila->abiertos, (int) $id))
+                ->sortByDesc('total')
+                ->values()
+                ->all();
+            $detalle['barrios'] = $this->barrios($legajos);
+        }
+
+        return $detalle;
+    }
+
+    /**
+     * @return array{id: int|string|null, nombre: string, total: int, abiertos: int, cerrados: int}
+     */
+    private function filaDetalle(string $nombre, int $total, int $abiertos, int|string|null $id = null): array
+    {
+        return ['id' => $id, 'nombre' => $nombre, 'total' => $total, 'abiertos' => $abiertos, 'cerrados' => $total - $abiertos];
+    }
+
+    /**
+     * Legajos por profesional a cargo. Solo se envía a admin y coordinación.
+     *
+     * @return array<int, array{id: int|null, nombre: string, total: int}>
+     */
+    private function legajosPorProfesional(Builder $legajos): array
+    {
+        $filas = (clone $legajos)
+            ->reorder()
+            ->selectRaw('legajos.profesional_id, COUNT(*) as total')
+            ->groupBy('legajos.profesional_id')
+            ->get();
+        $nombres = User::query()->whereKey($filas->pluck('profesional_id')->filter())->pluck('name', 'id');
+
+        return $filas
+            ->map(fn ($fila): array => [
+                'id' => $fila->profesional_id,
+                'nombre' => $fila->profesional_id ? ($nombres->get($fila->profesional_id) ?? 'Sin profesional') : 'Sin profesional a cargo',
+                'total' => (int) $fila->total,
+            ])
+            ->sortByDesc('total')
+            ->values()
+            ->all();
     }
 
     private function problematicaSeleccionada(?int $id): ?array

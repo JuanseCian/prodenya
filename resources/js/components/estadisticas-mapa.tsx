@@ -7,7 +7,6 @@ import type {
     EstadisticasData,
     Problematica,
 } from '@/components/estadisticas-types';
-import { useAppearance } from '@/hooks/use-appearance';
 
 type Props = {
     data: EstadisticasData['mapaBarrios'];
@@ -52,7 +51,6 @@ export default function EstadisticasMapa({ data, problematicas }: Props) {
     const mapContainer = useRef<HTMLDivElement>(null);
     const map = useRef<L.Map | null>(null);
     const layers = useRef<L.LayerGroup | null>(null);
-    const { resolvedAppearance } = useAppearance();
     const availableIds = problematicas
         .filter((problematica) => problematica.total > 0)
         .map((problematica) => problematica.id);
@@ -129,7 +127,7 @@ export default function EstadisticasMapa({ data, problematicas }: Props) {
             map.current.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [data, visibleIds, resolvedAppearance]);
+    }, [data, visibleIds]);
 
     if (!data.disponible) {
         return (

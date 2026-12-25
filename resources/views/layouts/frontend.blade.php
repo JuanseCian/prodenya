@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" @class(['dark' => ($appearance ?? 'system') === 'dark'])>
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
@@ -9,24 +9,6 @@
         <meta name="prodenya-user-id" content="{{ auth()->id() }}">
     @endauth
 
-    <script>
-        (function() {
-            let stored = null;
-            try {
-                stored = localStorage.getItem('appearance');
-            } catch (e) {}
-            const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('appearance='));
-            const cookieAppearance = cookie ? decodeURIComponent(cookie.slice('appearance='.length)) : null;
-            const appearance = ['light', 'dark', 'system'].includes(stored)
-                ? stored
-                : (['light', 'dark', 'system'].includes(cookieAppearance) ? cookieAppearance : '{{ $appearance ?? "system" }}');
-
-            document.documentElement.classList.toggle(
-                'dark',
-                appearance === 'dark' || (appearance === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches),
-            );
-        })();
-    </script>
 
     <title>@yield('title', 'PRODENYA')</title>
     <meta name="description" content="@yield('description', 'Sistema de Promoción y Protección de los Derechos de Niños, Niñas y Adolescentes')">
@@ -66,15 +48,6 @@
             --nav-hover: rgba(255, 255, 255, 0.08);
             --nav-active: rgba(255, 255, 255, 0.13);
             --nav-accent: #9ce0bf;
-        }
-
-        html.dark {
-            --ink: #edf6fb;
-            --surface: #172832;
-            --page: #101a20;
-            --line: #304753;
-            --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
-            --nav-bg: #132a38;
         }
 
         * { box-sizing: border-box; }
@@ -263,17 +236,6 @@
         .site-aviso-text { color: #71828a; display: -webkit-box; font-size: 12px; line-height: 1.35; margin-top: 2px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
         .site-aviso-time { color: #5f6f76; display: block; font-size: 11px; margin-top: 3px; }
         .site-avisos-empty { color: #71828a; font-size: 13px; padding: 14px 10px; text-align: center; }
-
-        .dark .site-popover { background: #152532; border-color: #294252; color: #edf6fb; }
-        .dark .site-user-menu-header, .dark .site-user-menu-section, .dark .site-avisos-head, .dark .site-user-menu-logout-form { border-color: #294252; }
-        .dark .site-user-menu-header span, .dark .site-user-menu-link i, .dark .site-aviso-text,
-        .dark .site-aviso:not(.is-unread) .site-aviso-title, .dark .site-avisos-empty, .dark .site-aviso-time { color: #93a8b3; }
-        .dark .site-user-menu-link, .dark .site-aviso, .dark .site-avisos-back { color: #dbe7ee; }
-        .dark .site-user-menu-link:hover, .dark .site-user-menu-link:focus-visible,
-        .dark .site-aviso:hover, .dark .site-aviso:focus-visible, .dark .site-avisos-all:hover, .dark .site-avisos-back:hover { background: #1c3544; }
-        .dark .site-avisos-all { color: #9ccfb2; }
-        .dark .site-user-menu-logout, .dark .site-user-menu-logout i { color: #e8a3ae; }
-        .dark .site-user-menu-logout:hover { background: #2a2228; }
 
         /* ---------- Menú lateral ---------- */
 
@@ -481,14 +443,14 @@
             .brand-name { font-size: 16px; letter-spacing: 0.06em; }
         }
 
-        /* Las páginas con layout propio (Estadísticas) ocultan el encabezado y el menú institucional. */
+        /* Las páginas con layout propio (Estadísticas) ocultan el encabezado, el menú y el pie institucional. */
         .site-shell.has-own-layout { --site-header-height: 0px; }
         .site-shell.has-own-layout .site-header,
         .site-shell.has-own-layout .site-sidebar,
         .site-shell.has-own-layout .site-sidebar-backdrop,
-        .site-shell.has-own-layout .site-mobile-bottom-link--more { display: none !important; }
-        .site-shell.has-own-layout .site-page .site-main,
-        .site-shell.has-own-layout .site-page [data-site-footer] { margin-left: 0; }
+        .site-shell.has-own-layout .site-mobile-bottom-link--more,
+        .site-shell.has-own-layout [data-site-footer] { display: none !important; }
+        .site-shell.has-own-layout .site-page .site-main { margin-left: 0; }
 
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }

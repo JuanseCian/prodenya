@@ -8,7 +8,6 @@ import {
 } from '@/components/navigation-skeleton';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -237,6 +236,3 @@ router.on('finish', () => {
         window.setTimeout(() => root.classList.remove('is-page-entering'), 220);
     });
 });
-
-// This will set light / dark mode on load...
-initializeTheme();

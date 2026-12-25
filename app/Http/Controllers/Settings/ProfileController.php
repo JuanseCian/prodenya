@@ -39,6 +39,10 @@ class ProfileController extends Controller
                 'createdAt' => $user->created_at?->toIso8601String(),
                 'lastAccess' => $user->ultimo_acceso?->toIso8601String(),
             ],
+            'firma' => [
+                'existe' => filled($user->firma_path),
+                'actualizadaEn' => $user->firma_actualizada_en?->toIso8601String(),
+            ],
         ]);
     }
 

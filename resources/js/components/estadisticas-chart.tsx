@@ -8,10 +8,7 @@ type ChartSeries = {
     color: string;
 };
 
-/**
- * Paleta única del módulo de estadísticas. Usa los tokens del tema para que
- * el modo oscuro tome automáticamente las variantes de `.dark`.
- */
+/** Paleta única del módulo de estadísticas, con los tokens del tema. */
 export const CHART_COLORS = {
     primario: 'var(--chart-1)',
     positivo: 'var(--chart-2)',
