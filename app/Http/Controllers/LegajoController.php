@@ -958,7 +958,7 @@ class LegajoController extends Controller
             'status' => session('status'),
             'usuarioActualId' => $request->user()->id,
             'usuarioActualNombre' => $request->user()->name,
-            'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol('admin', 'operador'),
+            'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol(...Intervencion::ROLES_GESTION),
             'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
             'puedeEditarLegajo' => $puedeEditarLegajo,
             'puedeVincularEntramados' => $muestraEntramados && $request->user()->tieneRol('admin', 'administrativo'),

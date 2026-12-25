@@ -44,6 +44,20 @@ class ActaService
      * Responsable del acta: quien la carga. Un administrativo carga actas hechas por
      * otra persona, así que en ese caso no hay responsable fijo y se indica a mano.
      */
+    /**
+     * Responsable de un acta guardada: el profesional de su intervención, el profesional
+     * elegido al cargarla o, en actas anteriores al selector, quien la cargó.
+     */
+    public function responsableDe(Acta $acta): ?User
+    {
+        $acta->loadMissing(['intervencion.profesional', 'creadoPor']);
+        $elegido = filled($acta->datos['profesional_id'] ?? null)
+            ? User::query()->find((int) $acta->datos['profesional_id'])
+            : null;
+
+        return $acta->intervencion?->profesional ?? $elegido ?? $acta->creadoPor;
+    }
+
     public function responsableFijo(?User $autor): ?string
     {
         if (! $autor || $autor->tieneRol('administrativo')) {
@@ -242,7 +256,7 @@ class ActaService
             'firmado' => (bool) $acta->firmado,
             'requiere_firma' => Acta::firmantesDe($acta->tipo) !== [],
             'editable' => ! Acta::esAuh($acta->tipo) && $firmas->isEmpty(),
-            'responsable_fijo' => $this->responsableFijo($acta->intervencion?->profesional ?? $acta->creadoPor),
+            'responsable_fijo' => $this->responsableFijo($this->responsableDe($acta)),
             'legajo_numero' => $acta->legajo?->numero_legajo,
             'descarga_url' => route('actas.descargar', $acta),
             'descarga_pdf_url' => route('actas.descargar', ['acta' => $acta, 'formato' => 'pdf']),
@@ -327,7 +341,7 @@ class ActaService
     {
         $acta->loadMissing(['legajo', 'creadoPor']);
         // Responsable: el profesional indicado; si no, quien cargó el acta (aunque la corrija otra persona).
-        $this->aplicarResponsable($acta->tipo, $datos, $firmas, $responsable ?? $acta->creadoPor ?? $usuario);
+        $this->aplicarResponsable($acta->tipo, $datos, $firmas, $responsable ?? $this->responsableDe($acta) ?? $usuario);
         $firmantes = Acta::firmantesDe($acta->tipo);
         $temporal = $this->documentos->generar($acta->tipo, $datos, $firmas, $acta->legajo?->numero_legajo);
 
@@ -428,7 +442,7 @@ class ActaService
             $acta->persona_id,
             null,
             $rutas,
-            $acta->creadoPor,
+            $this->responsableDe($acta),
             $grupoCopiaId,
             $acta->intervencion_id,
         );
@@ -560,7 +574,7 @@ class ActaService
                     ['nombre' => Acta::TIPOS[$acta->tipo]['intervencion']],
                     ['activo' => true],
                 )->id,
-                'profesional_id' => $acta->creado_por ?? $usuario->id,
+                'profesional_id' => $this->responsableDe($acta)?->id ?? $usuario->id,
                 'fecha_intervencion' => $acta->fecha?->toDateString() ?? today()->toDateString(),
                 'hora_intervencion' => $acta->datos['hora'] ?? null,
                 'detalle' => $this->resumen($acta->tipo, $acta->datos ?? []),

@@ -162,3 +162,26 @@ test('the legajo listing masks fields from restricted sections', function () {
             ->where('legajos.data.0.origen_derivacion', null),
         );
 });
+
+test('every role allowed to load interventions sees the button to register one', function (int $rolId, ?array $secciones, bool $loVe) {
+    DB::table('roles')->insertOrIgnore([
+        ['id' => 2, 'nombre' => 'operador', 'descripcion' => 'Carga', 'creado_en' => now()],
+        ['id' => 3, 'nombre' => 'consulta', 'descripcion' => 'Solo lectura', 'creado_en' => now()],
+        ['id' => 7, 'nombre' => 'administrativo', 'descripcion' => 'Carga administrativa', 'creado_en' => now()],
+    ]);
+    $usuario = User::factory()->create(['rol_id' => $rolId, 'secciones_legajo_visibles' => $secciones]);
+    $legajo = crearLegajoParaSecciones($usuario);
+
+    $this->actingAs($usuario)
+        ->get(route('legajos.show', $legajo))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('puedeGestionarIntervenciones', $loVe));
+})->with([
+    'admin' => [1, null, true],
+    'operador' => [2, null, true],
+    'coordinador' => [4, null, true],
+    'profesional' => [5, null, true],
+    'profesional sin la sección intervenciones' => [5, ['situacion'], false],
+    'administrativo' => [7, null, false],
+    'consulta' => [3, null, false],
+]);

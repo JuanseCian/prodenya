@@ -577,9 +577,7 @@ class IntervencionController extends Controller
     private function profesionales()
     {
         return User::query()
-            ->where('activo', true)
-            ->where('estado_cuenta', User::ESTADO_APROBADO)
-            ->whereHas('rol', fn ($query) => $query->where('nombre', 'profesional'))
+            ->profesionalesActivos()
             ->orderBy('name')
             ->get(['id', 'name', 'profesion']);
     }

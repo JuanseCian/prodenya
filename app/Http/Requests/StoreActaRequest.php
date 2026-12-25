@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Acta;
+use App\Models\User;
 use App\Support\ValidacionActa;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreActaRequest extends FormRequest
@@ -34,6 +36,16 @@ class StoreActaRequest extends FormRequest
             'legajos_adicionales' => ['nullable', 'array', 'max:20'],
             'legajos_adicionales.*' => ['integer', 'distinct', 'exists:legajos,id'],
             'persona_id' => ['nullable', 'integer', 'exists:personas,id'],
+            // El profesional responsable: figura como operador/a, firma por el Servicio y es el
+            // profesional de la intervención. Al guardar es obligatorio; en el borrador, opcional.
+            'profesional_id' => Acta::esAuh($this->tipo())
+                ? ['prohibited']
+                : [
+                    $this->routeIs('actas.store') ? 'required' : 'nullable',
+                    'integer',
+                    Rule::exists(User::class, 'id')->where(fn ($query) => $query
+                        ->whereIn('id', User::query()->profesionalesActivos()->select('id'))),
+                ],
         ] + ValidacionActa::reglas($this->tipo());
     }
 
@@ -47,6 +59,8 @@ class StoreActaRequest extends FormRequest
             'legajos_adicionales.max' => 'Podés vincular el acta a 20 legajos como máximo.',
             'legajos_adicionales.*.exists' => 'Uno de los legajos elegidos no existe.',
             'legajos_adicionales.*.distinct' => 'Elegiste el mismo legajo dos veces.',
+            'profesional_id.required' => 'Elegí el profesional responsable del acta.',
+            'profesional_id.exists' => 'El profesional elegido no es válido o está inactivo.',
         ] + ValidacionActa::mensajes($this->tipo());
     }
 
@@ -57,17 +71,6 @@ class StoreActaRequest extends FormRequest
     {
         return [
             fn (Validator $validator) => ValidacionActa::validarFirmas($validator, $this->tipo(), $this->all()),
-            function (Validator $validator) {
-                // Un administrativo carga actas de otra persona: tiene que indicar quién es la responsable.
-                if (
-                    $this->routeIs('actas.store')
-                    && ! Acta::esAuh($this->tipo())
-                    && $this->user()?->tieneRol('administrativo')
-                    && blank($this->input('operador'))
-                ) {
-                    $validator->errors()->add('operador', 'Indicá quién realizó el acta: es su responsable.');
-                }
-            },
         ];
     }
 
@@ -84,6 +87,14 @@ class StoreActaRequest extends FormRequest
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * Profesional responsable elegido, si se indicó.
+     */
+    public function profesional(): ?User
+    {
+        return $this->filled('profesional_id') ? User::query()->find($this->integer('profesional_id')) : null;
     }
 
     public function tipo(): string

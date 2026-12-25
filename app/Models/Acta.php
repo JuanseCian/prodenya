@@ -54,6 +54,7 @@ class Acta extends Model
             'descripcion' => 'Comunicación telefónica y manifestación.',
             'plantilla' => 'telefonica',
             'intervencion' => 'Acta telefónica',
+            'firmantes' => ['equipo' => 'Operador/a responsable'],
         ],
         'citacion' => [
             'label' => 'Citación',

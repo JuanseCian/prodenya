@@ -680,6 +680,18 @@ function Telefonica(props: Props) {
                     filas={12}
                 />
             </div>
+            <div className="mt-10 flex font-bold">
+                <Firma
+                    rol="equipo"
+                    alineacion="items-start text-left sm:ml-auto"
+                    firmas={props.firmas}
+                    setFirma={props.setFirma}
+                    errores={errores}
+                >
+                    <span>Firma y sello del operador/a responsable</span>
+                    <Aclaracion rol="equipo" props={props} />
+                </Firma>
+            </div>
         </Hoja>
     );
 }

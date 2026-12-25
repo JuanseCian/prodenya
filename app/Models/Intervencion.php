@@ -18,6 +18,11 @@ class Intervencion extends Model
 
     const UPDATED_AT = 'actualizado_en';
 
+    /**
+     * Roles que registran y editan intervenciones (además necesitan la sección «Intervenciones» del legajo).
+     */
+    public const ROLES_GESTION = ['admin', 'operador', 'coordinador', 'profesional'];
+
     protected $fillable = [
         'legajo_id',
         'grupo_copia_id',

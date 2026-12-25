@@ -22,7 +22,7 @@ class GuardarIntervencionRequest extends FormRequest
     {
         $legajo = $this->route('legajo');
 
-        return $this->user()?->tieneRol('admin', 'operador', 'coordinador', 'profesional')
+        return $this->user()?->tieneRol(...Intervencion::ROLES_GESTION)
             && $legajo instanceof Legajo
             && $this->user()->puedeVerSeccionLegajo('intervenciones');
     }

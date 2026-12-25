@@ -11,6 +11,7 @@ use App\Http\Controllers\MedidaAbrigoController;
 use App\Http\Controllers\ReunaController;
 use App\Models\Auh;
 use App\Models\Barrio;
+use App\Models\Intervencion;
 use App\Models\Localidad;
 use App\Models\Persona;
 use App\Services\Reuna\ReunaDocumentosService;
@@ -93,7 +94,7 @@ Route::middleware(['auth'])->group(function () {
             ->name('legajos.auh.archivos.eliminar')->whereNumber(['legajo', 'auhArchivo']);
     });
 
-    Route::middleware('rol:admin,operador,coordinador,profesional')->group(function () {
+    Route::middleware('rol:'.implode(',', Intervencion::ROLES_GESTION))->group(function () {
         Route::get('/legajos/{legajo}/intervenciones/create', [IntervencionController::class, 'create'])->name('legajos.intervenciones.create')->whereNumber('legajo');
         Route::post('/legajos/{legajo}/intervenciones', [IntervencionController::class, 'store'])->name('legajos.intervenciones.store')->whereNumber('legajo');
         Route::get('/legajos/{legajo}/intervenciones/{intervencion}/edit', [IntervencionController::class, 'edit'])->name('legajos.intervenciones.edit')->whereNumber(['legajo', 'intervencion']);

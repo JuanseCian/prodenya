@@ -24,7 +24,7 @@ test('an initial acta can be saved without a legajo, signed on screen', function
     $profesional = User::factory()->create(['rol_id' => 5, 'name' => 'Lic. Paula Díaz']);
 
     $this->actingAs($profesional)
-        ->post(route('actas.store', 'inicial'), [
+        ->post(route('actas.store', 'inicial'), conProfesional([
             'fecha' => '2026-11-20',
             'hora' => '10:30',
             'operador' => 'Lic. Paula Díaz',
@@ -36,7 +36,7 @@ test('an initial acta can be saved without a legajo, signed on screen', function
                 'compareciente' => ['nombre' => 'Marta Gómez', 'dibujo' => firmaActaDePrueba()],
                 'equipo' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
             ],
-        ])
+        ]))
         ->assertRedirect(route('actas.index'))
         ->assertSessionHasNoErrors();
 
@@ -68,7 +68,7 @@ test('every acta template generates a valid document without leftover fields', f
     $admin = User::factory()->create(['rol_id' => 1]);
 
     $this->actingAs($admin)
-        ->post(route('actas.store', $tipo), ['fecha' => '2026-11-20', 'compareciente_nombre' => 'Ruiz, Ana'])
+        ->post(route('actas.store', $tipo), conProfesional(['fecha' => '2026-11-20', 'compareciente_nombre' => 'Ruiz, Ana']))
         ->assertSessionHasNoErrors();
 
     [$xml] = documentoDeActa(Acta::sole());
@@ -80,8 +80,8 @@ test('every acta template generates a valid document without leftover fields', f
 test('an unwritten story keeps the blank lines of the model; a written one replaces them', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
 
-    $this->actingAs($admin)->post(route('actas.store', 'inicial'), ['fecha' => '2026-11-20'])->assertSessionHasNoErrors();
-    $this->actingAs($admin)->post(route('actas.store', 'inicial'), ['fecha' => '2026-11-20', 'relato' => 'Relato breve.', 'estrategias' => 'Seguimiento.'])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), conProfesional(['fecha' => '2026-11-20']))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), conProfesional(['fecha' => '2026-11-20', 'relato' => 'Relato breve.', 'estrategias' => 'Seguimiento.']))->assertSessionHasNoErrors();
 
     [$vacia, $completa] = Acta::orderBy('id')->get()->map(fn (Acta $acta) => documentoDeActa($acta)[0])->all();
 
@@ -187,7 +187,7 @@ test('a signed quick acta already linked to a legajo can be vinculated to a seco
     $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
     $hermano = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
 
-    $this->actingAs($admin)->post(route('actas.store', 'inicial'), [
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), conProfesional([
         'legajo_id' => $legajo->id,
         'fecha' => '2026-11-20',
         'compareciente_nombre' => 'Pérez, Marta',
@@ -196,7 +196,7 @@ test('a signed quick acta already linked to a legajo can be vinculated to a seco
             'compareciente' => ['nombre' => 'Marta Pérez', 'dibujo' => firmaActaDePrueba()],
             'equipo' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
         ],
-    ])->assertSessionHasNoErrors();
+    ]))->assertSessionHasNoErrors();
 
     $original = Acta::sole();
 
@@ -238,7 +238,7 @@ test('a new quick acta can be saved in several legajos at once, each with its ow
     $hermana = crearLegajoParaActa($admin, 'Ana', 'Pérez', '45111223');
     $hermano = crearLegajoParaActa($admin, 'Leo', 'Pérez', '45111224');
 
-    $this->actingAs($admin)->post(route('actas.store', 'inicial'), [
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), conProfesional([
         'legajo_id' => $legajo->id,
         'legajos_adicionales' => [$hermana->id, $hermano->id, $legajo->id],
         'fecha' => '2026-11-20',
@@ -248,7 +248,7 @@ test('a new quick acta can be saved in several legajos at once, each with its ow
             'compareciente' => ['nombre' => 'Marta Pérez', 'dibujo' => firmaActaDePrueba()],
             'equipo' => ['nombre' => 'Lic. Paula Díaz', 'dibujo' => firmaActaDePrueba()],
         ],
-    ])
+    ]))
         ->assertSessionHasNoErrors()
         ->assertSessionHas('status', fn (string $status): bool => str_contains($status, "los legajos {$legajo->numero_legajo}, {$hermana->numero_legajo} y {$hermano->numero_legajo}"));
 
@@ -408,7 +408,7 @@ test('the additional legajos of a quick acta must exist', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
 
     $this->actingAs($admin)
-        ->post(route('actas.store', 'inicial'), ['legajos_adicionales' => [999999]])
+        ->post(route('actas.store', 'inicial'), conProfesional(['legajos_adicionales' => [999999]]))
         ->assertSessionHasErrors(['legajos_adicionales.0' => 'Uno de los legajos elegidos no existe.']);
 
     expect(Acta::count())->toBe(0);
@@ -431,12 +431,12 @@ test('a drawn signature needs a clarification and must be a real image', functio
     $admin = User::factory()->create(['rol_id' => 1]);
 
     $this->actingAs($admin)
-        ->post(route('actas.store', 'domiciliaria'), [
+        ->post(route('actas.store', 'domiciliaria'), conProfesional([
             'firmas' => [
                 'entrevistado' => ['nombre' => '', 'dibujo' => firmaActaDePrueba()],
                 'autoridad' => ['nombre' => 'Lic. Díaz', 'dibujo' => 'data:image/png;base64,'.base64_encode('texto')],
             ],
-        ])
+        ]))
         ->assertSessionHasErrors([
             'firmas.entrevistado.nombre' => 'Ingresá la aclaración de: Entrevistado/a.',
             'firmas.autoridad.dibujo' => 'La firma de Autoridad del Servicio no es válida.',
@@ -449,7 +449,7 @@ test('read-only users cannot use quick actas', function () {
     $consulta = User::factory()->create(['rol_id' => 3]);
 
     $this->actingAs($consulta)->get(route('actas.index'))->assertForbidden();
-    $this->actingAs($consulta)->post(route('actas.store', 'inicial'), [])->assertForbidden();
+    $this->actingAs($consulta)->post(route('actas.store', 'inicial'), conProfesional([]))->assertForbidden();
 });
 
 test('opening a new acta from a legajo pre-fills the child and the legajo', function () {
@@ -473,7 +473,7 @@ test('an acta saved with a legajo is registered as an intervention of that legaj
     $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
 
     $this->actingAs($admin)
-        ->post(route('actas.store', 'telefonica'), ['legajo_id' => $legajo->id, 'compareciente_nombre' => 'Pérez, Ana', 'relato' => 'Llamado de seguimiento.'])
+        ->post(route('actas.store', 'telefonica'), conProfesional(['legajo_id' => $legajo->id, 'compareciente_nombre' => 'Pérez, Ana', 'relato' => 'Llamado de seguimiento.']))
         ->assertSessionHasNoErrors();
 
     $acta = Acta::sole();
@@ -496,13 +496,13 @@ test('a quick acta linked to a legajo has a complete read-only view from the leg
     $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
 
     $this->actingAs($admin)
-        ->post(route('actas.store', 'inicial'), [
+        ->post(route('actas.store', 'inicial'), conProfesional([
             'fecha' => '2026-11-20',
             'compareciente_nombre' => 'Gómez, Marta',
             'compareciente_dni' => '22333444',
             'nino_nombre' => 'Gómez, Luz',
             'relato' => 'Solicita orientación.',
-        ])
+        ]))
         ->assertSessionHasNoErrors();
 
     $acta = Acta::sole();
@@ -546,15 +546,15 @@ test('the unlinked actas section lists only actas without legajo, with their rea
     $admin = User::factory()->create(['rol_id' => 1, 'name' => 'Lic. Paula Díaz']);
     $legajo = crearLegajoParaActa($admin, 'Luz', 'Pérez', '45111222');
 
-    $this->actingAs($admin)->post(route('actas.store', 'inicial'), [
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), conProfesional([
         'fecha' => '2026-11-20',
         'compareciente_nombre' => 'Gómez, Marta',
         'compareciente_dni' => '22333444',
         'nino_nombre' => 'Gómez, Luz',
         'relato' => 'Solicita orientación.',
-    ])->assertSessionHasNoErrors();
-    $this->actingAs($admin)->post(route('actas.store', 'citacion'), ['compareciente_nombre' => 'Ruiz, Ana'])->assertSessionHasNoErrors();
-    $this->actingAs($admin)->post(route('actas.store', 'telefonica'), ['legajo_id' => $legajo->id])->assertSessionHasNoErrors();
+    ]))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('actas.store', 'citacion'), conProfesional(['compareciente_nombre' => 'Ruiz, Ana']))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('actas.store', 'telefonica'), conProfesional(['legajo_id' => $legajo->id]))->assertSessionHasNoErrors();
 
     $this->actingAs($admin)
         ->get(route('actas.pendientes'))
@@ -585,8 +585,8 @@ test('the unlinked actas section lists only actas without legajo, with their rea
 test('unlinked actas can be filtered by name, DNI and type', function () {
     $admin = User::factory()->create(['rol_id' => 1]);
 
-    $this->actingAs($admin)->post(route('actas.store', 'inicial'), ['compareciente_nombre' => 'Gómez, Marta', 'compareciente_dni' => '22333444']);
-    $this->actingAs($admin)->post(route('actas.store', 'citacion'), ['compareciente_nombre' => 'Ruiz, Ana', 'compareciente_dni' => '30999888']);
+    $this->actingAs($admin)->post(route('actas.store', 'inicial'), conProfesional(['compareciente_nombre' => 'Gómez, Marta', 'compareciente_dni' => '22333444']));
+    $this->actingAs($admin)->post(route('actas.store', 'citacion'), conProfesional(['compareciente_nombre' => 'Ruiz, Ana', 'compareciente_dni' => '30999888']));
 
     $titulos = fn (array $consulta) => collect(
         $this->actingAs($admin)->get(route('actas.pendientes', $consulta))->viewData('page')['props']['actas']['data']
@@ -641,12 +641,12 @@ test('the barrio and school of an acta must be selected from loaded catalogs', f
 
     foreach (['Centrito', 'Barrio de Ramallo'] as $invalido) {
         $this->actingAs($admin)
-            ->post(route('actas.store', 'inicial'), ['compareciente_barrio' => $invalido])
+            ->post(route('actas.store', 'inicial'), conProfesional(['compareciente_barrio' => $invalido]))
             ->assertSessionHasErrors(['compareciente_barrio' => 'Elegí un barrio de la lista.']);
     }
 
     $this->actingAs($admin)
-        ->post(route('actas.store', 'inicial'), ['nino_escuela' => 'Escuela Inventada'])
+        ->post(route('actas.store', 'inicial'), conProfesional(['nino_escuela' => 'Escuela Inventada']))
         ->assertSessionHasErrors(['nino_escuela' => 'Elegí una escuela de la lista.']);
 
     $this->actingAs($admin)
@@ -654,16 +654,31 @@ test('the barrio and school of an acta must be selected from loaded catalogs', f
         ->assertSessionHasErrors(['responsable.barrio' => 'Elegí un barrio de la lista.']);
 
     $this->actingAs($admin)
-        ->post(route('actas.store', 'inicial'), ['compareciente_barrio' => 'Villa Pulmón'])
+        ->post(route('actas.store', 'inicial'), conProfesional(['compareciente_barrio' => 'Villa Pulmón']))
         ->assertSessionHasNoErrors();
 
     $this->actingAs($admin)
-        ->post(route('actas.store', 'inicial'), ['nino_escuela' => 'Escuela Inactiva'])
+        ->post(route('actas.store', 'inicial'), conProfesional(['nino_escuela' => 'Escuela Inactiva']))
         ->assertSessionHasNoErrors();
 
     expect(Acta::query()->oldest('id')->firstOrFail()->datos['compareciente_barrio'])->toBe('Villa Pulmón')
         ->and(Acta::query()->latest('id')->firstOrFail()->datos['nino_escuela'])->toBe('Escuela Inactiva');
 });
+
+/**
+ * Agrega el profesional responsable, obligatorio al guardar un acta que no es de AUH.
+ *
+ * @param  array<string, mixed>  $datos
+ * @return array<string, mixed>
+ */
+function conProfesional(array $datos, ?string $nombre = null): array
+{
+    $profesional = $nombre
+        ? User::query()->where('name', $nombre)->where('rol_id', 5)->first() ?? User::factory()->create(['rol_id' => 5, 'name' => $nombre])
+        : User::query()->profesionalesActivos()->first() ?? User::factory()->create(['rol_id' => 5]);
+
+    return $datos + ['profesional_id' => $profesional->id];
+}
 
 function crearLegajoParaActa(User $usuario, string $nombre, string $apellido, string $dni): Legajo
 {
@@ -720,3 +735,44 @@ function firmaActaDePrueba(): string
 
     return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
 }
+
+test('the phone acta is signed by the responsible operator and the signature goes into the document', function () {
+    $admin = User::factory()->create(['rol_id' => 1, 'name' => 'Operadora Ficticia']);
+
+    $this->actingAs($admin)
+        ->post(route('actas.store', 'telefonica'), conProfesional([
+            'fecha' => '2026-12-20',
+            'hora' => '10:30',
+            'compareciente_nombre' => 'Pérez, Ana',
+            'relato' => "Llamado de seguimiento.\nSe acuerda una entrevista.",
+            'firmas' => ['equipo' => ['nombre' => 'Operadora Ficticia', 'dibujo' => firmaActaDePrueba()]],
+        ], 'Operadora Ficticia'))
+        ->assertSessionHasNoErrors();
+
+    $acta = Acta::sole();
+    [$xml, $imagenes] = documentoDeActa($acta);
+
+    expect(Acta::firmantesDe('telefonica'))->toBe(['equipo' => 'Operador/a responsable'])
+        ->and($acta->firmado)->toBeTrue()
+        ->and($imagenes)->toBe(1)
+        ->and($xml)->toContain('Firma y sello del operador/a responsable')
+        ->toContain('Aclaración: Operadora Ficticia')
+        ->toContain('Llamado de seguimiento.')
+        ->not->toContain('${')
+        ->not->toContain('v:textbox');
+});
+
+test('an unsigned phone acta leaves the signature line and blank lines for a paper signature', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)->post(route('actas.store', 'telefonica'), conProfesional(['fecha' => '2026-12-20']))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('actas.store', 'telefonica'), conProfesional(['fecha' => '2026-12-20', 'relato' => 'Relato breve.']))->assertSessionHasNoErrors();
+
+    [$vacia, $completa] = Acta::orderBy('id')->get()->map(fn (Acta $acta) => documentoDeActa($acta)[0])->all();
+
+    expect(Acta::query()->pluck('firmado')->all())->toBe([false, false])
+        ->and($vacia)->toContain('Firma y sello del operador/a responsable')
+        ->toContain('……………………………')
+        ->and(substr_count($vacia, '<w:p>'))->toBeGreaterThan(substr_count($completa, '<w:p>') + 10)
+        ->and($completa)->toContain('Relato breve.');
+});

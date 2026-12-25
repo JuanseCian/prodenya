@@ -37,9 +37,20 @@ interface Props {
     datos: DatosActa | DatosPlanilla;
     barrios: string[];
     escuelas: string[];
-    /** Responsable del acta (quien la carga); null para un administrativo, que lo indica a mano. */
-    responsableFijo?: string | null;
+    /** Profesionales que pueden ser responsables del acta (vacío en las planillas de AUH). */
+    profesionales: Profesional[];
+    /** Quien carga el acta, si es profesional: viene elegido. */
+    profesionalPorDefecto: number | null;
 }
+
+interface Profesional {
+    id: number;
+    name: string;
+    profesion: string | null;
+}
+
+/** Firmantes del Servicio cuya aclaración es el profesional responsable. */
+const FIRMANTES_DEL_SERVICIO = ['equipo', 'autoridad'];
 
 /** Firmantes cuya aclaración es el adulto responsable de la planilla de AUH. */
 const FIRMANTES_RESPONSABLE = ['responsable', 'solicitante'];
@@ -77,15 +88,24 @@ export default function ActaCreate({
     datos: datosIniciales,
     barrios,
     escuelas,
-    responsableFijo = null,
+    profesionales = [],
+    profesionalPorDefecto = null,
 }: Props) {
+    const [profesionalId, setProfesionalId] = useState<string>(
+        profesionalPorDefecto ? String(profesionalPorDefecto) : '',
+    );
+    const nombreProfesional =
+        profesionales.find(
+            (profesional) => String(profesional.id) === profesionalId,
+        )?.name ?? '';
     const [legajo, setLegajo] = useState<LegajoResumen | null>(legajoInicial);
     const [personaId, setPersonaId] = useState<number | null>(null);
     /** Otros legajos donde también se guarda el acta (hermanos, grupo familiar). */
     const [adicionales, setAdicionales] = useState<LegajoResumen[]>([]);
-    const [datosActa, setDatosActa] = useState<DatosActa>(
-        datosIniciales as DatosActa,
-    );
+    const [datosActa, setDatosActa] = useState<DatosActa>(() => ({
+        ...(datosIniciales as DatosActa),
+        operador: nombreProfesional,
+    }));
     const [datosAuh, setDatosAuh] = useState<DatosPlanilla>(() => {
         const datos = datosIniciales as DatosPlanilla;
 
@@ -104,8 +124,8 @@ export default function ActaCreate({
                     nombre:
                         FIRMANTES_RESPONSABLE.includes(rol) || esAuh
                             ? ''
-                            : rol === 'equipo' || rol === 'autoridad'
-                              ? (datosIniciales as DatosActa).operador
+                            : FIRMANTES_DEL_SERVICIO.includes(rol)
+                              ? nombreProfesional
                               : '',
                     dibujo: '',
                 },
@@ -115,6 +135,32 @@ export default function ActaCreate({
     const [errores, setErrores] = useState<Record<string, string>>({});
     const [guardando, setGuardando] = useState(false);
     const [descargando, setDescargando] = useState(false);
+
+    // El profesional elegido es el operador/a del acta y quien firma por el Servicio.
+    const elegirProfesional = (id: string) => {
+        const nombre =
+            profesionales.find((profesional) => String(profesional.id) === id)
+                ?.name ?? '';
+
+        setProfesionalId(id);
+        setErrores((actual) => {
+            const resto = { ...actual };
+            delete resto.profesional_id;
+
+            return resto;
+        });
+        setDatosActa((actual) => ({ ...actual, operador: nombre }));
+        setFirmas((actual) =>
+            Object.fromEntries(
+                Object.entries(actual).map(([rol, firma]) => [
+                    rol,
+                    FIRMANTES_DEL_SERVICIO.includes(rol)
+                        ? { ...firma, nombre }
+                        : firma,
+                ]),
+            ),
+        );
+    };
 
     const setFirma = (rol: string, campo: keyof FirmaEnCurso, valor: string) =>
         setFirmas((actual) => ({
@@ -216,6 +262,7 @@ export default function ActaCreate({
                 legajo_id: legajo?.id ?? null,
                 legajos_adicionales: adicionales.map((item) => item.id),
                 persona_id: personaId,
+                profesional_id: esAuh ? undefined : profesionalId || null,
                 firmas,
             }),
         );
@@ -387,6 +434,57 @@ export default function ActaCreate({
                         )}
                     </section>
 
+                    {!esAuh && (
+                        <section
+                            aria-label="Profesional responsable"
+                            className="rounded-xl border border-border bg-card px-4 py-3 text-sm"
+                        >
+                            <label
+                                htmlFor="profesional_id"
+                                className="font-medium text-foreground"
+                            >
+                                Profesional responsable
+                            </label>
+                            <select
+                                id="profesional_id"
+                                value={profesionalId}
+                                onChange={(event) =>
+                                    elegirProfesional(event.target.value)
+                                }
+                                aria-invalid={Boolean(errores.profesional_id)}
+                                aria-describedby={
+                                    errores.profesional_id
+                                        ? 'profesional_id-error'
+                                        : undefined
+                                }
+                                className="mt-1.5 h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 focus:outline-none sm:h-10 sm:max-w-md sm:text-sm"
+                            >
+                                <option value="">
+                                    Seleccionar profesional…
+                                </option>
+                                {profesionales.map((profesional) => (
+                                    <option
+                                        key={profesional.id}
+                                        value={profesional.id}
+                                    >
+                                        {profesional.name}
+                                        {profesional.profesion
+                                            ? ` · ${profesional.profesion}`
+                                            : ''}
+                                    </option>
+                                ))}
+                            </select>
+                            {errores.profesional_id && (
+                                <p
+                                    id="profesional_id-error"
+                                    className="mt-1.5 text-xs text-destructive"
+                                >
+                                    {errores.profesional_id}
+                                </p>
+                            )}
+                        </section>
+                    )}
+
                     <div className="rounded-2xl bg-[#EEF1EF] px-2 py-5 sm:px-6">
                         {esAuh && tipoAuh ? (
                             <AuhPlanillaHoja
@@ -452,7 +550,7 @@ export default function ActaCreate({
                             <ActaHoja
                                 barrios={barrios}
                                 escuelas={escuelas}
-                                responsableFijo={responsableFijo}
+                                responsableFijo={nombreProfesional || null}
                                 tipo={tipo as TipoActa}
                                 datos={datosActa}
                                 legajoNumero={legajo?.numero_legajo ?? null}

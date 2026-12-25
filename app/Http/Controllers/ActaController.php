@@ -8,6 +8,7 @@ use App\Models\ActaLegajo;
 use App\Models\AuditoriaEvento;
 use App\Models\Legajo;
 use App\Models\Persona;
+use App\Models\User;
 use App\Services\ActaDocumentoService;
 use App\Services\ActaService;
 use App\Services\ConversorPdfService;
@@ -98,7 +99,11 @@ class ActaController extends Controller
             'firmantes' => Acta::firmantesDe($tipo),
             'legajo' => $legajo ? $this->legajoResumen($legajo) : null,
             'datos' => $actas->datosIniciales($tipo, $legajo, $request->user()),
-            'responsableFijo' => $actas->responsableFijo($request->user()),
+            'profesionales' => isset($config['auh']) ? [] : User::query()
+                ->profesionalesActivos()
+                ->orderBy('name')
+                ->get(['id', 'name', 'profesion']),
+            'profesionalPorDefecto' => $request->user()->tieneRol('profesional') ? $request->user()->id : null,
             'barrios' => Barrios::nombres(),
             'escuelas' => Escuelas::nombres(),
         ]);
@@ -180,6 +185,7 @@ class ActaController extends Controller
                     $request->integer('persona_id') ?: null,
                     null,
                     $rutas,
+                    $request->profesional(),
                 );
 
                 // El mismo acta se suma a los demás legajos (hermanos, grupo familiar): cada uno recibe su copia.
@@ -213,10 +219,15 @@ class ActaController extends Controller
     public function borrador(StoreActaRequest $request, string $tipo, ActaDocumentoService $documentos): BinaryFileResponse
     {
         $legajo = $request->filled('legajo_id') ? Legajo::find($request->integer('legajo_id')) : null;
+        $datos = $request->datos();
+
+        if ($profesional = $request->profesional()) {
+            $datos['operador'] = $profesional->name;
+        }
 
         return response()
             ->download(
-                $documentos->generar($tipo, $request->datos(), [], $legajo?->numero_legajo),
+                $documentos->generar($tipo, $datos, [], $legajo?->numero_legajo),
                 Str::slug(Acta::TIPOS[$tipo]['label']).'-borrador.docx',
                 ['Content-Type' => self::MIME_DOCX],
             )
