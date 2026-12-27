@@ -10,7 +10,11 @@ import {
     GraficoDona,
     GraficoTendencia,
 } from '@/components/estadisticas-graficos';
-import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import {
+    FilaIndicadores,
+    Indicador,
+} from '@/components/estadisticas-indicadores';
+import { crearComparador } from '@/components/estadisticas-kpi';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
@@ -35,28 +39,25 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                 }}
             >
                 <StatsPage>
-                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-                        <EstadisticaKpi
+                    <FilaIndicadores etiqueta="Indicadores" columnas={3}>
+                        <Indicador
                             label="Eventos"
                             value={props.kpis.agenda}
                             detail="Visibles para tu rol"
                             delta={delta('agenda')}
                             deltaLabel={deltaLabel}
-                            serie={props.agendaPorPeriodo}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Realizados"
                             value={totalPorEstado('realizado')}
                             detail="En el período"
-                            tone="green"
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Programados"
                             value={totalPorEstado('programado')}
                             detail="Pendientes de realización"
-                            tone="orange"
                         />
-                    </section>
+                    </FilaIndicadores>
 
                     <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
                         <StatsPanel
@@ -75,10 +76,7 @@ export default function EstadisticasAgenda(props: EstadisticasData) {
                                 ]}
                             />
                         </StatsPanel>
-                        <StatsPanel
-                            title="Por estado"
-                            description="Seleccioná un estado para filtrar"
-                        >
+                        <StatsPanel title="Por estado">
                             <GraficoDona
                                 titulo="Eventos por estado"
                                 items={props.agendaPorEstado}

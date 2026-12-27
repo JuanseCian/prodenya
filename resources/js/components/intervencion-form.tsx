@@ -14,6 +14,7 @@ import type {
 } from '@/components/auh-planilla-dialog';
 import AuhPlanillaHoja from '@/components/auh-planilla-hoja';
 import type { FirmaEnCurso } from '@/components/auh-planilla-hoja';
+import CampoArchivo from '@/components/campo-archivo';
 import FirmaDigital from '@/components/firma-digital';
 import FirmaGuardada from '@/components/firma-guardada';
 import ResumenErrores from '@/components/resumen-errores';
@@ -172,30 +173,38 @@ export default function IntervencionForm({
     escuelas = [],
 }: Props) {
     const editando = Boolean(intervencion);
-    const { data, setData, post, put, processing, errors, transform } =
-        useForm<FormData>({
-            fecha_intervencion: intervencion?.fecha_intervencion ?? hoy,
-            hora_intervencion: intervencion?.hora_intervencion ?? horaAhora,
-            tipo_intervencion_id: intervencion
-                ? String(intervencion.tipo_intervencion_id)
-                : '',
-            profesional_id: intervencion
-                ? String(intervencion.profesional_id)
-                : String(profesionalPorDefecto ?? ''),
-            detalle: intervencion?.detalle ?? '',
-            firma_nombre: intervencion?.firma_nombre ?? '',
-            firma_aclaracion: intervencion?.firma_aclaracion ?? '',
-            firma_responsable_dibujo: '',
-            firma_responsable_archivo: null,
-            firma_entrevistado_nombre:
-                intervencion?.firma_entrevistado_nombre ?? '',
-            firma_entrevistado_aclaracion:
-                intervencion?.firma_entrevistado_aclaracion ?? '',
-            firma_entrevistado_dibujo: '',
-            firma_entrevistado_archivo: null,
-            archivos: [],
-            legajos_destino_ids: [],
-        });
+    const {
+        data,
+        setData,
+        post,
+        put,
+        processing,
+        progress,
+        errors,
+        transform,
+    } = useForm<FormData>({
+        fecha_intervencion: intervencion?.fecha_intervencion ?? hoy,
+        hora_intervencion: intervencion?.hora_intervencion ?? horaAhora,
+        tipo_intervencion_id: intervencion
+            ? String(intervencion.tipo_intervencion_id)
+            : '',
+        profesional_id: intervencion
+            ? String(intervencion.profesional_id)
+            : String(profesionalPorDefecto ?? ''),
+        detalle: intervencion?.detalle ?? '',
+        firma_nombre: intervencion?.firma_nombre ?? '',
+        firma_aclaracion: intervencion?.firma_aclaracion ?? '',
+        firma_responsable_dibujo: '',
+        firma_responsable_archivo: null,
+        firma_entrevistado_nombre:
+            intervencion?.firma_entrevistado_nombre ?? '',
+        firma_entrevistado_aclaracion:
+            intervencion?.firma_entrevistado_aclaracion ?? '',
+        firma_entrevistado_dibujo: '',
+        firma_entrevistado_archivo: null,
+        archivos: [],
+        legajos_destino_ids: [],
+    });
 
     // Al editar, un acta sin firmas se corrige en su misma hoja; con firmas queda de solo lectura.
     const actaEditable = editando && actaHoja?.editable ? actaHoja : null;
@@ -1055,37 +1064,23 @@ export default function IntervencionForm({
                                         </CardTitle>
                                     </CardHeader>
                                     <CardContent className="px-4 py-5 sm:px-5">
-                                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#B9C5BD] bg-[#FAFBFA] px-4 py-5 text-center transition hover:border-[#2C4A5E]/50 hover:bg-[#F4F6F5]">
-                                            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#2C4A5E]">
-                                                <FileUp
-                                                    size={16}
-                                                    aria-hidden="true"
-                                                />
-                                                {data.archivos.length > 0
-                                                    ? `${data.archivos.length} archivo(s) seleccionado(s)`
-                                                    : 'Agregar archivos'}
-                                            </span>
-                                            <span className="mt-1 text-xs text-[#616c7c]">
-                                                PDF, JPG o PNG · hasta 10 MB por
-                                                archivo
-                                            </span>
-                                            <input
-                                                id="archivos"
-                                                type="file"
-                                                multiple
-                                                accept=".pdf,.jpg,.jpeg,.png"
-                                                className="sr-only"
-                                                onChange={(event) =>
-                                                    setData(
-                                                        'archivos',
-                                                        Array.from(
-                                                            event.target
-                                                                .files ?? [],
-                                                        ),
-                                                    )
-                                                }
-                                            />
-                                        </label>
+                                        <CampoArchivo
+                                            id="archivos"
+                                            label="Archivos"
+                                            accept=".pdf,.jpg,.jpeg,.png"
+                                            formatos="PDF, JPG o PNG · hasta 10 MB por archivo"
+                                            multiple
+                                            archivos={data.archivos}
+                                            onCambiar={(archivos) =>
+                                                setData('archivos', archivos)
+                                            }
+                                            subiendo={processing}
+                                            progreso={
+                                                progress?.percentage ?? null
+                                            }
+                                            error={errors.archivos}
+                                            compacto
+                                        />
                                         {adjuntos.length > 0 && (
                                             <div className="mt-5 border-t border-[#E4E8E5] pt-4">
                                                 <p className="mb-2 text-xs font-semibold text-[#2B2F36]/80">

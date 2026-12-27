@@ -73,7 +73,12 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user,
-                'firmaGuardada' => filled($user?->firma_path),
+                'firmas' => fn () => $user
+                    ? $user->firmas()->pluck('id')->map(fn (int $id): array => [
+                        'id' => $id,
+                        'url' => route('firma.propia', $id),
+                    ])->values()->all()
+                    : [],
             ],
             'can' => [
                 'accessMailbox' => $user?->tieneRol('admin', 'oficios', 'coordinador') ?? false,

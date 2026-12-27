@@ -44,7 +44,7 @@ class AdminUserController extends Controller
         $actividad = collect();
 
         if ($request->filled('usuario')) {
-            $seleccionado = User::query()->with('rol')->findOrFail($request->integer('usuario'));
+            $seleccionado = User::query()->with(['rol', 'firmas'])->findOrFail($request->integer('usuario'));
             $this->authorizeManagement($request->user(), $seleccionado);
             $actividad = AuditoriaEvento::query()
                 ->with('usuario')

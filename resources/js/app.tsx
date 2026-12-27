@@ -1,6 +1,7 @@
 import { createInertiaApp, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+import BarraCarga from '@/components/barra-carga';
 import { MessageSendingIndicator } from '@/components/message-sending-indicator';
 import {
     NavigationSkeleton,
@@ -11,6 +12,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { cargaGlobal, contieneArchivos } from '@/lib/carga-global';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Prodenya';
 
@@ -112,12 +114,21 @@ function AppShell({ children }: { children: React.ReactNode }) {
         document.getElementById('initial-app-loader')?.remove();
 
         let timeout: number | undefined;
+        let subiendoArchivos = false;
 
         const removeStartListener = router.on('start', (event) => {
             window.clearTimeout(timeout);
             const visit = event.detail.visit;
             const method = String(visit.method).toLowerCase();
             const targetUrl = String(visit.url);
+
+            if (method !== 'get' && contieneArchivos(visit.data)) {
+                subiendoArchivos = true;
+                cargaGlobal.iniciar();
+
+                return;
+            }
+
             const label =
                 method === 'get'
                     ? null
@@ -137,14 +148,26 @@ function AppShell({ children }: { children: React.ReactNode }) {
             }, 250);
         });
 
+        const removeProgressListener = router.on('progress', (event) => {
+            if (subiendoArchivos) {
+                cargaGlobal.progreso(event.detail.progress?.percentage ?? null);
+            }
+        });
+
         const removeFinishListener = router.on('finish', () => {
             window.clearTimeout(timeout);
             setLoadingRequest(null);
+
+            if (subiendoArchivos) {
+                subiendoArchivos = false;
+                cargaGlobal.terminar();
+            }
         });
 
         return () => {
             window.clearTimeout(timeout);
             removeStartListener();
+            removeProgressListener();
             removeFinishListener();
         };
     }, []);
@@ -162,6 +185,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                 className="fixed right-4 bottom-4 z-[80] shadow-lg shadow-[#39795B]/10"
             />
             <SaveLoadingOverlay visible={loadingRequest?.kind === 'mutation'} />
+            <BarraCarga />
             <Toaster />
         </>
     );
@@ -191,7 +215,6 @@ if (!window.__prodenyaInertiaAppInitialized) {
                 case name.startsWith('auth/'):
                     return AuthLayout;
                 case name.startsWith('settings/'):
-                case name.startsWith('teams/'):
                     return [AppLayout, SettingsLayout];
                 default:
                     return AppLayout;

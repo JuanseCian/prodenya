@@ -11,7 +11,11 @@ import {
     GraficoTendencia,
     GraficoBarrasApiladas,
 } from '@/components/estadisticas-graficos';
-import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import {
+    FilaIndicadores,
+    Indicador,
+} from '@/components/estadisticas-indicadores';
+import { crearComparador } from '@/components/estadisticas-kpi';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
@@ -39,28 +43,25 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                 }}
             >
                 <StatsPage>
-                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-                        <EstadisticaKpi
+                    <FilaIndicadores etiqueta="Indicadores" columnas={3}>
+                        <Indicador
                             label="Intervenciones"
                             value={props.kpis.intervenciones}
                             detail="Registradas en el período"
-                            tone="orange"
                             delta={delta('intervenciones')}
                             deltaLabel={deltaLabel}
-                            serie={props.intervencionesPorPeriodo}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Tipos utilizados"
                             value={tiposUsados}
                             detail="Con al menos una intervención"
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Profesionales activos"
                             value={profesionalesActivos}
                             detail="Con intervenciones en el período"
-                            tone="green"
                         />
-                    </section>
+                    </FilaIndicadores>
 
                     <EstadisticasDetalle
                         pagina="intervenciones"
@@ -86,7 +87,7 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
 
                     <StatsPanel
                         title="Por problemática"
-                        description="Legajos abiertos y cerrados · seleccioná un tipo para filtrar"
+                        description="Legajos abiertos y cerrados"
                     >
                         <GraficoBarrasApiladas
                             titulo="Intervenciones por problemática, en legajos abiertos y cerrados"
@@ -106,10 +107,7 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                     </StatsPanel>
 
                     <section className="grid gap-6 lg:grid-cols-2">
-                        <StatsPanel
-                            title="Por tipo"
-                            description="Seleccioná una barra para filtrar"
-                        >
+                        <StatsPanel title="Por tipo">
                             <GraficoBarras
                                 titulo="Intervenciones por tipo"
                                 items={props.intervencionesPorTipo}
@@ -121,10 +119,7 @@ export default function EstadisticasIntervenciones(props: EstadisticasData) {
                                 }
                             />
                         </StatsPanel>
-                        <StatsPanel
-                            title="Por profesional"
-                            description="Seleccioná una barra para filtrar"
-                        >
+                        <StatsPanel title="Por profesional">
                             <GraficoBarras
                                 titulo="Intervenciones por profesional"
                                 items={props.intervencionesPorProfesional}

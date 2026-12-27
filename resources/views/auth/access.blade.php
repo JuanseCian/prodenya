@@ -1,6 +1,5 @@
 @php
     $showRegister = $showRegister ?? false;
-    $teamInvitation = $teamInvitation ?? null;
 @endphp
 
 <!DOCTYPE html>
@@ -160,7 +159,6 @@
 
         .notice { border-radius: 12px; font-size: calc(0.78rem + 2px); line-height: 1.55; margin-bottom: 18px; padding: 12px 14px; }
         .notice strong { font-weight: 750; }
-        .notice--invitation { background: var(--warning-soft); border: 1px solid #f0d49c; color: var(--warning); }
         .notice--success { background: var(--accent-soft); border: 1px solid #b7d8c4; color: var(--accent-dark); }
         .notice--error { background: var(--danger-soft); border: 1px solid #f1c5bf; color: var(--danger); }
         .notice--error ul { margin: 0; padding-left: 18px; }
@@ -280,12 +278,6 @@
                         <h2>Iniciar sesión</h2>
                     </div>
 
-                    @if ($teamInvitation)
-                        <div class="notice notice--invitation" role="status">
-                            Tu invitación para participar en <strong>{{ $teamInvitation['teamName'] }}</strong> está lista.
-                        </div>
-                    @endif
-
                     @if (session('status'))
                         <div class="notice notice--success" role="status">{{ session('status') }}</div>
                     @endif
@@ -336,12 +328,6 @@
                         <h2>Crear cuenta</h2>
                         <p>Completá tus datos para solicitar acceso.</p>
                     </div>
-
-                    @if ($teamInvitation)
-                        <div class="notice notice--invitation" role="status">
-                            Tu registro quedará asociado a <strong>{{ $teamInvitation['teamName'] }}</strong>.
-                        </div>
-                    @endif
 
                     @if ($showRegister && $errors->any())
                         <div class="notice notice--error" role="alert">

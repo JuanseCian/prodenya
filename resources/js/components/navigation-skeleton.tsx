@@ -30,7 +30,7 @@ function variantForUrl(targetUrl = ''): SkeletonVariant {
         return 'calendar';
     }
 
-    if (path.includes('settings') || path.includes('teams')) {
+    if (path.includes('settings')) {
         return 'settings';
     }
 

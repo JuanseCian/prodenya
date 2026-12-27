@@ -10,10 +10,15 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type FirmaGuardada = {
+    id: number;
+    url: string;
+};
+
 export type Auth = {
     user: User;
-    /** El usuario tiene una firma electrónica guardada en su perfil. */
-    firmaGuardada?: boolean;
+    /** Firmas electrónicas guardadas en el perfil (hasta 2), con la URL para traer cada imagen. */
+    firmas?: FirmaGuardada[];
 };
 
 /* @chisel-passkeys */

@@ -3,6 +3,7 @@ import { CheckCircle2, Download, Eye, FileArchive, Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 
+import EnlaceDescarga from '@/components/enlace-descarga';
 import {
     BotonMarcarCarga,
     EstadoCarga,
@@ -326,7 +327,7 @@ export default function PendientesReuna({
                             </label>
                             <div className="grid grid-cols-2 gap-2 sm:flex">
                                 {seleccion.length > 0 ? (
-                                    <a
+                                    <EnlaceDescarga
                                         href={urlPaquete}
                                         className={botonSecundario}
                                     >
@@ -335,7 +336,7 @@ export default function PendientesReuna({
                                             aria-hidden
                                         />
                                         Descargar (ZIP)
-                                    </a>
+                                    </EnlaceDescarga>
                                 ) : (
                                     <button
                                         type="button"
@@ -445,7 +446,7 @@ export default function PendientesReuna({
                                                 />
                                                 Ver
                                             </button>
-                                            <a
+                                            <EnlaceDescarga
                                                 href={urlDescarga(item)}
                                                 className={botonSecundario}
                                             >
@@ -454,7 +455,7 @@ export default function PendientesReuna({
                                                     aria-hidden
                                                 />
                                                 Descargar
-                                            </a>
+                                            </EnlaceDescarga>
                                             <BotonMarcarCarga
                                                 tipo={item.tipo}
                                                 id={item.id}

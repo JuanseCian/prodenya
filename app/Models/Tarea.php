@@ -3,10 +3,15 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property CarbonInterface|null $fecha_limite
+ * @property CarbonInterface|null $completada_en
+ */
 class Tarea extends Model
 {
     use Auditable;
@@ -36,6 +41,9 @@ class Tarea extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function asignado(): BelongsTo
     {
         return $this->belongsTo(User::class, 'asignado_a');

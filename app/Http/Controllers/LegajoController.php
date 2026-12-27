@@ -13,6 +13,7 @@ use App\Models\AuhArchivo;
 use App\Models\CasoResponsable;
 use App\Models\CoberturaSalud;
 use App\Models\CudArchivo;
+use App\Models\DerivacionCaso;
 use App\Models\Intervencion;
 use App\Models\Legajo;
 use App\Models\LegajoProblematicaCambio;
@@ -960,6 +961,10 @@ class LegajoController extends Controller
             'usuarioActualNombre' => $request->user()->name,
             'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol(...Intervencion::ROLES_GESTION),
             'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
+            'puedeValorarRechazos' => $secciones['derivaciones'] && $usuario->tieneRol('admin', 'coordinador'),
+            'motivosRechazo' => collect(DerivacionCaso::MOTIVOS_RECHAZO)
+                ->map(fn (array $motivo, string $codigo) => ['codigo' => $codigo, 'etiqueta' => $motivo['etiqueta']])
+                ->values(),
             'puedeEditarLegajo' => $puedeEditarLegajo,
             'puedeVincularEntramados' => $muestraEntramados && $request->user()->tieneRol('admin', 'administrativo'),
             'problematicasDisponibles' => $puedeEditarLegajo ? ValidacionProblematica::catalogo() : [],
@@ -1023,7 +1028,8 @@ class LegajoController extends Controller
                 'destinatario_id' => $derivacion->destinatario_id,
                 'destinatario' => $derivacion->destinatario?->name,
                 'solicitante' => $derivacion->solicitante?->name,
-                'motivo_rechazo' => $derivacion->motivo_rechazo,
+                'motivo_rechazo' => $derivacion->textoRechazo(),
+                'rechazo_valoracion' => $derivacion->rechazo_valoracion,
             ])->values() : [],
         ]);
     }

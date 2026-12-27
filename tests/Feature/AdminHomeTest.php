@@ -27,8 +27,9 @@ test('the admin home links to the management ranking without rendering it', func
         ->get(route('admin.home'))
         ->assertOk()
         ->assertDontSee('Ranking de gestión')
+        ->assertDontSee('Podio del ranking')
         ->assertSee(route('estadisticas.ranking'))
-        ->assertSee('Ranking');
+        ->assertSee('Puntaje');
 });
 
 test('administrators with a passkey do not see the passkey notice', function () {

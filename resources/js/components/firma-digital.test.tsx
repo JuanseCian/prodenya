@@ -4,14 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import FirmaDigital from '@/components/firma-digital';
 
-const pagina = vi.hoisted(() => ({ firmaGuardada: true }));
+const pagina = vi.hoisted(() => ({
+    firmas: [{ id: 7, url: '/mi-firma/7' }] as { id: number; url: string }[],
+}));
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         props: {
             auth: {
                 user: { name: 'Usuario Ficticio' },
-                firmaGuardada: pagina.firmaGuardada,
+                firmas: pagina.firmas,
             },
         },
     }),
@@ -40,7 +42,7 @@ class ImagenFalsa {
 
 describe('firma en pantalla', () => {
     beforeEach(() => {
-        pagina.firmaGuardada = true;
+        pagina.firmas = [{ id: 7, url: '/mi-firma/7' }];
         vi.stubGlobal('Image', ImagenFalsa);
         vi.stubGlobal(
             'fetch',
@@ -84,8 +86,70 @@ describe('firma en pantalla', () => {
                 'data:image/png;base64,FIRMA',
             ),
         );
-        expect(fetch).toHaveBeenCalledWith('/mi-firma', expect.anything());
+        expect(fetch).toHaveBeenCalledWith('/mi-firma/7', expect.anything());
         expect(contextoFalso.drawImage).toHaveBeenCalled();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('con dos firmas guardadas pide elegir cuál usar cada vez', async () => {
+        pagina.firmas = [
+            { id: 7, url: '/mi-firma/7' },
+            { id: 8, url: '/mi-firma/8' },
+        ];
+        const onChange = vi.fn();
+        render(
+            <FirmaDigital
+                label="Firmar aquí"
+                value=""
+                onChange={onChange}
+                permitirFirmaGuardada
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Usar mi firma' }),
+        );
+
+        expect(
+            screen.getByRole('dialog', {
+                name: 'Elegí cuál de tus firmas usar',
+            }),
+        ).toBeInTheDocument();
+        expect(fetch).not.toHaveBeenCalled();
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Usar la firma 2' }),
+        );
+
+        await waitFor(() =>
+            expect(onChange).toHaveBeenCalledWith(
+                'data:image/png;base64,FIRMA',
+            ),
+        );
+        expect(fetch).toHaveBeenCalledWith('/mi-firma/8', expect.anything());
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('el selector de firmas se cierra con Escape', async () => {
+        pagina.firmas = [
+            { id: 7, url: '/mi-firma/7' },
+            { id: 8, url: '/mi-firma/8' },
+        ];
+        render(
+            <FirmaDigital
+                label="Firma"
+                value=""
+                onChange={vi.fn()}
+                permitirFirmaGuardada
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Usar mi firma' }),
+        );
+        await userEvent.keyboard('{Escape}');
+
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('no ofrece la firma guardada en las firmas de la familia', () => {
@@ -98,7 +162,7 @@ describe('firma en pantalla', () => {
     });
 
     it('sin firma guardada invita a cargarla en el perfil', () => {
-        pagina.firmaGuardada = false;
+        pagina.firmas = [];
         render(
             <FirmaDigital
                 label="Firma"

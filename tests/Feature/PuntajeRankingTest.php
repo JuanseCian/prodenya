@@ -56,7 +56,8 @@ test('administrators and coordinators can see the accumulated ranking', function
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('estadisticas/ranking')
-            ->where('participantes', 2)
+            ->where('periodo.periodo', 'mes')
+            ->has('ranking', 2)
             ->where('ranking.0.nombre', 'Ana Primero')
             ->where('ranking.0.puntos', 8)
             ->where('ranking.1.nombre', 'Bruno Segundo')

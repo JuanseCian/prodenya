@@ -35,6 +35,12 @@ export interface DerivacionResumen {
     destinatario: string | null;
     solicitante: string | null;
     motivo_rechazo: string | null;
+    rechazo_valoracion?: 'valido' | 'invalido' | 'pendiente' | null;
+}
+
+export interface MotivoRechazo {
+    codigo: string;
+    etiqueta: string;
 }
 
 export interface ResponsableCaso {
@@ -66,8 +72,22 @@ interface Props {
     maxResponsables: number;
     /** Derivación que se resalta y se muestra al abrir (por ejemplo, la de una notificación). */
     destacadaId?: number | null;
+    motivosRechazo?: MotivoRechazo[];
+    /** Admin y coordinación revisan si un rechazo es válido. */
+    puedeValorar?: boolean;
     fontHeading: string;
 }
+
+const VALORACIONES: Record<string, { label: string; className: string }> = {
+    valido: { label: 'Motivo válido', className: 'text-[#2F6B4F]' },
+    invalido: { label: 'Motivo no válido', className: 'text-[#9B4553]' },
+    pendiente: {
+        label: 'Pendiente de revisión',
+        className: 'text-[#8A5D10]',
+    },
+};
+
+const MOTIVO_OTRO = 'otro';
 
 const ESTADOS: Record<
     string,
@@ -149,18 +169,30 @@ function Plazo({ derivacion }: { derivacion: DerivacionResumen }) {
     );
 }
 
-function TarjetaDerivacion({
+export function TarjetaDerivacion({
     derivacion,
     destacada,
     esDestinatario,
+    motivosRechazo = [],
+    puedeValorar = false,
 }: {
     derivacion: DerivacionResumen;
     destacada: boolean;
     esDestinatario: boolean;
+    motivosRechazo?: MotivoRechazo[];
+    puedeValorar?: boolean;
 }) {
     const [rechazando, setRechazando] = useState(false);
+    const [motivoCodigo, setMotivoCodigo] = useState('');
     const [motivoRechazo, setMotivoRechazo] = useState('');
+    const [errores, setErrores] = useState<Record<string, string>>({});
     const [enviando, setEnviando] = useState(false);
+    const esOtro = motivoCodigo === MOTIVO_OTRO;
+    const puedeConfirmar =
+        motivoCodigo !== '' && (!esOtro || motivoRechazo.trim() !== '');
+    const valoracion = derivacion.rechazo_valoracion
+        ? VALORACIONES[derivacion.rechazo_valoracion]
+        : null;
     const estado = ESTADOS[derivacion.estado] ?? ESTADOS.cancelada;
     const pendiente = derivacion.estado === 'pendiente';
     const referencia = useRef<HTMLElement>(null);
@@ -177,12 +209,33 @@ function TarjetaDerivacion({
     const enviar = (tipo: 'aceptar' | 'rechazar') => {
         router.patch(
             derivacionesRoutes[tipo].url(derivacion.id),
-            tipo === 'rechazar' ? { motivo_rechazo: motivoRechazo.trim() } : {},
+            tipo === 'rechazar'
+                ? {
+                      motivo_rechazo_codigo: motivoCodigo,
+                      motivo_rechazo: esOtro ? motivoRechazo.trim() : '',
+                  }
+                : {},
             {
                 preserveScroll: true,
                 onStart: () => setEnviando(true),
                 onFinish: () => setEnviando(false),
-                onSuccess: () => setRechazando(false),
+                onError: (nuevos) => setErrores(nuevos),
+                onSuccess: () => {
+                    setErrores({});
+                    setRechazando(false);
+                },
+            },
+        );
+    };
+
+    const valorar = (nueva: 'valido' | 'invalido') => {
+        router.patch(
+            derivacionesRoutes.valorar.url(derivacion.id),
+            { valoracion: nueva },
+            {
+                preserveScroll: true,
+                onStart: () => setEnviando(true),
+                onFinish: () => setEnviando(false),
             },
         );
     };
@@ -247,10 +300,50 @@ function TarjetaDerivacion({
             )}
 
             {derivacion.motivo_rechazo && (
-                <p className="mt-3 rounded-lg bg-[#FCF1F3] px-3 py-2.5 text-sm leading-6 text-[#9B4553]">
-                    <span className="font-semibold">Motivo del rechazo:</span>{' '}
-                    {derivacion.motivo_rechazo}
-                </p>
+                <div className="mt-3 rounded-lg bg-[#FCF1F3] px-3 py-2.5 text-sm leading-6 text-[#9B4553]">
+                    <p>
+                        <span className="font-semibold">
+                            Motivo del rechazo:
+                        </span>{' '}
+                        {derivacion.motivo_rechazo}
+                    </p>
+                    {valoracion && (
+                        <p
+                            className={`mt-1 text-xs font-semibold ${valoracion.className}`}
+                        >
+                            {valoracion.label}
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {puedeValorar && derivacion.estado === 'rechazada' && (
+                <div
+                    role="group"
+                    aria-label="Valoración del rechazo"
+                    className="mt-3 flex flex-wrap items-center gap-2 text-xs"
+                >
+                    <span className="text-[#616c7c]">
+                        ¿El motivo es válido?
+                    </span>
+                    {(['valido', 'invalido'] as const).map((opcion) => (
+                        <button
+                            key={opcion}
+                            type="button"
+                            onClick={() => valorar(opcion)}
+                            disabled={
+                                enviando ||
+                                derivacion.rechazo_valoracion === opcion
+                            }
+                            aria-pressed={
+                                derivacion.rechazo_valoracion === opcion
+                            }
+                            className="inline-flex h-11 items-center rounded-lg border border-[#DCE3DF] bg-white px-3 font-semibold text-[#2C4A5E] transition hover:bg-[#F3F5F4] disabled:opacity-100 aria-pressed:border-[#2C4A5E] aria-pressed:bg-[#EEF3F6] sm:h-8"
+                        >
+                            {opcion === 'valido' ? 'Válido' : 'No válido'}
+                        </button>
+                    ))}
+                </div>
             )}
 
             {pendiente && esDestinatario && !rechazando && (
@@ -284,28 +377,58 @@ function TarjetaDerivacion({
                         enviar('rechazar');
                     }}
                 >
-                    <label
-                        htmlFor={`motivo-rechazo-${derivacion.id}`}
-                        className="text-xs font-semibold text-[#2C4A5E]"
-                    >
-                        ¿Por qué rechazás la derivación?
-                    </label>
-                    <textarea
-                        id={`motivo-rechazo-${derivacion.id}`}
-                        value={motivoRechazo}
-                        onChange={(event) =>
-                            setMotivoRechazo(event.target.value)
-                        }
-                        rows={3}
-                        required
-                        autoFocus
-                        className="w-full rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-base text-[#2B2F36] outline-none focus:border-[#2C4A5E] sm:text-sm"
-                        placeholder="Quien derivó va a ver este motivo."
-                    />
+                    <fieldset className="grid gap-1">
+                        <legend className="mb-1 text-xs font-semibold text-[#2C4A5E]">
+                            ¿Por qué rechazás la derivación?
+                        </legend>
+                        {motivosRechazo.map((motivo) => (
+                            <label
+                                key={motivo.codigo}
+                                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm text-[#2B2F36] hover:bg-[#F6F8F7] sm:min-h-9"
+                            >
+                                <input
+                                    type="radio"
+                                    name={`motivo-rechazo-codigo-${derivacion.id}`}
+                                    value={motivo.codigo}
+                                    checked={motivoCodigo === motivo.codigo}
+                                    onChange={() =>
+                                        setMotivoCodigo(motivo.codigo)
+                                    }
+                                    className="size-4 accent-[#2C4A5E]"
+                                />
+                                {motivo.etiqueta}
+                            </label>
+                        ))}
+                    </fieldset>
+                    <InputError message={errores.motivo_rechazo_codigo} />
+                    {esOtro && (
+                        <>
+                            <label
+                                htmlFor={`motivo-rechazo-${derivacion.id}`}
+                                className="text-xs font-semibold text-[#2C4A5E]"
+                            >
+                                Explicación
+                            </label>
+                            <textarea
+                                id={`motivo-rechazo-${derivacion.id}`}
+                                value={motivoRechazo}
+                                onChange={(event) =>
+                                    setMotivoRechazo(event.target.value)
+                                }
+                                rows={3}
+                                required
+                                autoFocus
+                                maxLength={1000}
+                                className="w-full rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-base text-[#2B2F36] outline-none focus:border-[#2C4A5E] sm:text-sm"
+                                placeholder="Coordinación revisa este motivo."
+                            />
+                            <InputError message={errores.motivo_rechazo} />
+                        </>
+                    )}
                     <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                         <button
                             type="submit"
-                            disabled={enviando || !motivoRechazo.trim()}
+                            disabled={enviando || !puedeConfirmar}
                             className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#9B4553] px-4 text-sm font-semibold text-white transition hover:bg-[#843845] disabled:opacity-60 sm:h-9"
                         >
                             Confirmar rechazo
@@ -335,6 +458,8 @@ export default function LegajoDerivacionesDialog({
     puedeIniciar,
     maxResponsables,
     destacadaId = null,
+    motivosRechazo = [],
+    puedeValorar = false,
     fontHeading,
 }: Props) {
     const alcanzoMaximo = responsables.length >= maxResponsables;
@@ -560,6 +685,8 @@ export default function LegajoDerivacionesDialog({
                                             derivacion.destinatario_id ===
                                             usuarioActualId
                                         }
+                                        motivosRechazo={motivosRechazo}
+                                        puedeValorar={puedeValorar}
                                     />
                                 ))}
                             </div>

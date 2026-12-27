@@ -197,30 +197,39 @@
 
                     @if (auth()->user()->esAdmin())
                         <section class="users-detail-section">
-                            <h3>Firma electrónica</h3>
+                            <h3>Firmas electrónicas</h3>
                             <div class="users-action-box">
-                                <div class="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 p-2">
-                                    @if ($seleccionado->firma_path)
-                                        <img src="{{ route('admin.usuarios.firma', ['user' => $seleccionado, 'v' => $seleccionado->firma_actualizada_en?->timestamp]) }}" alt="Firma de {{ $seleccionado->name }}" class="max-h-20 w-auto max-w-full object-contain">
-                                    @else
-                                        <p class="text-xs text-slate-500">Sin firma guardada.</p>
-                                    @endif
-                                </div>
-                                <form method="POST" action="{{ route('admin.usuarios.firma.update', $seleccionado) }}" enctype="multipart/form-data" class="mt-3 grid gap-2">
-                                    @csrf
-                                    <label class="grid gap-1 text-xs font-bold text-slate-600">
-                                        {{ $seleccionado->firma_path ? 'Reemplazar firma' : 'Cargar firma' }}
-                                        <input type="file" name="firma" accept="image/png,image/jpeg" required class="min-w-0 text-xs font-normal text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2 file:py-1.5 file:text-xs file:font-semibold">
-                                    </label>
-                                    <span class="text-[length:calc(11px_+_2px)] font-normal text-slate-500">PNG o JPG · máximo 2 MB. Solo el usuario puede usarla al firmar.</span>
-                                    <button class="rounded-lg bg-[#2C4A5E] px-3 py-2 text-xs font-bold text-white hover:bg-[#173247]">Guardar firma</button>
-                                </form>
-                                @if ($seleccionado->firma_path)
-                                    <form method="POST" action="{{ route('admin.usuarios.firma.destroy', $seleccionado) }}" class="mt-2">
+                                @forelse ($seleccionado->firmas as $firma)
+                                    <div class="{{ $loop->first ? '' : 'mt-2' }} rounded-lg border border-slate-200">
+                                        <div class="flex min-h-20 items-center justify-center bg-slate-50 p-2">
+                                            <img src="{{ route('admin.usuarios.firmas.show', ['user' => $seleccionado, 'firma' => $firma]) }}" alt="Firma {{ $loop->iteration }} de {{ $seleccionado->name }}" class="max-h-16 w-auto max-w-full object-contain">
+                                        </div>
+                                        <form method="POST" action="{{ route('admin.usuarios.firmas.destroy', ['user' => $seleccionado, 'firma' => $firma]) }}" class="flex items-center justify-between gap-2 border-t border-slate-100 px-2 py-1.5">
+                                            @csrf
+                                            @method('DELETE')
+                                            <span class="text-xs text-slate-500">{{ $firma->origen === 'dibujo' ? 'Dibujada' : 'Foto' }} · {{ $firma->creado_en?->format('d/m/Y') }}</span>
+                                            <button class="rounded-md px-2 py-1 text-xs font-bold text-rose-700 hover:bg-rose-50">Quitar</button>
+                                        </form>
+                                    </div>
+                                @empty
+                                    <p class="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3 text-center text-xs text-slate-500">Sin firmas guardadas.</p>
+                                @endforelse
+
+                                @if ($seleccionado->firmas->count() < \App\Models\FirmaUsuario::MAXIMO_POR_USUARIO)
+                                    <form method="POST" action="{{ route('admin.usuarios.firmas.store', $seleccionado) }}" enctype="multipart/form-data" class="mt-3 grid gap-2">
                                         @csrf
-                                        @method('DELETE')
-                                        <button class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Quitar firma</button>
+                                        <label class="grid gap-1 text-xs font-bold text-slate-600">
+                                            Cargar firma
+                                            <input type="file" name="firma" accept="image/png,image/jpeg" required class="min-w-0 text-xs font-normal text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2 file:py-1.5 file:text-xs file:font-semibold">
+                                        </label>
+                                        @error('firma')
+                                            <span class="text-xs font-semibold text-rose-700">{{ $message }}</span>
+                                        @enderror
+                                        <span class="text-[length:calc(11px_+_2px)] font-normal text-slate-500">PNG o JPG · máximo 2 MB · hasta {{ \App\Models\FirmaUsuario::MAXIMO_POR_USUARIO }} firmas. Solo el usuario puede usarlas al firmar.</span>
+                                        <button class="rounded-lg bg-[#2C4A5E] px-3 py-2 text-xs font-bold text-white hover:bg-[#173247]">Guardar firma</button>
                                     </form>
+                                @else
+                                    <p class="mt-3 text-xs text-slate-500">Tiene {{ \App\Models\FirmaUsuario::MAXIMO_POR_USUARIO }} firmas, el máximo. Para cargar otra, quitá una.</p>
                                 @endif
                             </div>
                         </section>

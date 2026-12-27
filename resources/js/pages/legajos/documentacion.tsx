@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Download, Trash2, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
 
+import CampoArchivo from '@/components/campo-archivo';
 import ResumenErrores from '@/components/resumen-errores';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -102,6 +103,7 @@ export default function Documentacion({
         form.post(cudRoutes.store.url(legajo.id), {
             forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => form.reset('frente', 'dorso', 'recetas'),
         });
     };
 
@@ -354,58 +356,72 @@ export default function Documentacion({
                                         />
                                     </label>
                                     <div className="grid gap-4 sm:grid-cols-2">
-                                        <label className="grid gap-2 text-sm font-semibold text-[#2B2F36]">
-                                            Frente del CUD
-                                            <Input
-                                                type="file"
-                                                accept="application/pdf,image/jpeg,image/png"
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'frente',
-                                                        event.target
-                                                            .files?.[0] ?? null,
-                                                    )
-                                                }
-                                                className={`${inputClass} py-2`}
-                                            />
-                                        </label>
-                                        <label className="grid gap-2 text-sm font-semibold text-[#2B2F36]">
-                                            Dorso del CUD
-                                            <Input
-                                                type="file"
-                                                accept="application/pdf,image/jpeg,image/png"
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'dorso',
-                                                        event.target
-                                                            .files?.[0] ?? null,
-                                                    )
-                                                }
-                                                className={`${inputClass} py-2`}
-                                            />
-                                        </label>
-                                    </div>
-                                    <label className="grid gap-2 text-sm font-semibold text-[#2B2F36]">
-                                        Recetas{' '}
-                                        <span className="text-xs font-normal text-[#616c7c]">
-                                            Opcional. Podés elegir varias.
-                                        </span>
-                                        <Input
-                                            type="file"
-                                            multiple
+                                        <CampoArchivo
+                                            label="Frente del CUD"
                                             accept="application/pdf,image/jpeg,image/png"
-                                            onChange={(event) =>
+                                            formatos="PDF, JPG o PNG · hasta 20 MB"
+                                            archivos={
+                                                form.data.frente
+                                                    ? [form.data.frente]
+                                                    : []
+                                            }
+                                            onCambiar={(archivos) =>
                                                 form.setData(
-                                                    'recetas',
-                                                    Array.from(
-                                                        event.target.files ??
-                                                            [],
-                                                    ),
+                                                    'frente',
+                                                    archivos[0] ?? null,
                                                 )
                                             }
-                                            className={`${inputClass} py-2`}
+                                            subiendo={form.processing}
+                                            progreso={
+                                                form.progress?.percentage ??
+                                                null
+                                            }
+                                            error={form.errors.frente}
+                                            compacto
                                         />
-                                    </label>
+                                        <CampoArchivo
+                                            label="Dorso del CUD"
+                                            accept="application/pdf,image/jpeg,image/png"
+                                            formatos="PDF, JPG o PNG · hasta 20 MB"
+                                            archivos={
+                                                form.data.dorso
+                                                    ? [form.data.dorso]
+                                                    : []
+                                            }
+                                            onCambiar={(archivos) =>
+                                                form.setData(
+                                                    'dorso',
+                                                    archivos[0] ?? null,
+                                                )
+                                            }
+                                            subiendo={form.processing}
+                                            progreso={
+                                                form.progress?.percentage ??
+                                                null
+                                            }
+                                            error={form.errors.dorso}
+                                            compacto
+                                        />
+                                    </div>
+                                    <CampoArchivo
+                                        label="Recetas (opcional, hasta 10)"
+                                        accept="application/pdf,image/jpeg,image/png"
+                                        formatos="PDF, JPG o PNG · hasta 20 MB cada una"
+                                        multiple
+                                        archivos={form.data.recetas}
+                                        onCambiar={(archivos) =>
+                                            form.setData(
+                                                'recetas',
+                                                archivos.slice(0, 10),
+                                            )
+                                        }
+                                        subiendo={form.processing}
+                                        progreso={
+                                            form.progress?.percentage ?? null
+                                        }
+                                        error={form.errors.recetas}
+                                        compacto
+                                    />
                                     <div className="flex justify-end">
                                         <Button
                                             type="submit"

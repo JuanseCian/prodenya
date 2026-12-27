@@ -12,7 +12,11 @@ import {
     GraficoTendencia,
     GraficoBarrasApiladas,
 } from '@/components/estadisticas-graficos';
-import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import {
+    FilaIndicadores,
+    Indicador,
+} from '@/components/estadisticas-indicadores';
+import { crearComparador } from '@/components/estadisticas-kpi';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
@@ -77,36 +81,32 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                 filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
                 <StatsPage>
-                    <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                        <EstadisticaKpi
+                    <FilaIndicadores etiqueta="Indicadores" columnas={4}>
+                        <Indicador
                             label="En seguimiento"
                             value={props.kpis.enSeguimiento}
                             detail="Legajos abiertos hoy"
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Aperturas"
                             value={props.kpis.aperturas}
                             detail="En el período"
                             delta={delta('aperturas')}
                             deltaLabel={deltaLabel}
-                            serie={props.legajosPorPeriodo}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Cierres"
                             value={props.kpis.cierres}
                             detail="En el período"
-                            tone="green"
                             delta={delta('cierres')}
                             deltaLabel={deltaLabel}
-                            serie={props.bajasPorPeriodo}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Riesgo crítico"
                             value={props.kpis.casosRiesgoCritico}
                             detail={`${props.kpis.casosSinAsignar.toLocaleString('es-AR')} sin profesional asignado`}
-                            tone="red"
                         />
-                    </section>
+                    </FilaIndicadores>
 
                     <EstadisticasDetalle pagina="legajos" datos={props} />
 
@@ -132,10 +132,7 @@ export default function EstadisticasLegajos(props: EstadisticasData) {
                                 ]}
                             />
                         </StatsPanel>
-                        <StatsPanel
-                            title="Estado actual"
-                            description="Seleccioná un estado para filtrar"
-                        >
+                        <StatsPanel title="Estado actual">
                             <GraficoDona
                                 titulo="Estado actual de los legajos"
                                 items={estados}

@@ -473,7 +473,7 @@
             'items' => array_values(array_filter([
                 $esGestion ? ['label' => 'Usuarios', 'href' => route('admin.usuarios.index'), 'icon' => 'bi-person-gear', 'active' => request()->routeIs('admin.usuarios.*'), 'badge' => $usuariosPendientes] : null,
                 $esGestion ? ['label' => 'Avisos', 'href' => route('admin.avisos.index'), 'icon' => 'bi-megaphone', 'active' => request()->routeIs('admin.avisos.*')] : null,
-                $esGestion && Route::has('estadisticas.ranking') ? ['label' => 'Ranking', 'href' => route('estadisticas.ranking'), 'icon' => 'bi-trophy', 'active' => request()->routeIs('estadisticas.ranking')] : null,
+                $esGestion && Route::has('estadisticas.ranking') ? ['label' => 'Puntaje', 'href' => route('estadisticas.ranking'), 'icon' => 'bi-trophy', 'active' => request()->routeIs('estadisticas.ranking*')] : null,
             ])),
         ],
         [

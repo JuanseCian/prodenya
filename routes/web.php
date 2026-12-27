@@ -33,9 +33,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->get('/agenda', 'agenda')->name('.agenda');
         });
 
-    Route::middleware('rol:admin,coordinador')
-        ->get('/estadisticas/ranking', [PuntajeController::class, 'index'])
-        ->name('estadisticas.ranking');
+    Route::middleware('rol:admin,coordinador')->group(function () {
+        Route::get('/estadisticas/ranking', [PuntajeController::class, 'index'])->name('estadisticas.ranking');
+        Route::get('/estadisticas/ranking/{usuario}', [PuntajeController::class, 'show'])
+            ->name('estadisticas.ranking.integrante')
+            ->whereNumber('usuario');
+    });
 });
 
 Route::middleware(['auth', 'verified'])
@@ -46,9 +49,11 @@ Route::middleware(['auth', 'verified'])
             Route::get('home', AdminHomeController::class)->name('home');
             Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
             Route::put('usuarios/{user}/secciones-legajo', [AdminUserController::class, 'updateLegajoSecciones'])->whereNumber('user')->name('usuarios.secciones-legajo');
-            Route::get('usuarios/{user}/firma', [FirmaUsuarioController::class, 'mostrar'])->whereNumber('user')->name('usuarios.firma');
-            Route::post('usuarios/{user}/firma', [FirmaUsuarioController::class, 'actualizar'])->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.firma.update');
-            Route::delete('usuarios/{user}/firma', [FirmaUsuarioController::class, 'borrar'])->whereNumber('user')->name('usuarios.firma.destroy');
+            Route::scopeBindings()->group(function () {
+                Route::get('usuarios/{user}/firmas/{firma}', [FirmaUsuarioController::class, 'mostrar'])->whereNumber(['user', 'firma'])->name('usuarios.firmas.show');
+                Route::delete('usuarios/{user}/firmas/{firma}', [FirmaUsuarioController::class, 'borrar'])->whereNumber(['user', 'firma'])->name('usuarios.firmas.destroy');
+            });
+            Route::post('usuarios/{user}/firmas', [FirmaUsuarioController::class, 'agregar'])->whereNumber('user')->middleware('throttle:20,1')->name('usuarios.firmas.store');
         });
 
         Route::middleware('rol:admin,coordinador')->group(function () {

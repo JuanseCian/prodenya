@@ -45,6 +45,7 @@ import type { MarcasGenero } from '@/components/genero-marcas';
 import InputError from '@/components/input-error';
 import IntervencionDesplegable from '@/components/intervencion-desplegable';
 import LegajoDerivacionesDialog from '@/components/legajo-derivaciones-dialog';
+import type { MotivoRechazo } from '@/components/legajo-derivaciones-dialog';
 import MedidasAbrigoModule from '@/components/medidas-abrigo-module';
 import type { MedidaAbrigoResumen } from '@/components/medidas-abrigo-module';
 import ProblematicaLegajo from '@/components/problematica-legajo';
@@ -189,6 +190,8 @@ interface Props {
     intervenciones?: Intervencion[];
     puedeGestionarIntervenciones?: boolean;
     puedeIniciarDerivaciones?: boolean;
+    puedeValorarRechazos?: boolean;
+    motivosRechazo?: MotivoRechazo[];
     puedeEditarLegajo?: boolean;
     puedeCambiarEstado?: boolean;
     puedeExportarWord?: boolean;
@@ -275,6 +278,8 @@ export default function LegajoShow({
     intervenciones = [],
     puedeGestionarIntervenciones = false,
     puedeIniciarDerivaciones = false,
+    puedeValorarRechazos = false,
+    motivosRechazo = [],
     puedeEditarLegajo = false,
     puedeCambiarEstado = false,
     puedeExportarWord = false,
@@ -1633,6 +1638,8 @@ export default function LegajoShow({
                                 puedeIniciar={puedeIniciarDerivaciones}
                                 maxResponsables={MAX_RESPONSABLES_ACTIVOS}
                                 destacadaId={derivacionDestacada}
+                                motivosRechazo={motivosRechazo}
+                                puedeValorar={puedeValorarRechazos}
                                 fontHeading={FONT_HEADING}
                             />
                         )}

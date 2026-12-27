@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Notifications\RegistroUsuarioNotification;
 use Illuminate\Auth\Events\Verified;
@@ -22,7 +21,6 @@ class RegisteredUserController extends Controller
     public function create(Request $request): View
     {
         return view('auth.access', [
-            'teamInvitation' => $this->teamInvitation($request),
             'showRegister' => true,
         ]);
     }
@@ -106,28 +104,5 @@ class RegisteredUserController extends Controller
         }
 
         return view('auth.registration-verified', compact('user'));
-    }
-
-    private function teamInvitation(Request $request): ?array
-    {
-        $invitationCode = $request->query('invitation');
-
-        if (! is_string($invitationCode)) {
-            return null;
-        }
-
-        $invitation = TeamInvitation::query()
-            ->with('team')
-            ->where('code', $invitationCode)
-            ->whereNull('accepted_at')
-            ->where(fn ($query) => $query
-                ->whereNull('expires_at')
-                ->orWhere('expires_at', '>=', now()))
-            ->first();
-
-        return $invitation ? [
-            'code' => $invitation->code,
-            'teamName' => $invitation->team->name,
-        ] : null;
     }
 }

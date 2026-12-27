@@ -7,6 +7,7 @@ use App\Models\AuditoriaEvento;
 use App\Models\Legajo;
 use App\Models\ReunaCarga;
 use App\Services\ConversorPdfService;
+use App\Services\PuntajeService;
 use App\Services\Reuna\ReunaDocumento;
 use App\Services\Reuna\ReunaDocumentosService;
 use App\Services\Reuna\ReunaFichaService;
@@ -30,6 +31,7 @@ class ReunaController extends Controller
     public function __construct(
         private readonly ReunaDocumentosService $documentos,
         private readonly ReunaPendientesService $pendientes,
+        private readonly PuntajeService $puntaje,
     ) {}
 
     public function legajo(Request $request, Legajo $legajo, ReunaFichaService $fichas, ConversorPdfService $conversor): Response
@@ -274,6 +276,17 @@ class ReunaController extends Controller
         }
 
         $ahora = now();
+        $yaCargados = ReunaCarga::query()
+            ->where(function ($query) use ($legajosPorClave): void {
+                foreach (array_keys($legajosPorClave) as $clave) {
+                    [$tipo, $id] = explode('-', $clave, 2);
+                    $query->orWhere(fn ($fila) => $fila->where('tipo', $tipo)->where('cargable_id', (int) $id));
+                }
+            })
+            ->get(['tipo', 'cargable_id'])
+            ->map(fn (ReunaCarga $carga) => "{$carga->tipo}-{$carga->cargable_id}")
+            ->all();
+
         ReunaCarga::query()->insertOrIgnore(collect($legajosPorClave)
             ->map(function (int $legajoId, string $clave) use ($usuario, $ahora) {
                 [$tipo, $id] = explode('-', $clave, 2);
@@ -290,6 +303,13 @@ class ReunaController extends Controller
             ->all());
 
         $legajos = Legajo::query()->whereKey(array_unique($legajosPorClave))->get()->keyBy('id');
+
+        collect($legajosPorClave)
+            ->except($yaCargados)
+            ->each(function (int $legajoId, string $clave) use ($usuario, $legajos): void {
+                [$tipo, $id] = explode('-', $clave, 2);
+                $this->puntaje->registrarCargaReuna($usuario, $tipo, (int) $id, $legajos->get($legajoId));
+            });
         collect($legajosPorClave)
             ->groupBy(fn (int $legajoId) => $legajoId, preserveKeys: true)
             ->each(fn (Collection $claves, int $legajoId) => AuditoriaEvento::registrar(
@@ -316,7 +336,12 @@ class ReunaController extends Controller
         $borradas = ReunaCarga::query()->where('tipo', $tipo)->where('cargable_id', $id)->delete();
 
         if ($borradas > 0) {
-            AuditoriaEvento::registrar('reuna.desmarcado', Legajo::find($legajoId), null, ['items' => ["{$tipo}-{$id}"]]);
+            $legajo = Legajo::find($legajoId);
+            AuditoriaEvento::registrar('reuna.desmarcado', $legajo, null, ['items' => ["{$tipo}-{$id}"]]);
+
+            if ($legajo) {
+                $this->puntaje->revertirCargaReuna($tipo, $id, $legajo);
+            }
         }
 
         $this->pendientes->olvidarContador($usuario);

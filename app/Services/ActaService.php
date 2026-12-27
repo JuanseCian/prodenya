@@ -216,7 +216,8 @@ class ActaService
             $this->asentarEnLegajo($acta, $legajo, $usuario, $intervencion, $rutas, $grupoCopiaId, $intervencionOrigenId);
         }
 
-        $this->puntaje->registrarActa($acta, $usuario);
+        $acta->unsetRelation('intervencion');
+        $this->puntaje->registrarActa($acta, $this->responsableDe($acta) ?? $usuario);
 
         AuditoriaEvento::registrar('acta.creada', $acta, null, $acta->only(['tipo', 'legajo_id', 'intervencion_id', 'firmado']));
 
@@ -378,6 +379,8 @@ class ActaService
 
         AuditoriaEvento::registrar('acta.actualizada', $acta, $anterior, $acta->only(['titulo', 'fecha', 'firmado']));
 
+        $this->puntaje->registrarActaFirmada($acta, $this->responsableDe($acta) ?? $usuario);
+
         return $acta;
     }
 
@@ -401,7 +404,8 @@ class ActaService
             ]);
 
             $this->asentarEnLegajo($acta, $legajo, $usuario, null, $rutas);
-            $this->puntaje->registrarActaVinculada($acta, $usuario);
+            $acta->unsetRelation('intervencion');
+            $this->puntaje->registrarActaVinculada($acta, $this->responsableDe($acta) ?? $usuario);
 
             AuditoriaEvento::registrar('acta.vinculada', $acta, null, ['legajo_id' => $legajo->id, 'intervencion_id' => $acta->intervencion_id]);
 

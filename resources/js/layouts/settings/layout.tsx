@@ -1,11 +1,10 @@
 import { Link } from '@inertiajs/react';
-import { KeyRound, UserRound, UsersRound } from 'lucide-react';
+import { KeyRound, UserRound } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import { index as teamsIndex } from '@/routes/teams';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -18,11 +17,6 @@ const sidebarNavItems: NavItem[] = [
         title: 'Seguridad',
         href: editSecurity(),
         icon: KeyRound,
-    },
-    {
-        title: 'Equipos',
-        href: teamsIndex(),
-        icon: UsersRound,
     },
 ];
 

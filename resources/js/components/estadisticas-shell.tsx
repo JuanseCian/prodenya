@@ -82,7 +82,7 @@ const modulos: Array<{
     },
     {
         key: 'ranking',
-        label: 'Ranking de gestión',
+        label: 'Puntaje',
         href: estadisticas.ranking.url(),
         icon: Trophy,
     },
@@ -162,10 +162,9 @@ export default function EstadisticasShell({
         setMenuMovil(true);
     };
 
-    /** Acción de la sidebar con el mismo formato que los módulos: ícono en círculo y texto. */
-    const claseAccion = `group flex h-[42px] w-full items-center gap-3 rounded-l-3xl pl-3.5 text-left text-[0.88rem] font-medium whitespace-nowrap text-[var(--bi-icon)] transition hover:text-[var(--bi-blue)] ml-3`;
-    const circuloAccion =
-        'grid size-[34px] shrink-0 place-items-center rounded-full bg-[var(--bi-icon-bg)] transition group-hover:bg-[var(--bi-icon-hover)] group-hover:text-[var(--bi-blue)]';
+    /** Acción de la sidebar con el mismo formato que los módulos: ícono y texto. */
+    const claseAccion = `flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm whitespace-nowrap text-[var(--bi-muted)] transition hover:bg-[var(--bi-body)] hover:text-[var(--bi-ink)] ${compacta ? 'lg:justify-center lg:px-0' : ''}`;
+    const circuloAccion = 'grid size-5 shrink-0 place-items-center';
     const textoColapsable = compacta ? 'lg:hidden' : '';
 
     return (
@@ -251,7 +250,7 @@ export default function EstadisticasShell({
                     </button>
                 </div>
 
-                <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
+                <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2">
                     {visibles.map((modulo) => {
                         const Icon = modulo.icon;
                         const activo = active === modulo.key;
@@ -263,14 +262,12 @@ export default function EstadisticasShell({
                                 onClick={() => setMenuMovil(false)}
                                 title={compacta ? modulo.label : undefined}
                                 aria-current={activo ? 'page' : undefined}
-                                className={`group relative flex items-center gap-3 rounded-l-3xl py-1.5 text-[0.92rem] font-medium whitespace-nowrap transition ${activo ? 'ml-0 bg-[var(--bi-blue-soft)] pl-4 font-semibold text-[var(--bi-blue)]' : 'ml-3 pl-3.5 text-[var(--bi-icon)] hover:text-[var(--bi-blue)]'}`}
+                                className={`relative flex min-h-10 items-center gap-3 rounded-md px-3 text-sm whitespace-nowrap transition ${compacta ? 'lg:justify-center lg:px-0' : ''} ${activo ? 'bg-[var(--bi-blue-soft)] font-semibold text-[var(--bi-blue)]' : 'text-[var(--bi-muted)] hover:bg-[var(--bi-body)] hover:text-[var(--bi-ink)]'}`}
                             >
                                 {activo && (
-                                    <span className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-[var(--bi-blue)]" />
+                                    <span className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-[var(--bi-blue)]" />
                                 )}
-                                <span
-                                    className={`grid size-[38px] shrink-0 place-items-center rounded-full transition ${activo ? 'bg-[var(--bi-blue)] text-white shadow-[0_4px_12px_rgba(30,112,228,0.3)]' : 'bg-[var(--bi-icon-bg)] text-[var(--bi-icon)] group-hover:bg-[var(--bi-icon-hover)] group-hover:text-[var(--bi-blue)]'}`}
-                                >
+                                <span className="grid size-5 shrink-0 place-items-center">
                                     <Icon
                                         size={18}
                                         strokeWidth={1.8}
@@ -286,7 +283,7 @@ export default function EstadisticasShell({
                 </nav>
 
                 <div
-                    className="flex flex-col gap-0.5 border-t border-[var(--bi-line)] pt-3"
+                    className="flex flex-col gap-0.5 border-t border-[var(--bi-line)] px-2 pt-3"
                     aria-label="Acciones"
                 >
                     {filtros && (
@@ -297,9 +294,7 @@ export default function EstadisticasShell({
                                 title={compacta ? 'Exportar' : undefined}
                                 className={claseAccion}
                             >
-                                <span
-                                    className={`${circuloAccion} text-emerald-700`}
-                                >
+                                <span className={circuloAccion}>
                                     <FileSpreadsheet
                                         size={16}
                                         aria-hidden="true"
@@ -322,18 +317,18 @@ export default function EstadisticasShell({
                         </span>
                         <span className={textoColapsable}>Imprimir</span>
                     </button>
-                    <div className="mt-2 px-3">
-                        <a
-                            href="/"
-                            title={compacta ? 'Volver al inicio' : undefined}
-                            className={`flex h-10 items-center gap-2 rounded-xl bg-[#A84635]/10 px-3 text-sm font-semibold text-[#A84635] transition hover:bg-[#A84635]/15 ${compacta ? 'lg:justify-center lg:px-0' : ''}`}
-                        >
+                    <a
+                        href="/"
+                        title={compacta ? 'Volver al inicio' : undefined}
+                        className={claseAccion}
+                    >
+                        <span className={circuloAccion}>
                             <LogOut size={16} aria-hidden="true" />
-                            <span className={textoColapsable}>
-                                Volver al inicio
-                            </span>
-                        </a>
-                    </div>
+                        </span>
+                        <span className={textoColapsable}>
+                            Volver al inicio
+                        </span>
+                    </a>
                 </div>
             </aside>
 

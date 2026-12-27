@@ -9,7 +9,10 @@ import {
     GraficoTendencia,
 } from '@/components/estadisticas-graficos';
 import type { Serie } from '@/components/estadisticas-graficos';
-import { EstadisticaKpi } from '@/components/estadisticas-kpi';
+import {
+    FilaIndicadores,
+    Indicador,
+} from '@/components/estadisticas-indicadores';
 import { StatsPanel } from '@/components/estadisticas-panel';
 import type {
     DetalleEstadistico,
@@ -191,16 +194,11 @@ function Kpis({
     items: Array<[string, number, 'blue' | 'green' | 'neutral']>;
 }) {
     return (
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {items.map(([label, value, tone]) => (
-                <EstadisticaKpi
-                    key={label}
-                    label={label}
-                    value={value}
-                    tone={tone}
-                />
+        <FilaIndicadores etiqueta="Totales del detalle" columnas={4}>
+            {items.map(([label, value]) => (
+                <Indicador key={label} label={label} value={value} />
             ))}
-        </div>
+        </FilaIndicadores>
     );
 }
 

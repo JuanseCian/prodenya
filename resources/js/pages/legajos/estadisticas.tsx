@@ -158,7 +158,7 @@ function Tarjeta({
 }) {
     return (
         <section
-            className={`break-inside-avoid rounded-2xl border border-border bg-card p-5 sm:p-6 ${className}`}
+            className={`break-inside-avoid rounded-lg border border-border bg-card p-5 sm:p-6 ${className}`}
         >
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2
@@ -187,9 +187,7 @@ function Cifra({
 }) {
     return (
         <div className="px-5 py-5">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {label}
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">{label}</p>
             <p
                 className="mt-2 text-3xl font-semibold tracking-tight text-foreground tabular-nums"
                 style={{ fontFamily: FONT_HEADING }}
@@ -257,7 +255,7 @@ function Progreso({
 
 function Subtitulo({ children }: { children: ReactNode }) {
     return (
-        <h3 className="mb-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <h3 className="mb-4 text-xs font-medium text-muted-foreground">
             {children}
         </h3>
     );
@@ -367,7 +365,7 @@ export default function LegajoEstadisticas({
                         </p>
                     </header>
 
-                    <div className="grid grid-cols-2 divide-border overflow-hidden rounded-2xl border border-border bg-card sm:grid-cols-4 sm:divide-x [&>*]:border-border max-sm:[&>*:nth-child(-n+2)]:border-b">
+                    <div className="grid grid-cols-2 divide-border overflow-hidden rounded-lg border border-border bg-card sm:grid-cols-4 sm:divide-x [&>*]:border-border max-sm:[&>*:nth-child(-n+2)]:border-b">
                         <Cifra
                             label="Intervenciones"
                             valor={total}
@@ -431,8 +429,8 @@ export default function LegajoEstadisticas({
                     )}
 
                     {estadisticas.puntos_clave.length > 0 && (
-                        <section className="break-inside-avoid rounded-2xl bg-surface-soft px-5 py-5 sm:px-6">
-                            <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                        <section className="break-inside-avoid rounded-lg bg-surface-soft px-5 py-5 sm:px-6">
+                            <h2 className="text-xs font-medium text-muted-foreground">
                                 En resumen
                             </h2>
                             <ul className="mt-3 space-y-2">
@@ -701,7 +699,7 @@ export default function LegajoEstadisticas({
                     </div>
 
                     <section
-                        className="legajo-stats-legal break-inside-avoid rounded-2xl border border-border bg-surface-soft p-5 sm:p-6"
+                        className="legajo-stats-legal break-inside-avoid rounded-lg border border-border bg-surface-soft p-5 sm:p-6"
                         aria-labelledby="marco-normativo-titulo"
                     >
                         <h2
@@ -714,7 +712,7 @@ export default function LegajoEstadisticas({
                         <div className="mt-5 grid gap-6 md:grid-cols-2">
                             {marcoNormativo.leyes.map((ley) => (
                                 <article key={ley.numero}>
-                                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                    <p className="text-xs font-medium text-muted-foreground">
                                         {ley.jurisdiccion} · {ley.anio}
                                     </p>
                                     <h3 className="mt-1 text-sm font-semibold text-foreground">

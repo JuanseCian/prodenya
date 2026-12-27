@@ -10,11 +10,13 @@ use App\Models\Legajo;
 use App\Models\User;
 use App\Notifications\DerivacionCasoNotification;
 use App\Services\DerivacionNotificationService;
+use App\Services\PuntajeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class DerivacionCasoController extends Controller
@@ -84,18 +86,19 @@ class DerivacionCasoController extends Controller
         return back();
     }
 
-    public function aceptar(Request $request, DerivacionCaso $derivacion): RedirectResponse
+    public function aceptar(Request $request, DerivacionCaso $derivacion, PuntajeService $puntaje): RedirectResponse
     {
         $this->autorizarDestinatario($request, $derivacion);
         abort_unless($derivacion->estado === DerivacionCaso::ESTADO_PENDIENTE, 422, 'La derivación ya fue procesada.');
 
-        DB::transaction(function () use ($derivacion, $request): void {
+        DB::transaction(function () use ($derivacion, $request, $puntaje): void {
             $derivacion->update([
                 'estado' => DerivacionCaso::ESTADO_ACEPTADA,
                 'aceptada_en' => now(),
             ]);
 
             $this->aplicarResponsabilidad($derivacion, $request->user());
+            $puntaje->sincronizarDerivacion($derivacion);
             $this->notificarSolicitante(
                 $derivacion,
                 'derivacion_aceptada',
@@ -112,33 +115,86 @@ class DerivacionCasoController extends Controller
         return back();
     }
 
-    public function rechazar(Request $request, DerivacionCaso $derivacion): RedirectResponse
+    public function rechazar(Request $request, DerivacionCaso $derivacion, PuntajeService $puntaje): RedirectResponse
     {
         $this->autorizarDestinatario($request, $derivacion);
         abort_unless($derivacion->estado === DerivacionCaso::ESTADO_PENDIENTE, 422, 'La derivación ya fue procesada.');
 
         $datos = $request->validate([
-            'motivo_rechazo' => ['required', 'string', 'max:1000'],
+            'motivo_rechazo_codigo' => ['required', 'string', Rule::in(array_keys(DerivacionCaso::MOTIVOS_RECHAZO))],
+            'motivo_rechazo' => [
+                Rule::requiredIf($request->input('motivo_rechazo_codigo') === DerivacionCaso::MOTIVO_OTRO),
+                'nullable',
+                'string',
+                'max:1000',
+            ],
+        ], [
+            'motivo_rechazo_codigo.required' => 'Elegí el motivo del rechazo.',
+            'motivo_rechazo_codigo.in' => 'Elegí un motivo de la lista.',
+            'motivo_rechazo.required' => 'Explicá el motivo del rechazo.',
         ]);
 
-        DB::transaction(function () use ($derivacion, $datos, $request): void {
+        DB::transaction(function () use ($derivacion, $datos, $request, $puntaje): void {
             $derivacion->update([
                 'estado' => DerivacionCaso::ESTADO_RECHAZADA,
                 'rechazada_en' => now(),
-                'motivo_rechazo' => $datos['motivo_rechazo'],
+                'motivo_rechazo_codigo' => $datos['motivo_rechazo_codigo'],
+                'motivo_rechazo' => filled($datos['motivo_rechazo'] ?? null) ? trim($datos['motivo_rechazo']) : null,
+                'rechazo_valoracion' => DerivacionCaso::MOTIVOS_RECHAZO[$datos['motivo_rechazo_codigo']]['valoracion'],
             ]);
 
+            $puntaje->sincronizarDerivacion($derivacion);
             $this->notificarSolicitante(
                 $derivacion,
                 'derivacion_rechazada',
                 'Derivación rechazada',
-                "{$request->user()->name} rechazó la derivación del legajo {$derivacion->legajo->numero_legajo}.",
+                "{$request->user()->name} rechazó la derivación del legajo {$derivacion->legajo->numero_legajo}. Motivo: {$derivacion->textoRechazo()}.",
             );
         });
 
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'La derivación fue rechazada.',
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Coordinación revisa un rechazo («Otro» queda pendiente) o corrige la valoración de cualquiera.
+     */
+    public function valorar(Request $request, DerivacionCaso $derivacion, PuntajeService $puntaje): RedirectResponse
+    {
+        abort_unless($request->user()->tieneRol('admin', 'coordinador'), 403);
+        abort_unless($derivacion->estado === DerivacionCaso::ESTADO_RECHAZADA, 422, 'Solo se valoran derivaciones rechazadas.');
+
+        $datos = $request->validate([
+            'valoracion' => ['required', Rule::in([DerivacionCaso::VALORACION_VALIDO, DerivacionCaso::VALORACION_INVALIDO])],
+        ]);
+
+        $anterior = $derivacion->rechazo_valoracion;
+
+        DB::transaction(function () use ($derivacion, $datos, $request, $puntaje, $anterior): void {
+            $derivacion->update([
+                'rechazo_valoracion' => $datos['valoracion'],
+                'rechazo_revisado_por' => $request->user()->id,
+                'rechazo_revisado_en' => now(),
+            ]);
+
+            $puntaje->sincronizarDerivacion($derivacion);
+            AuditoriaEvento::registrar(
+                'derivacion.rechazo_valorado',
+                $derivacion->legajo,
+                ['derivacion_id' => $derivacion->id, 'valoracion' => $anterior],
+                ['derivacion_id' => $derivacion->id, 'valoracion' => $datos['valoracion']],
+            );
+        });
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $datos['valoracion'] === DerivacionCaso::VALORACION_VALIDO
+                ? 'El rechazo quedó como válido.'
+                : 'El rechazo quedó como no válido.',
         ]);
 
         return back();

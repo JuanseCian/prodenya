@@ -3,6 +3,7 @@ import { Download, HeartPulse, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import CampoArchivo from '@/components/campo-archivo';
 import { EnlaceReuna } from '@/components/reuna-carga';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -734,48 +735,44 @@ export default function CoberturaSaludModule({
                                 />
                             </label>
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <label className="grid gap-1 text-xs font-semibold text-[#2C4A5E]">
-                                    Credencial
-                                    <Input
-                                        type="file"
-                                        accept="application/pdf,image/jpeg,image/png"
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'credencial',
-                                                event.target.files?.[0] ?? null,
-                                            )
-                                        }
-                                        className={`${inputClass} py-2 text-xs`}
-                                    />
-                                </label>
-                                <label className="grid gap-1 text-xs font-semibold text-[#2C4A5E]">
-                                    Constancias{' '}
-                                    <span className="text-xs font-normal text-[#616c7c]">
-                                        Podés seleccionar varias.
-                                    </span>
-                                    <Input
-                                        type="file"
-                                        multiple
-                                        accept="application/pdf,image/jpeg,image/png"
-                                        onChange={(event) =>
-                                            form.setData(
-                                                'constancias',
-                                                Array.from(
-                                                    event.target.files ?? [],
-                                                ),
-                                            )
-                                        }
-                                        className={`${inputClass} py-2 text-xs`}
-                                    />
-                                </label>
-                            </div>
-                            {form.progress && (
-                                <progress
-                                    value={form.progress.percentage}
-                                    max="100"
-                                    className="h-2 w-full accent-[#6B8F71]"
+                                <CampoArchivo
+                                    label="Credencial"
+                                    accept="application/pdf,image/jpeg,image/png"
+                                    formatos="PDF, JPG o PNG · hasta 20 MB"
+                                    archivos={
+                                        form.data.credencial
+                                            ? [form.data.credencial]
+                                            : []
+                                    }
+                                    onCambiar={(archivos) =>
+                                        form.setData(
+                                            'credencial',
+                                            archivos[0] ?? null,
+                                        )
+                                    }
+                                    subiendo={form.processing}
+                                    progreso={form.progress?.percentage ?? null}
+                                    error={form.errors.credencial}
+                                    compacto
                                 />
-                            )}
+                                <CampoArchivo
+                                    label="Constancias (hasta 10)"
+                                    accept="application/pdf,image/jpeg,image/png"
+                                    formatos="PDF, JPG o PNG · hasta 20 MB cada una"
+                                    multiple
+                                    archivos={form.data.constancias}
+                                    onCambiar={(archivos) =>
+                                        form.setData(
+                                            'constancias',
+                                            archivos.slice(0, 10),
+                                        )
+                                    }
+                                    subiendo={form.processing}
+                                    progreso={form.progress?.percentage ?? null}
+                                    error={form.errors.constancias}
+                                    compacto
+                                />
+                            </div>
                             <div className="flex justify-end">
                                 <Button
                                     type="submit"

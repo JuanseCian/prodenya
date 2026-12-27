@@ -39,6 +39,9 @@ class PuntajeMovimiento extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');

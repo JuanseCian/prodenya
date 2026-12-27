@@ -12,7 +12,11 @@ import {
     GraficoTendencia,
     TablaDesglose,
 } from '@/components/estadisticas-graficos';
-import { EstadisticaKpi } from '@/components/estadisticas-kpi';
+
+import {
+    FilaIndicadores,
+    Indicador,
+} from '@/components/estadisticas-indicadores';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
@@ -117,38 +121,33 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                 filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
                 <StatsPage>
-                    <section
-                        aria-label="Totales"
-                        className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
-                    >
-                        <EstadisticaKpi
+                    <FilaIndicadores etiqueta="Totales" columnas={4}>
+                        <Indicador
                             label="Legajos activos"
                             value={totales.legajos}
                             detail="En algún momento del período"
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Abiertos"
                             value={totales.abiertos}
                             detail="Siguen en seguimiento"
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Cerrados"
                             value={totales.cerrados}
                             detail="Incluye archivados"
-                            tone="neutral"
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Intervenciones"
                             value={totales.intervenciones}
                             detail={`${numero(totales.intervencionesAbiertos)} en abiertos · ${numero(totales.intervencionesCerrados)} en cerrados`}
-                            tone="orange"
                         />
-                    </section>
+                    </FilaIndicadores>
 
                     <section className="grid gap-6 lg:grid-cols-[1fr_1.3fr] lg:items-start">
                         <StatsPanel
                             title="Legajos por problemática"
-                            description="Activos en el período · seleccioná una para ver el detalle"
+                            description="Activos en el período"
                         >
                             <GraficoBarrasApiladas
                                 titulo="Legajos por problemática, abiertos y cerrados"
@@ -240,7 +239,7 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                                     ? `Subproblemáticas de ${activa.nombre}`
                                     : 'Subproblemáticas más frecuentes'
                             }
-                            description="Legajos activos · seleccioná una barra para filtrar"
+                            description="Legajos activos"
                         >
                             <GraficoBarrasApiladas
                                 titulo="Legajos por subproblemática, abiertos y cerrados"
@@ -288,7 +287,6 @@ export default function EstadisticasProblematicas(props: EstadisticasData) {
                     {activa && (
                         <StatsPanel
                             title={`Resumen de ${activa.nombre} por subproblemática`}
-                            description="Seleccioná una subproblemática para filtrar"
                         >
                             <TablaDesglose
                                 titulo={`Resumen de ${activa.nombre} por subproblemática`}

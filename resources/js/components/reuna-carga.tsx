@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { CheckCircle2, FileArchive, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
+import EnlaceDescarga from '@/components/enlace-descarga';
 import legajoReunaRoutes from '@/routes/legajos/reuna';
 import cargasRoutes from '@/routes/reuna/cargas';
 
@@ -139,7 +140,7 @@ export function EnlaceReuna({
     const descripcion = `Descargar para REUNA${nombre ? `: ${nombre}` : ''}`;
 
     return (
-        <a
+        <EnlaceDescarga
             href={legajoReunaRoutes.documento.url({
                 legajo: legajoId,
                 tipo,
@@ -151,6 +152,6 @@ export function EnlaceReuna({
         >
             <FileArchive className="size-3.5" aria-hidden />
             REUNA
-        </a>
+        </EnlaceDescarga>
     );
 }

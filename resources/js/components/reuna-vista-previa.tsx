@@ -1,5 +1,6 @@
 import { Download, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
+import EnlaceDescarga from '@/components/enlace-descarga';
 
 import {
     Dialog,
@@ -94,13 +95,13 @@ function VistaPrevia({ documento }: { documento: DocumentoVistaPrevia }) {
                     <ExternalLink className="size-4" aria-hidden />
                     Abrir en otra pestaña
                 </a>
-                <a
+                <EnlaceDescarga
                     href={documento.urlDescarga}
                     className={`${boton} bg-[#2C4A5E] text-white hover:bg-[#233D4E]`}
                 >
                     <Download className="size-4" aria-hidden />
                     Descargar
-                </a>
+                </EnlaceDescarga>
             </footer>
         </>
     );

@@ -68,6 +68,9 @@ class Intervencion extends Model
         return $this->belongsTo(TipoIntervencion::class, 'tipo_intervencion_id');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function profesional(): BelongsTo
     {
         return $this->belongsTo(User::class, 'profesional_id');

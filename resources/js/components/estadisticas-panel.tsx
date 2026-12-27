@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Tarjeta de un gráfico o listado del panel, estilo Comunidad. */
+/** Bloque de un gráfico o listado: borde fino, título y, si hace falta, una aclaración breve. */
 export function StatsPanel({
     title,
     description,
@@ -15,10 +15,10 @@ export function StatsPanel({
     children: ReactNode;
 }) {
     return (
-        <section className={`stats-card min-w-0 p-4 sm:p-6 ${className}`}>
-            <header className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:mb-5 sm:gap-y-2">
+        <section className={`stats-card min-w-0 p-4 sm:p-5 ${className}`}>
+            <header className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:mb-4">
                 <div className="min-w-0">
-                    <h2 className="text-[0.95rem] font-bold text-[var(--bi-ink)]">
+                    <h2 className="text-sm font-semibold text-[var(--bi-ink)]">
                         {title}
                     </h2>
                     {description && (

@@ -3,7 +3,6 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Concerns\HasTeams;
 use App\Http\Controllers\UserAvatarController;
 use App\Notifications\MensajePrivadoNotification;
 use Database\Factories\UserFactory;
@@ -32,8 +31,6 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $profesion
  * @property string $email
  * @property string|null $avatar_path
- * @property string|null $firma_path
- * @property Carbon|null $firma_actualizada_en
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property int|null $rol_id
@@ -43,18 +40,14 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
- * @property int|null $current_team_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Rol|null $rol
- * @property-read Team|null $currentTeam
- * @property-read Collection<int, Team> $ownedTeams
- * @property-read Collection<int, Membership> $teamMemberships
- * @property-read Collection<int, Team> $teams
+ * @property-read Collection<int, FirmaUsuario> $firmas
  */
 // rol_id y activo NO son fillable a propósito: no deben poder asignarse
 // por mass assignment (por ejemplo desde un formulario de registro).
-#[Fillable(['name', 'email', 'password', 'dni', 'telefono', 'profesion', 'current_team_id', 'avatar_path'])]
+#[Fillable(['name', 'email', 'password', 'dni', 'telefono', 'profesion', 'avatar_path'])]
 #[Hidden(['password', 'avatar_path', 'firma_path', 'firma_actualizada_en', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -83,7 +76,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected $appends = ['avatar'];
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasTeams, MustVerifyEmailTrait, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, MustVerifyEmailTrait, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     protected function casts(): array
     {
@@ -93,7 +86,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'activo' => 'boolean',
             'ultimo_acceso' => 'datetime',
-            'firma_actualizada_en' => 'datetime',
             'aprobado_en' => 'datetime',
             'rechazado_en' => 'datetime',
             'suspendido_en' => 'datetime',
@@ -114,9 +106,22 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsTo(Rol::class, 'rol_id');
     }
 
+    /**
+     * @return HasMany<PuntajeMovimiento, $this>
+     */
     public function puntajeMovimientos(): HasMany
     {
         return $this->hasMany(PuntajeMovimiento::class, 'usuario_id');
+    }
+
+    /**
+     * Firmas electrónicas guardadas, de la más antigua a la más nueva.
+     *
+     * @return HasMany<FirmaUsuario, $this>
+     */
+    public function firmas(): HasMany
+    {
+        return $this->hasMany(FirmaUsuario::class, 'user_id')->orderBy('id');
     }
 
     /**

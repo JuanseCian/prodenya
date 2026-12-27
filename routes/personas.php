@@ -119,6 +119,8 @@ Route::middleware(['auth'])->group(function () {
             ->name('derivaciones.aceptar')->whereNumber('derivacion');
         Route::patch('/derivaciones/{derivacion}/rechazar', [DerivacionCasoController::class, 'rechazar'])
             ->name('derivaciones.rechazar')->whereNumber('derivacion');
+        Route::patch('/derivaciones/{derivacion}/valoracion', [DerivacionCasoController::class, 'valorar'])
+            ->name('derivaciones.valorar')->whereNumber('derivacion')->middleware('rol:admin,coordinador');
         Route::patch('/derivaciones/{derivacion}/cancelar', [DerivacionCasoController::class, 'cancelar'])
             ->name('derivaciones.cancelar')->whereNumber('derivacion');
     });

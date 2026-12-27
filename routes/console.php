@@ -1,14 +1,6 @@
 <?php
 
-use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\Schedule;
-
-Schedule::call(function () {
-    TeamInvitation::query()
-        ->whereNotNull('expires_at')
-        ->where('expires_at', '<', now())
-        ->delete();
-})->daily()->description('Delete expired team invitations');
 
 Schedule::command('medidas-abrigo:avisar-vencimientos')
     ->daily()
@@ -27,3 +19,8 @@ Schedule::command('mailbox:gmail-sync')
     ->everyFiveMinutes()
     ->withoutOverlapping()
     ->description('Sincronizar nuevos correos de Gmail con Mailbox');
+
+Schedule::command('puntaje:controles')
+    ->dailyAt('06:00')
+    ->withoutOverlapping()
+    ->description('Restas por derivaciones sin responder y legajos sin seguimiento, y bono mensual de seguimiento');

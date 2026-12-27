@@ -3,9 +3,8 @@ import { Eraser, PenLine } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 
-import { propia as urlFirmaPropia } from '@/routes/firma';
 import { edit as urlPerfil } from '@/routes/profile';
-import type { Auth } from '@/types';
+import type { Auth, FirmaGuardada } from '@/types';
 
 interface Props {
     value: string;
@@ -37,11 +36,39 @@ export default function FirmaDigital({
 }: Props) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const dibujando = useRef(false);
+    const selector = useRef<HTMLDivElement>(null);
     const { auth } = usePage<{ auth?: Auth }>().props;
-    const tieneFirmaGuardada = Boolean(auth?.firmaGuardada);
+    const firmasGuardadas = auth?.firmas ?? [];
+    const tieneFirmaGuardada = firmasGuardadas.length > 0;
     const [origen, setOrigen] = useState<Origen>(null);
     const [cargando, setCargando] = useState(false);
+    const [eligiendo, setEligiendo] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!eligiendo) {
+            return;
+        }
+
+        const cerrarConEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setEligiendo(false);
+            }
+        };
+        const cerrarAfuera = (event: MouseEvent) => {
+            if (!selector.current?.contains(event.target as Node)) {
+                setEligiendo(false);
+            }
+        };
+
+        document.addEventListener('keydown', cerrarConEscape);
+        document.addEventListener('mousedown', cerrarAfuera);
+
+        return () => {
+            document.removeEventListener('keydown', cerrarConEscape);
+            document.removeEventListener('mousedown', cerrarAfuera);
+        };
+    }, [eligiendo]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -130,12 +157,23 @@ export default function FirmaDigital({
         onChange('');
     };
 
-    const usarFirmaGuardada = async () => {
+    const alTocarUsarFirma = () => {
+        if (firmasGuardadas.length > 1) {
+            setEligiendo((abierto) => !abierto);
+
+            return;
+        }
+
+        void usarFirmaGuardada(firmasGuardadas[0]);
+    };
+
+    const usarFirmaGuardada = async (firma: FirmaGuardada) => {
+        setEligiendo(false);
         setCargando(true);
         setError(null);
 
         try {
-            const respuesta = await fetch(urlFirmaPropia.url(), {
+            const respuesta = await fetch(firma.url, {
                 credentials: 'same-origin',
                 headers: { Accept: 'image/png' },
             });
@@ -192,17 +230,63 @@ export default function FirmaDigital({
                 <p className="min-w-0 text-sm font-semibold text-[#285E46]">
                     {label}
                 </p>
-                <div className="-mr-2 flex shrink-0 items-center">
+                <div className="relative -mr-2 flex shrink-0 items-center">
                     {permitirFirmaGuardada && tieneFirmaGuardada && (
-                        <button
-                            type="button"
-                            onClick={usarFirmaGuardada}
-                            disabled={cargando}
-                            className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[#2C4A5E] hover:underline disabled:opacity-60 sm:min-h-8"
-                        >
-                            <PenLine size={13} aria-hidden />
-                            {cargando ? 'Cargando…' : 'Usar mi firma'}
-                        </button>
+                        <div ref={selector} className="relative">
+                            <button
+                                type="button"
+                                onClick={alTocarUsarFirma}
+                                disabled={cargando}
+                                aria-haspopup={
+                                    firmasGuardadas.length > 1
+                                        ? 'dialog'
+                                        : undefined
+                                }
+                                aria-expanded={
+                                    firmasGuardadas.length > 1
+                                        ? eligiendo
+                                        : undefined
+                                }
+                                className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[#2C4A5E] hover:underline disabled:opacity-60 sm:min-h-8"
+                            >
+                                <PenLine size={13} aria-hidden />
+                                {cargando ? 'Cargando…' : 'Usar mi firma'}
+                            </button>
+                            {eligiendo && (
+                                <div
+                                    role="dialog"
+                                    aria-label="Elegí cuál de tus firmas usar"
+                                    className="absolute right-0 z-30 mt-1 w-64 animate-in rounded-lg border border-[#DCE3DF] bg-white p-2 shadow-lg shadow-black/5 fade-in-0 zoom-in-95 motion-reduce:animate-none"
+                                >
+                                    <p className="px-1 pb-2 text-xs font-semibold text-[#4D5D64]">
+                                        Elegí cuál usar
+                                    </p>
+                                    <div className="grid gap-2">
+                                        {firmasGuardadas.map(
+                                            (firma, indice) => (
+                                                <button
+                                                    key={firma.id}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        void usarFirmaGuardada(
+                                                            firma,
+                                                        )
+                                                    }
+                                                    className="flex min-h-16 items-center justify-center rounded-md border border-[#E1E7E3] bg-[#FAFBFA] p-2 hover:border-[#2C4A5E]/50 focus-visible:ring-2 focus-visible:ring-[#2C4A5E]/30 focus-visible:outline-none"
+                                                    aria-label={`Usar la firma ${indice + 1}`}
+                                                >
+                                                    <img
+                                                        src={firma.url}
+                                                        alt=""
+                                                        className="max-h-12 w-auto max-w-full object-contain"
+                                                    />
+                                                </button>
+                                            ),
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     )}
                     <button
                         type="button"

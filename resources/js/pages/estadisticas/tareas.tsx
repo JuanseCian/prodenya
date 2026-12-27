@@ -6,7 +6,11 @@ import {
     GraficoDona,
     GraficoTendencia,
 } from '@/components/estadisticas-graficos';
-import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import {
+    FilaIndicadores,
+    Indicador,
+} from '@/components/estadisticas-indicadores';
+import { crearComparador } from '@/components/estadisticas-kpi';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
@@ -43,30 +47,27 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                 }}
             >
                 <StatsPage>
-                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-                        <EstadisticaKpi
+                    <FilaIndicadores etiqueta="Indicadores" columnas={3}>
+                        <Indicador
                             label="Tareas creadas"
                             value={props.kpis.tareas}
                             detail="En el período"
                             delta={delta('tareas')}
                             deltaLabel={deltaLabel}
-                            serie={props.tareasPorPeriodo}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Completadas"
                             value={props.kpis.tareasCompletadas}
                             detail={`${cumplimiento}% de cumplimiento`}
-                            tone="green"
                             delta={delta('tareasCompletadas')}
                             deltaLabel={deltaLabel}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Pendientes"
                             value={pendientes}
                             detail="Requieren seguimiento"
-                            tone="orange"
                         />
-                    </section>
+                    </FilaIndicadores>
 
                     <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
                         <StatsPanel
@@ -85,10 +86,7 @@ export default function EstadisticasTareas(props: EstadisticasData) {
                                 ]}
                             />
                         </StatsPanel>
-                        <StatsPanel
-                            title="Por estado"
-                            description="Seleccioná un estado para filtrar"
-                        >
+                        <StatsPanel title="Por estado">
                             <GraficoDona
                                 titulo="Tareas por estado"
                                 items={props.tareasPorEstado}

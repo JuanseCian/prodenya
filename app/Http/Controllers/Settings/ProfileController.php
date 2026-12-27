@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileAvatarUpdateRequest;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\FirmaUsuario;
+use App\Services\FirmaUsuarioService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,30 +21,27 @@ class ProfileController extends Controller
     /**
      * Show the user's profile settings page.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request, FirmaUsuarioService $firmas): Response
     {
         $user = $request->user();
-        $currentTeam = $user->currentTeam;
-        $teamRole = $currentTeam ? $user->teamRole($currentTeam)?->label() : null;
         $role = match ($user->rol?->nombre) {
             'admin' => 'Administrador',
             'operador' => 'Operador',
-            default => $user->rol?->nombre ?? $teamRole,
+            default => $user->rol?->nombre,
         };
 
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             'account' => [
-                'team' => $currentTeam?->name,
                 'role' => $role,
                 'createdAt' => $user->created_at?->toIso8601String(),
                 'lastAccess' => $user->ultimo_acceso?->toIso8601String(),
             ],
-            'firma' => [
-                'existe' => filled($user->firma_path),
-                'actualizadaEn' => $user->firma_actualizada_en?->toIso8601String(),
-            ],
+            'firmas' => collect($firmas->listado($user))
+                ->map(fn (array $firma): array => [...$firma, 'url' => route('firma.propia', $firma['id'])])
+                ->all(),
+            'firmasMaximo' => FirmaUsuario::MAXIMO_POR_USUARIO,
         ]);
     }
 

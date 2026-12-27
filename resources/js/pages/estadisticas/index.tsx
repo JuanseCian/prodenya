@@ -1,11 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import {
-    ArrowRight,
-    ClipboardCheck,
-    TriangleAlert,
-    UserRoundX,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -20,7 +14,11 @@ import {
     ListaRanking,
     GraficoBarrasApiladas,
 } from '@/components/estadisticas-graficos';
-import { crearComparador, EstadisticaKpi } from '@/components/estadisticas-kpi';
+import {
+    FilaIndicadores,
+    Indicador,
+} from '@/components/estadisticas-indicadores';
+import { crearComparador } from '@/components/estadisticas-kpi';
 import EstadisticasMapa from '@/components/estadisticas-mapa';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
@@ -39,51 +37,41 @@ function VerMas({ href }: { href: string }) {
     );
 }
 
-/** Tarjeta de alerta: números que requieren acción, con color solo cuando hay casos. */
-function Alerta({
-    icon: Icon,
-    value,
-    label,
-    href,
-    color,
-}: {
-    icon: LucideIcon;
-    value: number;
-    label: string;
-    href: string;
-    color: string;
-}) {
-    const tono = value > 0 ? color : BI_COLORES.gris;
+type Atencion = { value: number; label: string; href: string };
+
+/**
+ * Lo que requiere atención, en una línea de texto. Solo aparece cuando hay algo para mirar.
+ */
+function LineaAtencion({ items }: { items: Atencion[] }) {
+    const conCasos = items.filter((item) => item.value > 0);
+
+    if (conCasos.length === 0) {
+        return null;
+    }
 
     return (
-        <Link
-            href={href}
-            className="stats-card group flex min-h-12 items-center gap-4 border-l-4 px-3 py-2 transition hover:shadow-md sm:p-4"
-            style={{ borderLeftColor: tono }}
+        <p
+            role="status"
+            className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-[var(--bi-muted)]"
         >
-            <span
-                className="hidden size-11 shrink-0 place-items-center rounded-xl sm:grid"
-                style={{
-                    color: tono,
-                    backgroundColor: `color-mix(in srgb, ${tono} 12%, transparent)`,
-                }}
-            >
-                <Icon size={20} aria-hidden="true" />
+            <span className="font-medium text-[#9A3412]">
+                Requiere atención:
             </span>
-            <span className="flex min-w-0 items-baseline gap-3 sm:block">
-                <strong className="block w-8 shrink-0 text-xl leading-tight font-bold tabular-nums sm:w-auto sm:text-2xl">
-                    {value.toLocaleString('es-AR')}
-                </strong>
-                <span className="block truncate text-sm text-[var(--bi-muted)] sm:text-xs">
-                    {label}
+            {conCasos.map((item, indice) => (
+                <span key={item.label}>
+                    <Link
+                        href={item.href}
+                        className="text-[var(--bi-ink)] underline decoration-[var(--bi-line)] underline-offset-4 hover:decoration-current"
+                    >
+                        <strong className="font-semibold tabular-nums">
+                            {item.value.toLocaleString('es-AR')}
+                        </strong>{' '}
+                        {item.label}
+                    </Link>
+                    {indice < conCasos.length - 1 && ' · '}
                 </span>
-            </span>
-            <ArrowRight
-                size={15}
-                className="ml-auto shrink-0 text-[var(--bi-muted)] opacity-0 transition group-hover:opacity-100"
-                aria-hidden="true"
-            />
-        </Link>
+            ))}
+        </p>
     );
 }
 
@@ -154,7 +142,7 @@ function Territorio({ props }: { props: EstadisticasData }) {
     return (
         <StatsPanel
             title="Distribución territorial"
-            description="Legajos por barrio. Seleccioná uno para filtrar."
+            description="Legajos por barrio"
             action={
                 mapaDisponible && (
                     <div
@@ -230,73 +218,63 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                 filtros={{ datos: props, campos: CAMPOS_CASOS }}
             >
                 <StatsPage>
-                    <section
-                        aria-label="Requiere atención"
-                        className={`grid gap-2 sm:grid-cols-2 sm:gap-4 ${tieneTareas ? 'xl:grid-cols-3' : ''}`}
-                    >
-                        <Alerta
-                            icon={TriangleAlert}
-                            value={props.kpis.casosRiesgoCritico}
-                            label="En seguimiento con riesgo crítico"
-                            href={estadisticas.legajos.url()}
-                            color={BI_COLORES.rojo}
-                        />
-                        <Alerta
-                            icon={UserRoundX}
-                            value={props.kpis.casosSinAsignar}
-                            label="En seguimiento sin profesional"
-                            href={estadisticas.legajos.url()}
-                            color={BI_COLORES.ambar}
-                        />
-                        {tieneTareas && (
-                            <Alerta
-                                icon={ClipboardCheck}
-                                value={tareasPendientes}
-                                label="Tareas del período sin completar"
-                                href={estadisticas.tareas.url()}
-                                color={BI_COLORES.ambar}
-                            />
-                        )}
-                    </section>
+                    <LineaAtencion
+                        items={[
+                            {
+                                value: props.kpis.casosRiesgoCritico,
+                                label: 'en seguimiento con riesgo crítico',
+                                href: estadisticas.legajos.url(),
+                            },
+                            {
+                                value: props.kpis.casosSinAsignar,
+                                label: 'en seguimiento sin profesional',
+                                href: estadisticas.legajos.url(),
+                            },
+                            ...(tieneTareas
+                                ? [
+                                      {
+                                          value: tareasPendientes,
+                                          label: 'tareas del período sin completar',
+                                          href: estadisticas.tareas.url(),
+                                      },
+                                  ]
+                                : []),
+                        ]}
+                    />
 
-                    <section
-                        aria-label="Indicadores principales"
-                        className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
+                    <FilaIndicadores
+                        etiqueta="Indicadores principales"
+                        columnas={4}
                     >
-                        <EstadisticaKpi
+                        <Indicador
                             label="En seguimiento"
                             value={props.kpis.enSeguimiento}
                             detail="Legajos abiertos hoy"
                             href={estadisticas.legajos.url()}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Aperturas"
                             value={props.kpis.aperturas}
                             detail={`${props.kpis.personasAltas.toLocaleString('es-AR')} personas incorporadas`}
                             delta={delta('aperturas')}
                             deltaLabel={deltaLabel}
-                            serie={props.legajosPorPeriodo}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Cierres"
                             value={props.kpis.cierres}
                             detail="En el período"
-                            tone="green"
                             delta={delta('cierres')}
                             deltaLabel={deltaLabel}
-                            serie={props.bajasPorPeriodo}
                         />
-                        <EstadisticaKpi
+                        <Indicador
                             label="Intervenciones"
                             value={props.kpis.intervenciones}
                             detail="En el período"
-                            tone="orange"
                             delta={delta('intervenciones')}
                             deltaLabel={deltaLabel}
-                            serie={props.intervencionesPorPeriodo}
                             href={estadisticas.intervenciones.url()}
                         />
-                    </section>
+                    </FilaIndicadores>
 
                     <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
                         <StatsPanel
@@ -320,10 +298,7 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                                 ]}
                             />
                         </StatsPanel>
-                        <StatsPanel
-                            title="Estado actual de los legajos"
-                            description="Seleccioná un estado para filtrar"
-                        >
+                        <StatsPanel title="Estado actual de los legajos">
                             <GraficoDona
                                 titulo="Estado actual de los legajos"
                                 items={estadoLegajos}
@@ -337,7 +312,7 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                     <section className="grid gap-6 lg:grid-cols-2">
                         <StatsPanel
                             title="Problemáticas más frecuentes"
-                            description="Legajos activos en el período · seleccioná una para filtrar"
+                            description="Legajos activos en el período"
                             action={
                                 <VerMas
                                     href={estadisticas.problematicas.url()}
@@ -358,7 +333,6 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Intervenciones por tipo"
-                            description="Seleccioná una barra para filtrar"
                             action={
                                 <VerMas
                                     href={estadisticas.intervenciones.url()}
@@ -414,7 +388,6 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                         </StatsPanel>
                         <StatsPanel
                             title="Subproblemáticas más frecuentes"
-                            description="Seleccioná una barra para filtrar"
                             action={
                                 <VerMas
                                     href={estadisticas.problematicas.url()}
