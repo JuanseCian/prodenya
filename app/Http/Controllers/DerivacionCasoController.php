@@ -230,10 +230,7 @@ class DerivacionCasoController extends Controller
                 $this->restaurarResponsablesReemplazados($derivacion);
             }
 
-            $derivacion->update([
-                'estado' => DerivacionCaso::ESTADO_CANCELADA,
-                'cancelada_en' => now(),
-            ]);
+            $derivacion->marcarCancelada();
 
             $notificador->notificarCancelacion($derivacion, $request->user());
         });

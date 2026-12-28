@@ -37,6 +37,17 @@ class Legajo extends Model
         'estadisticas' => 'Estadísticas del legajo',
     ];
 
+    public const ESTADO_ABIERTO = 'Abierto';
+
+    public const ESTADO_CERRADO = 'Cerrado';
+
+    /**
+     * Roles que pueden cerrar y reabrir un legajo.
+     *
+     * @var list<string>
+     */
+    public const ROLES_CAMBIO_ESTADO = ['admin', 'operador', 'coordinador', 'administrativo'];
+
     protected $table = 'legajos';
 
     const CREATED_AT = 'creado_en';
@@ -78,6 +89,41 @@ class Legajo extends Model
     public function fechaMinimaRetencion(): ?Carbon
     {
         return $this->persona?->fecha_nacimiento?->copy()->addYears(28);
+    }
+
+    /**
+     * Un legajo cerrado o archivado queda en solo lectura hasta que se reabre.
+     */
+    public function estaAbierto(): bool
+    {
+        return $this->estado === self::ESTADO_ABIERTO;
+    }
+
+    /**
+     * Lo que queda abierto al cerrar el legajo: las derivaciones pendientes se cancelan
+     * al cerrar; las tareas y la medida de abrigo vigente solo se informan.
+     *
+     * @return array{derivaciones: int, tareas: int, medida_vigente_hasta: string|null}
+     */
+    public function pendientesAlCerrar(): array
+    {
+        $medidaVigente = MedidaAbrigo::query()
+            ->where('legajo_id', $this->id)
+            ->whereDate('fecha_fin', '>=', today())
+            ->orderByDesc('fecha_fin')
+            ->first(['id', 'fecha_fin']);
+
+        return [
+            'derivaciones' => DerivacionCaso::query()
+                ->where('legajo_id', $this->id)
+                ->where('estado', DerivacionCaso::ESTADO_PENDIENTE)
+                ->count(),
+            'tareas' => Tarea::query()
+                ->where('legajo_id', $this->id)
+                ->whereNull('completada_en')
+                ->count(),
+            'medida_vigente_hasta' => $medidaVigente?->fecha_fin?->format('d/m/Y'),
+        ];
     }
 
     public function puedeEliminarse(): bool

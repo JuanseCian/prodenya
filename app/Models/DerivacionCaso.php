@@ -96,6 +96,17 @@ class DerivacionCaso extends Model
     }
 
     /**
+     * Cancela la derivación sin tocar los responsables del legajo.
+     */
+    public function marcarCancelada(): void
+    {
+        $this->update([
+            'estado' => self::ESTADO_CANCELADA,
+            'cancelada_en' => now(),
+        ]);
+    }
+
+    /**
      * Último momento para responder a tiempo: el final del día de la fecha límite,
      * o siete días después de enviada si no tiene.
      */

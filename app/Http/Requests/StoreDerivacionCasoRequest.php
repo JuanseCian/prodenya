@@ -20,6 +20,10 @@ class StoreDerivacionCasoRequest extends FormRequest
             return false;
         }
 
+        if (! $usuario->puedeVerSeccionLegajo('derivaciones')) {
+            return false;
+        }
+
         return $usuario->tieneRol('admin', 'coordinador')
             || ($usuario->tieneRol('profesional')
                 && (int) $legajo->profesional_id === (int) $usuario->id);

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\SincronizacionEnCursoException;
 use App\Services\GoogleGmailService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -30,6 +31,10 @@ class SyncGoogleMailbox extends Command
             $days = $this->option('days');
             $synchronized = $google->sync($days !== null ? max(1, (int) $days) : null);
             $this->info("{$synchronized} correo(s) nuevo(s) sincronizado(s) desde Gmail.");
+
+            return self::SUCCESS;
+        } catch (SincronizacionEnCursoException $exception) {
+            $this->info($exception->getMessage());
 
             return self::SUCCESS;
         } catch (Throwable $exception) {

@@ -14,6 +14,7 @@ use App\Services\PuntajeService;
 use App\Support\Barrios;
 use App\Support\Escuelas;
 use App\Support\ValidacionActa;
+use App\Support\Vinculos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ class IntervencionController extends Controller
             'actas' => $actas->configuracionParaHojas($legajo, $request->user()),
             'barrios' => Barrios::nombres(),
             'escuelas' => Escuelas::nombres(),
+            'vinculos' => Vinculos::nombres(),
             'profesionales' => $this->profesionales(),
             'profesionalPorDefecto' => $request->user()->id,
             'hoy' => now()->toDateString(),
@@ -183,6 +185,7 @@ class IntervencionController extends Controller
                 : null,
             'barrios' => Barrios::nombres(),
             'escuelas' => Escuelas::nombres(),
+            'vinculos' => Vinculos::nombres(),
             'tipos' => $this->tipos($intervencion->tipo_intervencion_id),
             'profesionales' => $this->profesionales(),
             'hoy' => now()->toDateString(),

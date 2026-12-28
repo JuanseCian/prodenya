@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\SincronizacionEnCursoException;
 use App\Services\HostingerMailboxService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -24,6 +25,10 @@ class SyncHostingerMailbox extends Command
             $days = $this->option('days');
             $synchronized = $mailbox->sync($days !== null ? max(1, (int) $days) : null);
             $this->info("{$synchronized} correo(s) sincronizado(s) desde el correo institucional.");
+
+            return self::SUCCESS;
+        } catch (SincronizacionEnCursoException $exception) {
+            $this->info($exception->getMessage());
 
             return self::SUCCESS;
         } catch (Throwable $exception) {

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Acta;
 use App\Support\PlantillaWord;
+use App\Support\Vinculos;
 use Carbon\CarbonImmutable;
 
 /**
@@ -104,7 +105,7 @@ class ActaDocumentoService
             'compareciente_domicilio' => $datos['compareciente_domicilio'] ?? null,
             'compareciente_barrio' => $datos['compareciente_barrio'] ?? null,
             'compareciente_telefono' => $datos['compareciente_telefono'] ?? null,
-            'vinculo' => $datos['vinculo'] ?? null,
+            'vinculo' => Vinculos::texto($datos),
             'nino_nombre' => $datos['nino_nombre'] ?? null,
             'nino_dni' => $datos['nino_dni'] ?? null,
             'nino_fecha_nacimiento' => $nacimiento?->format('d/m/Y'),

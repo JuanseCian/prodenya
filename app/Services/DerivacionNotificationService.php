@@ -71,11 +71,12 @@ class DerivacionNotificationService
         ));
     }
 
-    public function notificarCancelacion(DerivacionCaso $derivacion, User $actor): void
+    public function notificarCancelacion(DerivacionCaso $derivacion, User $actor, ?string $motivo = null): void
     {
         $derivacion->loadMissing(['solicitante', 'destinatario', 'legajo']);
 
-        $mensaje = "La derivación del legajo {$derivacion->legajo->numero_legajo} fue cancelada por {$actor->name}.";
+        $mensaje = "La derivación del legajo {$derivacion->legajo->numero_legajo} fue cancelada por {$actor->name}"
+            .($motivo ? " {$motivo}." : '.');
 
         collect([$derivacion->solicitante, $derivacion->destinatario])
             ->filter(fn (?User $usuario): bool => $usuario !== null && $usuario->id !== $actor->id)

@@ -8,6 +8,7 @@ use App\Models\AuditoriaEvento;
 use App\Models\Intervencion;
 use App\Models\Legajo;
 use App\Models\TipoIntervencion;
+use App\Models\TipoVinculo;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
@@ -28,7 +29,7 @@ class ActaService
     /** Campos de las actas que no son de AUH (los que completa la hoja). */
     private const CAMPOS_ACTA = [
         'fecha', 'hora', 'operador',
-        'compareciente_nombre', 'compareciente_dni', 'compareciente_domicilio', 'compareciente_barrio', 'compareciente_telefono', 'vinculo',
+        'compareciente_nombre', 'compareciente_dni', 'compareciente_domicilio', 'compareciente_barrio', 'compareciente_telefono', 'vinculo', 'vinculo_otro',
         'nino_nombre', 'nino_dni', 'nino_fecha_nacimiento', 'nino_escuela',
         'relato', 'estrategias', 'citacion_dia', 'citacion_horario',
     ];
@@ -114,6 +115,7 @@ class ActaService
             'compareciente_barrio' => '',
             'compareciente_telefono' => '',
             'vinculo' => '',
+            'vinculo_otro' => '',
             'nino_nombre' => $persona ? "{$persona->apellido}, {$persona->nombre}" : '',
             'nino_dni' => (string) ($persona?->dni ?? ''),
             'nino_fecha_nacimiento' => $persona?->fecha_nacimiento?->toDateString() ?? '',
@@ -173,6 +175,7 @@ class ActaService
     ): Acta {
         // Responsable: el profesional de la intervención si se indica; si no, quien carga el acta.
         $this->aplicarResponsable($tipo, $datos, $firmas, $responsable ?? $usuario);
+        $this->normalizarVinculo($datos);
         $firmantes = Acta::firmantesDe($tipo);
         $temporal = $this->documentos->generar($tipo, $datos, $firmas, $legajo?->numero_legajo);
 
@@ -330,6 +333,18 @@ class ActaService
     }
 
     /**
+     * El vínculo escrito a mano solo se guarda si el vínculo elegido es "Otro".
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function normalizarVinculo(array &$datos): void
+    {
+        if (array_key_exists('vinculo', $datos) && ($datos['vinculo'] ?? '') !== TipoVinculo::OTRO) {
+            $datos['vinculo_otro'] = null;
+        }
+    }
+
+    /**
      * Corrige un acta sin firmas: regenera el Word con los datos nuevos (y las firmas que
      * se agreguen ahora) y reemplaza el archivo guardado.
      *
@@ -343,6 +358,7 @@ class ActaService
         $acta->loadMissing(['legajo', 'creadoPor']);
         // Responsable: el profesional indicado; si no, quien cargó el acta (aunque la corrija otra persona).
         $this->aplicarResponsable($acta->tipo, $datos, $firmas, $responsable ?? $this->responsableDe($acta) ?? $usuario);
+        $this->normalizarVinculo($datos);
         $firmantes = Acta::firmantesDe($acta->tipo);
         $temporal = $this->documentos->generar($acta->tipo, $datos, $firmas, $acta->legajo?->numero_legajo);
 

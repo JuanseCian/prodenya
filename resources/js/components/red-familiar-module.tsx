@@ -79,6 +79,8 @@ interface Props {
     tiposVinculo: string[];
     barrios: string[];
     fontHeading?: string;
+    /** Falso en un legajo cerrado: la red se ve, pero no se edita. */
+    puedeGestionar?: boolean;
 }
 
 /** Vínculos que se eligen con un toque; el resto queda en «Otro vínculo…». */
@@ -966,6 +968,7 @@ export default function RedFamiliarModule({
     tiposVinculo,
     barrios,
     fontHeading,
+    puedeGestionar = true,
 }: Props) {
     const [agregando, setAgregando] = useState(false);
     const [editando, setEditando] = useState<VinculoFamiliar | null>(null);
@@ -999,14 +1002,16 @@ export default function RedFamiliarModule({
                     >
                         Vínculos familiares
                     </CardTitle>
-                    <Button
-                        type="button"
-                        onClick={() => setAgregando(true)}
-                        className="min-h-11 w-full bg-[#2C4A5E] text-white hover:bg-[#1F394B] sm:min-h-0 sm:w-auto"
-                    >
-                        <Plus size={15} />
-                        Agregar familiar
-                    </Button>
+                    {puedeGestionar && (
+                        <Button
+                            type="button"
+                            onClick={() => setAgregando(true)}
+                            className="min-h-11 w-full bg-[#2C4A5E] text-white hover:bg-[#1F394B] sm:min-h-0 sm:w-auto"
+                        >
+                            <Plus size={15} />
+                            Agregar familiar
+                        </Button>
+                    )}
                 </div>
             </CardHeader>
             <CardContent className="px-5 py-5">
@@ -1086,28 +1091,32 @@ export default function RedFamiliarModule({
                                             </Link>
                                         )}
                                     </div>
-                                    <div className="flex shrink-0 items-center">
-                                        {persona.externo && (
+                                    {puedeGestionar && (
+                                        <div className="flex shrink-0 items-center">
+                                            {persona.externo && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setEditando(vinculo)
+                                                    }
+                                                    className="grid size-11 place-items-center rounded-md text-[#616c7c] transition hover:bg-[#EEF3F0] hover:text-[#2C4A5E] sm:size-9"
+                                                    aria-label={`Editar datos de ${persona.nombre}`}
+                                                >
+                                                    <Pencil size={15} />
+                                                </button>
+                                            )}
                                             <button
                                                 type="button"
                                                 onClick={() =>
-                                                    setEditando(vinculo)
+                                                    desvincular(vinculo)
                                                 }
-                                                className="grid size-11 place-items-center rounded-md text-[#616c7c] transition hover:bg-[#EEF3F0] hover:text-[#2C4A5E] sm:size-9"
-                                                aria-label={`Editar datos de ${persona.nombre}`}
+                                                className="grid size-11 place-items-center rounded-md text-[#8A6A63] transition hover:bg-[#FFF1EF] hover:text-[#A8493C] sm:size-9"
+                                                aria-label={`Desvincular a ${persona.nombre}`}
                                             >
-                                                <Pencil size={15} />
+                                                <Unlink size={15} />
                                             </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={() => desvincular(vinculo)}
-                                            className="grid size-11 place-items-center rounded-md text-[#8A6A63] transition hover:bg-[#FFF1EF] hover:text-[#A8493C] sm:size-9"
-                                            aria-label={`Desvincular a ${persona.nombre}`}
-                                        >
-                                            <Unlink size={15} />
-                                        </button>
-                                    </div>
+                                        </div>
+                                    )}
                                 </li>
                             );
                         })}
@@ -1115,13 +1124,15 @@ export default function RedFamiliarModule({
                 ) : (
                     <div className="rounded-lg border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-4 py-6 text-center text-sm text-[#616c7c]">
                         <p>Sin familiares vinculados.</p>
-                        <button
-                            type="button"
-                            onClick={() => setAgregando(true)}
-                            className="mt-1 min-h-11 font-semibold text-[#2C4A5E] underline sm:min-h-0"
-                        >
-                            Agregar familiar
-                        </button>
+                        {puedeGestionar && (
+                            <button
+                                type="button"
+                                onClick={() => setAgregando(true)}
+                                className="mt-1 min-h-11 font-semibold text-[#2C4A5E] underline sm:min-h-0"
+                            >
+                                Agregar familiar
+                            </button>
+                        )}
                     </div>
                 )}
             </CardContent>

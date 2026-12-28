@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Acta;
 use App\Models\User;
+use App\Rules\LegajoAbierto;
 use App\Support\ValidacionActa;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,9 +33,9 @@ class StoreActaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'legajo_id' => ['nullable', 'integer', 'exists:legajos,id'],
+            'legajo_id' => ['nullable', 'integer', 'exists:legajos,id', new LegajoAbierto],
             'legajos_adicionales' => ['nullable', 'array', 'max:20'],
-            'legajos_adicionales.*' => ['integer', 'distinct', 'exists:legajos,id'],
+            'legajos_adicionales.*' => ['integer', 'distinct', 'exists:legajos,id', new LegajoAbierto],
             'persona_id' => ['nullable', 'integer', 'exists:personas,id'],
             // El profesional responsable: figura como operador/a, firma por el Servicio y es el
             // profesional de la intervención. Al guardar es obligatorio; en el borrador, opcional.

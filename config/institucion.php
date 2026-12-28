@@ -17,7 +17,7 @@ return [
     'direccion' => 'Alte. Brown y José Luis Lazarte',
     'ciudad' => 'San Nicolás de los Arroyos, Buenos Aires',
     'email' => env('INSTITUCION_EMAIL', 'prodenya.sn@gmail.com'),
-    'telefono' => env('INSTITUCION_TELEFONO'),
+    'telefono' => env('INSTITUCION_TELEFONO', '4489181'),
     'horario' => '',
     'sitio_municipal' => 'https://www.sannicolas.gob.ar',
 ];

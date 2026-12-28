@@ -60,6 +60,7 @@ class GrupoFamiliarController extends Controller
     public function actualizarFamiliar(Request $request, Legajo $legajo, VinculoFamiliar $vinculo): RedirectResponse
     {
         abort_unless($request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo'), 403);
+        $this->authorizeLegajoSection($request->user(), $legajo, 'vinculos');
         abort_unless(
             $vinculo->desvinculado_en === null
                 && ($vinculo->persona_id === $legajo->persona_id || $vinculo->persona_relacionada_id === $legajo->persona_id),
@@ -143,6 +144,7 @@ class GrupoFamiliarController extends Controller
 
     public function destroy(Request $request, Legajo $legajo, VinculoFamiliar $vinculo): RedirectResponse
     {
+        $this->authorizeLegajoSection($request->user(), $legajo, 'vinculos');
         abort_unless(
             $vinculo->desvinculado_en === null
                 && ($vinculo->persona_id === $legajo->persona_id || $vinculo->persona_relacionada_id === $legajo->persona_id),

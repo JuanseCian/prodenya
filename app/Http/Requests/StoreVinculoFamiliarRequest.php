@@ -17,7 +17,8 @@ class StoreVinculoFamiliarRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->tieneRol('admin', 'coordinador', 'profesional', 'administrativo') ?? false;
+        return $this->user()?->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
+            && $this->user()->puedeVerSeccionLegajo('vinculos');
     }
 
     /**
