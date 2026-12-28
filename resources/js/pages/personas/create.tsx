@@ -507,12 +507,6 @@ export default function CreatePersona({
             complete: Boolean(data.provincia_id && data.localidad_id),
         },
         {
-            id: 'informacion-complementaria',
-            label: 'Información complementaria',
-            complete: Boolean(data.observaciones.trim()),
-            opcional: true,
-        },
-        {
             id: 'abrir-legajo',
             label: 'Legajo',
             complete: data.abrir_legajo
@@ -528,6 +522,12 @@ export default function CreatePersona({
                           data.legajo_problematica_otros.trim()),
                   )
                 : true,
+        },
+        {
+            id: 'informacion-complementaria',
+            label: 'Información complementaria',
+            complete: Boolean(data.observaciones.trim()),
+            opcional: true,
         },
     ];
     /** Las secciones opcionales no cuentan para el progreso. */
@@ -1122,39 +1122,6 @@ export default function CreatePersona({
                             </Card>
 
                             <Card
-                                id="informacion-complementaria"
-                                className="scroll-mt-6 gap-0 overflow-hidden border-border bg-card py-0 shadow-sm"
-                            >
-                                <SectionHeading title="Información complementaria" />
-                                <CardContent className="px-4 py-5 sm:px-6 sm:py-6">
-                                    <Label
-                                        htmlFor="observaciones"
-                                        className={labelClass}
-                                    >
-                                        Observaciones{' '}
-                                        <span className="font-normal text-muted-foreground">
-                                            (opcional)
-                                        </span>
-                                    </Label>
-                                    <textarea
-                                        id="observaciones"
-                                        rows={4}
-                                        value={data.observaciones}
-                                        onChange={(event) =>
-                                            setData(
-                                                'observaciones',
-                                                event.target.value,
-                                            )
-                                        }
-                                        className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground shadow-none transition outline-none placeholder:text-foreground/55 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                    />
-                                    <FieldError
-                                        message={errors.observaciones}
-                                    />
-                                </CardContent>
-                            </Card>
-
-                            <Card
                                 id="abrir-legajo"
                                 className={`scroll-mt-6 gap-0 overflow-hidden bg-card py-0 shadow-sm ${data.abrir_legajo ? 'border-primary/35' : 'border-border'}`}
                             >
@@ -1383,6 +1350,39 @@ export default function CreatePersona({
                                             </div>
                                         </div>
                                     )}
+                                </CardContent>
+                            </Card>
+
+                            <Card
+                                id="informacion-complementaria"
+                                className="scroll-mt-6 gap-0 overflow-hidden border-border bg-card py-0 shadow-sm"
+                            >
+                                <SectionHeading title="Información complementaria" />
+                                <CardContent className="px-4 py-5 sm:px-6 sm:py-6">
+                                    <Label
+                                        htmlFor="observaciones"
+                                        className={labelClass}
+                                    >
+                                        Observaciones{' '}
+                                        <span className="font-normal text-muted-foreground">
+                                            (opcional)
+                                        </span>
+                                    </Label>
+                                    <textarea
+                                        id="observaciones"
+                                        rows={4}
+                                        value={data.observaciones}
+                                        onChange={(event) =>
+                                            setData(
+                                                'observaciones',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="mt-2 block w-full resize-y rounded-md border border-input bg-background px-3.5 py-3 text-sm text-foreground shadow-none transition outline-none placeholder:text-foreground/55 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                    />
+                                    <FieldError
+                                        message={errors.observaciones}
+                                    />
                                 </CardContent>
                             </Card>
 
