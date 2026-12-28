@@ -52,7 +52,9 @@
 
         * { box-sizing: border-box; }
 
-        html { scroll-behavior: smooth; }
+        /* Evita que una tabla u otro contenido con scroll propio (overflow-x-auto) arrastre
+           desborde horizontal a toda la página en tablet/escritorio. */
+        html { overflow-x: hidden; scroll-behavior: smooth; }
 
         body {
             background: var(--page);
