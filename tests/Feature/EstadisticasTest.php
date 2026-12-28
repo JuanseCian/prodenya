@@ -104,7 +104,8 @@ test('statistics are role protected and expose the redesigned data contract', fu
             ->where('kpis.agenda', 0)
             ->has('intervencionesPorTipo')
             ->where('mapaBarrios.disponible', false)
-            ->has('mapaBarrios.zonas'));
+            ->has('mapaBarrios.barrios')
+            ->has('zonasBarrio'));
 
     $this->actingAs($consulta)
         ->get(route('estadisticas.legajos', ['preset' => 'hoy']))

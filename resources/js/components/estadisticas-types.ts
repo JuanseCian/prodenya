@@ -157,20 +157,12 @@ export interface EstadisticasData {
     agendaPorTipo: NombreTotal[];
     agendaPorEstado: NombreTotal[];
     barrios: Array<{ id: number; nombre: string; total: number }>;
+    /** Legajos abiertos en el período por zona de San Nicolás. */
+    zonasBarrio: Array<{ id: number; nombre: string; total: number }>;
     mapaBarrios: {
         disponible: boolean;
         mensaje: string;
-        zonas: Array<{
-            id: string;
-            latitud: number;
-            longitud: number;
-            total: number;
-            problematicas: Array<{
-                id: number;
-                nombre: string;
-                total: number;
-            }>;
-        }>;
+        barrios: BarrioMapa[];
     };
     /** Secciones y tablas exportables según los módulos del usuario. */
     exportacion: {
@@ -178,7 +170,6 @@ export interface EstadisticasData {
         pdfDisponible: boolean;
     };
     modificacionesTimeline: TimelineItem[];
-    actividadTimeline: TimelineItem[];
     agendaTimeline: TimelineItem[];
     comparacion: {
         rango: { desde: string; hasta: string };
@@ -253,4 +244,22 @@ export type SeccionExportable = {
     id: string;
     titulo: string;
     tablas: Array<{ id: string; titulo: string }>;
+};
+
+/** Barrio del mapa, ubicado en su punto central. Nunca trae domicilios ni personas. */
+export type BarrioMapa = {
+    id: number;
+    nombre: string;
+    zonaId: number | null;
+    zona: string | null;
+    latitud: number;
+    longitud: number;
+    legajos: number;
+    intervenciones: number;
+    problematicas: Array<{
+        id: number;
+        nombre: string;
+        legajos: number;
+        intervenciones: number;
+    }>;
 };

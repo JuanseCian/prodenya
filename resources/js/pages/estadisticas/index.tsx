@@ -23,7 +23,6 @@ import EstadisticasMapa from '@/components/estadisticas-mapa';
 import { StatsPage, StatsPanel } from '@/components/estadisticas-panel';
 import EstadisticasShell from '@/components/estadisticas-shell';
 import type { EstadisticasData } from '@/components/estadisticas-types';
-import { useIsMobile } from '@/hooks/use-mobile';
 import estadisticas from '@/routes/estadisticas';
 
 function VerMas({ href }: { href: string }) {
@@ -75,102 +74,63 @@ function LineaAtencion({ items }: { items: Atencion[] }) {
     );
 }
 
-function Actividad({ data }: { data: EstadisticasData['actividadTimeline'] }) {
-    const [todo, setTodo] = useState(false);
-    const limite = useIsMobile() ? 4 : 7;
-    const visibles = todo ? data : data.slice(0, limite);
+type VistaTerritorio = 'mapa' | 'barrios' | 'zonas';
 
-    if (data.length === 0) {
-        return (
-            <p className="py-10 text-center text-sm text-[var(--bi-muted)]">
-                No hay actividad registrada en el período.
-            </p>
-        );
-    }
-
-    return (
-        <div>
-            <ol
-                className={`space-y-3.5 ${todo ? 'max-h-96 overflow-y-auto pr-1' : ''}`}
-            >
-                {visibles.map((item) => (
-                    <li key={item.id} className="flex items-start gap-3">
-                        <span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full bg-[var(--bi-blue-soft)]">
-                            <span className="size-1.5 rounded-full bg-[var(--bi-blue)]" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">
-                                {item.evento || 'Actividad'}
-                            </p>
-                            <p className="text-xs text-[var(--bi-muted)]">
-                                {item.tipo || 'Registro'}
-                                {' · '}
-                                {item.fecha
-                                    ? new Date(item.fecha).toLocaleDateString(
-                                          'es-AR',
-                                          {
-                                              day: 'numeric',
-                                              month: 'short',
-                                          },
-                                      )
-                                    : 'Sin fecha'}
-                            </p>
-                        </div>
-                    </li>
-                ))}
-            </ol>
-            {data.length > limite && (
-                <button
-                    type="button"
-                    onClick={() => setTodo((valor) => !valor)}
-                    className="mt-2 inline-flex min-h-10 items-center text-xs font-semibold text-[var(--bi-blue)] hover:underline"
-                >
-                    {todo ? 'Ver menos' : `Ver ${data.length - limite} más`}
-                </button>
-            )}
-        </div>
-    );
-}
+const VISTAS_TERRITORIO: Record<
+    VistaTerritorio,
+    { etiqueta: string; descripcion: string }
+> = {
+    mapa: {
+        etiqueta: 'Mapa',
+        descripcion: 'Legajos e intervenciones por barrio',
+    },
+    barrios: { etiqueta: 'Barrios', descripcion: 'Legajos por barrio' },
+    zonas: { etiqueta: 'Zonas', descripcion: 'Legajos por zona' },
+};
 
 function Territorio({ props }: { props: EstadisticasData }) {
     const mapaDisponible = props.mapaBarrios.disponible;
-    const [vista, setVista] = useState<'mapa' | 'lista'>(
-        mapaDisponible ? 'mapa' : 'lista',
+    const [vista, setVista] = useState<VistaTerritorio>(
+        mapaDisponible ? 'mapa' : 'barrios',
     );
     const { alternar, esActivo } = useFiltroCruzado(props.filtros);
+    const vistas = (Object.keys(VISTAS_TERRITORIO) as VistaTerritorio[]).filter(
+        (opcion) => opcion !== 'mapa' || mapaDisponible,
+    );
 
     return (
         <StatsPanel
             title="Distribución territorial"
-            description="Legajos por barrio"
+            description={VISTAS_TERRITORIO[vista].descripcion}
             action={
-                mapaDisponible && (
-                    <div
-                        className="inline-flex rounded-lg bg-[var(--bi-icon-bg)] p-0.5 text-xs font-semibold"
-                        role="tablist"
-                        aria-label="Vista territorial"
-                    >
-                        {(['mapa', 'lista'] as const).map((opcion) => (
-                            <button
-                                key={opcion}
-                                type="button"
-                                role="tab"
-                                aria-selected={vista === opcion}
-                                onClick={() => setVista(opcion)}
-                                className={`min-h-9 rounded-md px-3 py-1 transition ${vista === opcion ? 'bg-[var(--bi-card)] text-[var(--bi-blue)] shadow-sm' : 'text-[var(--bi-muted)]'}`}
-                            >
-                                {opcion === 'mapa' ? 'Mapa' : 'Barrios'}
-                            </button>
-                        ))}
-                    </div>
-                )
+                <div
+                    className="inline-flex rounded-lg bg-[var(--bi-icon-bg)] p-0.5 text-xs font-semibold"
+                    role="tablist"
+                    aria-label="Vista territorial"
+                >
+                    {vistas.map((opcion) => (
+                        <button
+                            key={opcion}
+                            type="button"
+                            role="tab"
+                            aria-selected={vista === opcion}
+                            onClick={() => setVista(opcion)}
+                            className={`min-h-9 rounded-md px-3 py-1 transition ${vista === opcion ? 'bg-[var(--bi-card)] text-[var(--bi-blue)] shadow-sm' : 'text-[var(--bi-muted)]'}`}
+                        >
+                            {VISTAS_TERRITORIO[opcion].etiqueta}
+                        </button>
+                    ))}
+                </div>
             }
         >
             {vista === 'mapa' && mapaDisponible ? (
                 <EstadisticasMapa
                     data={props.mapaBarrios}
-                    problematicas={props.problematicas}
+                    onSelect={(barrioId) => alternar('barrio', barrioId)}
+                    esActivo={(barrioId) => esActivo('barrio', barrioId)}
                 />
+            ) : vista === 'zonas' ? (
+                <ListaRanking items={props.zonasBarrio} />
             ) : (
                 <ListaRanking
                     items={props.barrios}
@@ -409,11 +369,8 @@ export default function EstadisticasResumen(props: EstadisticasData) {
                         </StatsPanel>
                     </section>
 
-                    <section className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+                    <section>
                         <Territorio props={props} />
-                        <StatsPanel title="Actividad reciente">
-                            <Actividad data={props.actividadTimeline} />
-                        </StatsPanel>
                     </section>
                 </StatsPage>
             </EstadisticasShell>

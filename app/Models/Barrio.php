@@ -18,6 +18,7 @@ class Barrio extends Model
     protected $fillable = [
         'nombre',
         'localidad_id',
+        'zona_barrio_id',
         'latitud',
         'longitud',
         'geocodificacion_precision',
@@ -37,6 +38,14 @@ class Barrio extends Model
     public function localidad(): BelongsTo
     {
         return $this->belongsTo(Localidad::class, 'localidad_id');
+    }
+
+    /**
+     * @return BelongsTo<ZonaBarrio, $this>
+     */
+    public function zona(): BelongsTo
+    {
+        return $this->belongsTo(ZonaBarrio::class, 'zona_barrio_id');
     }
 
     public function personas(): HasMany

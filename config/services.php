@@ -55,10 +55,6 @@ return [
         'timeout' => (int) env('GENERO_API_TIMEOUT', 3),
     ],
 
-    'mapbox' => [
-        'token' => env('MAPBOX_ACCESS_TOKEN'),
-    ],
-
     /*
      * LibreOffice convierte los Word de las actas a PDF (modo headless).
      * En macOS suele estar en /Applications/LibreOffice.app/Contents/MacOS/soffice.
