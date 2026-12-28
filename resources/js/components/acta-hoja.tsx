@@ -23,6 +23,8 @@ export interface DatosActa {
     compareciente_barrio: string;
     compareciente_telefono: string;
     vinculo: string;
+    /** Vínculo escrito a mano, solo cuando el elegido es «Otro». */
+    vinculo_otro: string;
     nino_nombre: string;
     nino_dni: string;
     nino_fecha_nacimiento: string;
@@ -45,6 +47,8 @@ interface Props {
     barrios: string[];
     /** Escuelas que se pueden elegir, incluidas las inactivas. */
     escuelas: string[];
+    /** Vínculos del catálogo («Otro» al final, para escribirlo a mano). */
+    vinculos?: string[];
     /**
      * Responsable del acta: figura como operador/a y firma por el Servicio, sin poder
      * cambiarse. Cadena vacía: todavía no se eligió. null o ausente (p. ej. un
@@ -351,6 +355,100 @@ function campo(
     );
 }
 
+const VINCULO_OTRO = 'Otro';
+
+const sinAcentos = (texto: string): string =>
+    texto
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+
+/**
+ * Vínculo del compareciente: se elige del catálogo y solo «Otro» se escribe a mano.
+ * Un acta anterior al catálogo con texto libre («madre») se muestra con su opción
+ * equivalente, o como «Otro» con ese texto si no tiene equivalente.
+ */
+function SelectorVinculo({ props }: { props: Props }) {
+    const { datos, set, errores } = props;
+    const vinculos = props.vinculos ?? [];
+    const soloLectura = useContext(HojaSoloLecturaContext);
+    const guardado = datos.vinculo ?? '';
+    const delCatalogo =
+        vinculos.find((nombre) => nombre === guardado) ??
+        vinculos.find((nombre) => sinAcentos(nombre) === sinAcentos(guardado));
+    const elegido = guardado === '' ? '' : (delCatalogo ?? VINCULO_OTRO);
+    const textoOtro =
+        guardado !== '' && delCatalogo === undefined
+            ? guardado
+            : (datos.vinculo_otro ?? '');
+
+    if (soloLectura || vinculos.length === 0) {
+        // Como en el Word: lo escrito a mano si es «Otro», el del catálogo en minúscula
+        // («en carácter de madre») o el texto libre de actas anteriores al catálogo.
+        const texto =
+            guardado === VINCULO_OTRO
+                ? (datos.vinculo_otro ?? '')
+                : (delCatalogo?.toLowerCase() ?? guardado);
+
+        return (
+            <Blank
+                value={texto}
+                onChange={() => undefined}
+                placeholder="vínculo"
+                ancho="w-36"
+            />
+        );
+    }
+
+    return (
+        <>
+            <select
+                value={elegido}
+                onChange={(event) => {
+                    set('vinculo', event.target.value);
+                    set(
+                        'vinculo_otro',
+                        event.target.value === VINCULO_OTRO ? textoOtro : '',
+                    );
+                }}
+                aria-label="vínculo"
+                aria-invalid={errores.vinculo ? true : undefined}
+                className={`mx-1 inline-block w-40 rounded-sm border-0 border-b-2 border-dotted px-1 py-0 font-[inherit] text-[#173247] text-[inherit] outline-none focus:border-solid focus:border-[#2C4A5E] ${
+                    errores.vinculo
+                        ? 'border-[#9B3D3D] bg-[#FCF1F3]'
+                        : 'border-[#2B2F36]/70 bg-[#FFFBEA]'
+                }`}
+            >
+                <option value="">vínculo</option>
+                {vinculos.map((nombre) => (
+                    <option key={nombre} value={nombre}>
+                        {nombre}
+                    </option>
+                ))}
+            </select>
+            {elegido === VINCULO_OTRO && (
+                <Blank
+                    value={textoOtro}
+                    onChange={(valor) => {
+                        set('vinculo', VINCULO_OTRO);
+                        set('vinculo_otro', valor);
+                    }}
+                    placeholder="¿cuál?"
+                    ancho="w-36"
+                    error={errores.vinculo_otro}
+                />
+            )}
+            {errores.vinculo && (
+                <span role="alert" className="text-xs text-[#9B3D3D]">
+                    {' '}
+                    {errores.vinculo}
+                </span>
+            )}
+        </>
+    );
+}
+
 function Inicial(props: Props) {
     const { datos, legajoNumero, set, errores } = props;
 
@@ -440,8 +538,7 @@ function Inicial(props: Props) {
                     ancho="w-48"
                     error={errores.nino_escuela}
                 />{' '}
-                y acredita que el vínculo de{' '}
-                {campo(props, 'vinculo', 'vínculo', 'w-36')}.
+                y acredita que el vínculo de <SelectorVinculo props={props} />.
             </p>
             <p className="mt-4 text-justify">
                 Quien puesto en conocimiento de los principios rectores del
@@ -581,8 +678,7 @@ function Domiciliaria(props: Props) {
                         ancho="w-56"
                         error={errores.nino_escuela}
                     />{' '}
-                    acreditando el vínculo de{' '}
-                    {campo(props, 'vinculo', 'vínculo', 'w-36')}.
+                    acreditando el vínculo de <SelectorVinculo props={props} />.
                 </p>
                 <p className="mt-4 text-justify">
                     Quien puesto en conocimiento de los principios rectores del
@@ -661,8 +757,7 @@ function Telefonica(props: Props) {
                 , DNI Nº {campo(props, 'compareciente_dni', 'DNI', 'w-32')},
                 teléfono{' '}
                 {campo(props, 'compareciente_telefono', 'teléfono', 'w-36')},{' '}
-                {campo(props, 'vinculo', 'vínculo (ej.: madre)', 'w-40')} del
-                NNyA{' '}
+                <SelectorVinculo props={props} /> del NNyA{' '}
                 {campo(
                     props,
                     'nino_nombre',

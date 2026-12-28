@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\SincronizacionEnCursoException;
 use App\Jobs\ClassifyMailMessage;
 use App\Models\GoogleOAuthToken;
 use App\Models\MailMessage;
@@ -185,7 +186,22 @@ class GoogleGmailService
         ]);
     }
 
-    public function sync(?int $days = null): int
+    /** Correos que trae como máximo cada actualización manual; el resto llega en la siguiente. */
+    public const MAXIMO_POR_ACTUALIZACION = 50;
+
+    /** Días hacia atrás que se revisan la primera vez, antes de tener una sincronización previa. */
+    private const DIAS_PRIMERA_SINCRONIZACION = 30;
+
+    /**
+     * Trae los correos nuevos de la bandeja de entrada. Revisa desde un día antes de la última
+     * sincronización exitosa y no vuelve a descargar los correos que ya están guardados.
+     *
+     * @param  int|null  $limite  Cantidad máxima de correos nuevos a traer (null: todos). Si se
+     *                            corta antes de terminar, la próxima sincronización sigue desde ahí.
+     *
+     * @throws SincronizacionEnCursoException si ya hay otra sincronización de Gmail
+     */
+    public function sync(?int $days = null, ?int $limite = null): int
     {
         $storedToken = GoogleOAuthToken::query()->latest('authorized_at')->first();
 
@@ -195,15 +211,21 @@ class GoogleGmailService
 
         $client = $this->authenticatedClient($storedToken);
         $gmail = new Gmail($client);
+        $desde = match (true) {
+            $days !== null => now()->subDays($days),
+            $storedToken->last_synced_at !== null => $storedToken->last_synced_at->copy()->subDay(),
+            default => now()->subDays(self::DIAS_PRIMERA_SINCRONIZACION),
+        };
+        $candado = SincronizacionEnCursoException::tomarCandado('google');
+
         try {
             $synchronized = 0;
+            $completa = true;
             $pageToken = null;
 
             do {
                 $parameters = [
-                    'q' => 'in:inbox'.($days !== null
-                        ? ' after:'.now()->subDays($days)->format('Y/m/d')
-                        : ''),
+                    'q' => 'in:inbox after:'.$desde->format('Y/m/d'),
                     'maxResults' => 100,
                 ];
 
@@ -212,8 +234,24 @@ class GoogleGmailService
                 }
 
                 $messages = $gmail->users_messages->listUsersMessages('me', $parameters);
+                $resumenes = $messages->getMessages() ?? [];
+                $guardados = MailMessage::query()
+                    ->where('provider', 'google')
+                    ->whereIn('provider_message_id', array_map(fn ($resumen) => $resumen->getId(), $resumenes))
+                    ->pluck('provider_message_id')
+                    ->flip();
 
-                foreach ($messages->getMessages() ?? [] as $summary) {
+                foreach ($resumenes as $summary) {
+                    if ($guardados->has($summary->getId())) {
+                        continue;
+                    }
+
+                    if ($limite !== null && $synchronized >= $limite) {
+                        $completa = false;
+
+                        break 2;
+                    }
+
                     $message = $gmail->users_messages->get('me', $summary->getId(), [
                         'format' => 'full',
                     ]);
@@ -226,9 +264,12 @@ class GoogleGmailService
                 $pageToken = $messages->getNextPageToken();
             } while ($pageToken !== null && $pageToken !== '');
 
+            // Si quedaron correos sin traer, la fecha no avanza: la próxima vez se revisa el mismo período.
             $storedToken->update([
-                'history_id' => (string) (new Gmail($client))->users->getProfile('me')->getHistoryId(),
-                'last_synced_at' => now(),
+                ...($completa ? [
+                    'history_id' => (string) (new Gmail($client))->users->getProfile('me')->getHistoryId(),
+                    'last_synced_at' => now(),
+                ] : []),
                 'last_sync_count' => $synchronized,
                 'last_sync_error' => null,
             ]);
@@ -238,6 +279,8 @@ class GoogleGmailService
             $storedToken->update(['last_sync_error' => $exception->getMessage()]);
 
             throw $exception;
+        } finally {
+            $candado->release();
         }
     }
 

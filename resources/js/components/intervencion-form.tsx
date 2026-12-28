@@ -121,6 +121,8 @@ interface Props {
     /** Barrios que se pueden elegir en las actas. */
     barrios?: string[];
     escuelas?: string[];
+    /** Vínculos del catálogo para el compareciente de las actas. */
+    vinculos?: string[];
 }
 
 interface FormData {
@@ -171,6 +173,7 @@ export default function IntervencionForm({
     actaHoja = null,
     barrios = [],
     escuelas = [],
+    vinculos = [],
 }: Props) {
     const editando = Boolean(intervencion);
     const {
@@ -691,6 +694,7 @@ export default function IntervencionForm({
                                                     }
                                                     barrios={barrios}
                                                     escuelas={escuelas}
+                                                    vinculos={vinculos}
                                                     tipo={tipoActa as TipoActa}
                                                     datos={hoja.datos}
                                                     legajoNumero={

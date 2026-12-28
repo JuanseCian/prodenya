@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureLegajoAbierto;
 use App\Http\Middleware\EnsureRol;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'rol' => EnsureRol::class,
+            'legajo.abierto' => EnsureLegajoAbierto::class,
         ]);
         $middleware->web(append: [
             HandleInertiaRequests::class,

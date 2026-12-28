@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\CorreoInstitucionalException;
+use App\Exceptions\SincronizacionEnCursoException;
 use App\Jobs\ClassifyMailMessage;
 use App\Mail\MailboxMessage;
 use App\Models\MailMessage;
@@ -19,6 +20,9 @@ use Webklex\PHPIMAP\Message;
 
 class HostingerMailboxService
 {
+    /** Correos que trae como máximo cada actualización manual; el resto llega en la siguiente. */
+    public const MAXIMO_POR_ACTUALIZACION = 50;
+
     /**
      * Send an outgoing message through Hostinger and retain it in the mailbox.
      *
@@ -71,7 +75,15 @@ class HostingerMailboxService
      * A null day range only fetches UIDs newer than the last synchronized
      * message. Passing a day range is reserved for an explicit backfill.
      */
-    public function sync(?int $days = null): int
+    /**
+     * Trae los correos nuevos de la casilla, de los más viejos a los más nuevos.
+     *
+     * @param  int|null  $limite  Cantidad máxima de correos a traer (null: todos). Como se avanza por
+     *                            UID, los que quedan afuera llegan en la siguiente sincronización.
+     *
+     * @throws SincronizacionEnCursoException si ya hay otra sincronización de esta casilla
+     */
+    public function sync(?int $days = null, ?int $limite = null): int
     {
         $config = config('services.hostinger_mailbox');
 
@@ -90,11 +102,16 @@ class HostingerMailboxService
             'username' => $username,
             'password' => $password,
             'protocol' => 'imap',
+            'timeout' => (int) ($config['timeout'] ?? 15),
         ]);
+
+        $candado = SincronizacionEnCursoException::tomarCandado('hostinger:'.$username);
 
         try {
             $client->connect();
         } catch (Throwable $exception) {
+            $candado->release();
+
             throw CorreoInstitucionalException::desdeConexion($exception, (string) $config['host']);
         }
 
@@ -110,9 +127,23 @@ class HostingerMailboxService
             $query = $folder->query()->leaveUnread();
 
             // La primera vez se trae solo lo reciente, para no descargar toda la casilla.
+            $tomados = 0;
             $messages = match (true) {
                 $days !== null => $query->whereSince(now()->subDays($days))->get(),
-                $lastUid > 0 => $query->getByUidGreaterOrEqual($lastUid + 1),
+                // Los UID llegan en orden: se toman los siguientes al último guardado, hasta el límite.
+                $lastUid > 0 => $query->filter(function (mixed $uid) use ($lastUid, $limite, &$tomados): bool {
+                    if ((int) $uid <= $lastUid || ($limite !== null && $tomados >= $limite)) {
+                        return false;
+                    }
+
+                    $tomados++;
+
+                    return true;
+                }),
+                $limite !== null => $query->whereSince(now()->subDays((int) ($config['sync_days'] ?? 30)))
+                    ->setFetchOrderAsc()
+                    ->limit($limite)
+                    ->get(),
                 default => $query->whereSince(now()->subDays((int) ($config['sync_days'] ?? 30)))->get(),
             };
 
@@ -126,6 +157,7 @@ class HostingerMailboxService
             return $synchronized;
         } finally {
             $client->disconnect();
+            $candado->release();
         }
     }
 

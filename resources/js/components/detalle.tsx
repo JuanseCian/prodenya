@@ -31,12 +31,15 @@ export function NivelBadge({
 export function Dato({
     etiqueta,
     children,
+    className,
 }: {
     etiqueta: string;
     children?: ReactNode;
+    /** Clases del contenedor del par etiqueta/valor (por ejemplo, para ocupar dos columnas). */
+    className?: string;
 }) {
     return (
-        <div>
+        <div className={className}>
             <dt className="text-[length:calc(0.68rem_+_2px)] font-bold tracking-[0.12em] text-[#56735b] uppercase">
                 {etiqueta}
             </dt>

@@ -55,10 +55,6 @@ return [
         'timeout' => (int) env('GENERO_API_TIMEOUT', 3),
     ],
 
-    'mapbox' => [
-        'token' => env('MAPBOX_ACCESS_TOKEN'),
-    ],
-
     /*
      * LibreOffice convierte los Word de las actas a PDF (modo headless).
      * En macOS suele estar en /Applications/LibreOffice.app/Contents/MacOS/soffice.
@@ -86,6 +82,8 @@ return [
         'password' => env('HOSTINGER_IMAP_PASSWORD'),
         'folder' => env('HOSTINGER_IMAP_FOLDER', 'INBOX'),
         'sync_days' => max(1, (int) env('HOSTINGER_IMAP_SYNC_DAYS', 30)),
+        // Segundos de espera de la conexión IMAP antes de dar el servidor por caído.
+        'timeout' => max(5, (int) env('HOSTINGER_IMAP_TIMEOUT', 15)),
         'address' => env('HOSTINGER_MAILBOX_ADDRESS', 'prodenya@desarrollohumanosn.com'),
         'to_email' => env('HOSTINGER_MAILBOX_ADDRESS', 'prodenya@desarrollohumanosn.com'),
         'smtp' => [

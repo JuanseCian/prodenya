@@ -16,7 +16,6 @@ use App\Models\TipoIntervencion;
 use App\Models\User;
 use App\Services\ConversorPdfService;
 use App\Services\EstadisticasExportService;
-use App\Services\MapboxGeocodingService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -56,8 +55,6 @@ class EstadisticasController extends Controller
         '18-21' => '18 a 21',
         '22+' => '22 o más',
     ];
-
-    public function __construct(private MapboxGeocodingService $mapboxGeocoding) {}
 
     public function __invoke(Request $request): Response
     {
@@ -477,15 +474,15 @@ class EstadisticasController extends Controller
             'agendaPorTipo' => $this->agrupacion(clone $agenda, 'tipo'),
             'agendaPorEstado' => $this->agrupacion(clone $agenda, 'estado'),
             'barrios' => $this->barrios($legajos),
+            'zonasBarrio' => $this->zonas($legajos),
             'mapaBarrios' => $request->routeIs('estadisticas')
-                ? $this->mapaBarrios($legajos)
+                ? $this->mapaBarrios($legajos, $intervenciones)
                 : [
                     'disponible' => false,
                     'mensaje' => 'El mapa está disponible en el resumen de estadísticas.',
-                    'zonas' => [],
+                    'barrios' => [],
                 ],
             'modificacionesTimeline' => $this->modificacionesTimeline($desde, $hasta),
-            'actividadTimeline' => $this->actividadTimeline($desde, $hasta, $filtros),
             'agendaTimeline' => (clone $agenda)->with('creador')->latest('fecha_inicio')->limit(12)->get()->map(fn (AgendaEvento $evento) => [
                 'id' => $evento->id,
                 'titulo' => $evento->titulo,
@@ -763,111 +760,139 @@ class EstadisticasController extends Controller
     }
 
     /**
-     * @return array{disponible: bool, mensaje: string, zonas: array<int, array<string, mixed>>}
+     * Legajos por zona de San Nicolás (Norte, Sur, Oeste, Centro, Delegaciones).
+     *
+     * @return array<int, array{id: int, nombre: string, total: int}>
      */
-    private function mapaBarrios(Builder $legajos): array
+    private function zonas(Builder $legajos): array
     {
-        $sinDatos = [
-            'disponible' => false,
-            'mensaje' => 'El mapa necesita configurar MAPBOX_ACCESS_TOKEN para geocodificar las direcciones.',
-            'zonas' => [],
-        ];
+        return (clone $legajos)
+            ->join('personas', 'personas.id', '=', 'legajos.persona_id')
+            ->join('barrios', 'barrios.id', '=', 'personas.barrio_id')
+            ->join('zonas_barrio', 'zonas_barrio.id', '=', 'barrios.zona_barrio_id')
+            ->join('localidades', 'localidades.id', '=', 'personas.localidad_id')
+            ->where('localidades.nombre', 'like', 'San Nicol%')
+            ->select('zonas_barrio.id', 'zonas_barrio.nombre')
+            ->selectRaw('COUNT(DISTINCT legajos.id) as total')
+            ->groupBy('zonas_barrio.id', 'zonas_barrio.nombre')
+            ->orderByDesc('total')
+            ->orderBy('zonas_barrio.nombre')
+            ->get()
+            ->map(fn ($zona) => ['id' => (int) $zona->id, 'nombre' => $zona->nombre, 'total' => (int) $zona->total])
+            ->values()
+            ->all();
+    }
 
-        if (! $this->mapboxGeocoding->configured()) {
-            return $sinDatos;
-        }
-
-        $personas = Persona::query()
-            ->whereIn('id', (clone $legajos)->select('persona_id'))
-            ->whereHas('localidad', fn (Builder $query) => $query->where('nombre', 'like', 'San Nicol%'))
-            ->with(['localidad', 'barrio.localidad', 'legajos.problematicas:id,nombre'])
-            ->get([
-                'id',
-                'direccion_calle',
-                'direccion_numero',
-                'localidad_id',
-                'barrio_id',
-                'latitud',
-                'longitud',
-                'geocodificacion_precision',
-                'geocodificacion_consulta_hash',
-            ]);
-
-        if ($personas->isEmpty()) {
+    /**
+     * Datos del mapa por barrio: cada barrio con coordenadas se ubica en su punto central y
+     * suma los legajos abiertos en el período y las intervenciones del período de las personas
+     * que viven en él. No usa domicilios ni servicios externos.
+     *
+     * @return array{disponible: bool, mensaje: string, barrios: array<int, array<string, mixed>>}
+     */
+    private function mapaBarrios(Builder $legajos, Builder $intervenciones): array
+    {
+        if (! Barrio::query()->whereNotNull('latitud')->whereNotNull('longitud')->exists()) {
             return [
-                'disponible' => true,
-                'mensaje' => 'No hay casos geolocalizables en el período seleccionado.',
-                'zonas' => [],
+                'disponible' => false,
+                'mensaje' => 'Los barrios todavía no tienen coordenadas cargadas.',
+                'barrios' => [],
             ];
         }
 
-        $personasCoordenadas = $this->mapboxGeocoding->geocodePeople($personas);
-        $barrios = $personas->pluck('barrio')->filter()->unique('id')->values();
-        $barriosCoordenadas = $this->mapboxGeocoding->geocodeBarrios($barrios);
-        $zonas = [];
+        $legajosPorBarrio = $this->conteoPorBarrio('legajos', $legajos);
+        $intervencionesPorBarrio = $this->conteoPorBarrio('intervenciones', $intervenciones);
+        $legajosPorProblematica = $this->conteoPorBarrio('legajos', $legajos, porProblematica: true);
+        $intervencionesPorProblematica = $this->conteoPorBarrio('intervenciones', $intervenciones, porProblematica: true);
 
-        foreach ($personas as $persona) {
-            $coordenada = $personasCoordenadas[$persona->id]
-                ?? ($persona->barrio ? ($barriosCoordenadas[$persona->barrio->id] ?? null) : null);
+        $barrios = Barrio::query()
+            ->with('zona:id,nombre')
+            ->whereNotNull('latitud')
+            ->whereNotNull('longitud')
+            ->whereIn('id', $legajosPorBarrio->keys()->merge($intervencionesPorBarrio->keys())->unique()->values())
+            ->get(['id', 'nombre', 'zona_barrio_id', 'latitud', 'longitud'])
+            ->map(function (Barrio $barrio) use ($legajosPorBarrio, $intervencionesPorBarrio, $legajosPorProblematica, $intervencionesPorProblematica): array {
+                $problematicas = [];
 
-            if ($coordenada === null) {
-                continue;
-            }
-
-            $latitud = round($coordenada['latitude'], 3);
-            $longitud = round($coordenada['longitude'], 3);
-            $clave = sprintf('%.3f:%.3f', $latitud, $longitud);
-
-            if (! isset($zonas[$clave])) {
-                $zonas[$clave] = [
-                    'id' => $clave,
-                    'latitud' => $latitud,
-                    'longitud' => $longitud,
-                    'total' => 0,
-                    'problematicas' => [],
-                ];
-            }
-
-            $zonas[$clave]['total']++;
-
-            $problematicasPersona = $persona->legajos->flatMap(fn ($legajo) => $legajo->problematicas)->unique('id');
-
-            foreach ($problematicasPersona as $problematica) {
-                $problematicaId = (string) $problematica->id;
-
-                if (! isset($zonas[$clave]['problematicas'][$problematicaId])) {
-                    $zonas[$clave]['problematicas'][$problematicaId] = [
-                        'id' => $problematica->id,
-                        'nombre' => $problematica->nombre,
-                        'total' => 0,
-                    ];
+                foreach ([
+                    'legajos' => $legajosPorProblematica->get($barrio->id, collect()),
+                    'intervenciones' => $intervencionesPorProblematica->get($barrio->id, collect()),
+                ] as $tipo => $filas) {
+                    foreach ($filas as $fila) {
+                        $problematicas[$fila->problematica_id] ??= [
+                            'id' => (int) $fila->problematica_id,
+                            'nombre' => $fila->problematica,
+                            'legajos' => 0,
+                            'intervenciones' => 0,
+                        ];
+                        $problematicas[$fila->problematica_id][$tipo] = (int) $fila->total;
+                    }
                 }
 
-                $zonas[$clave]['problematicas'][$problematicaId]['total']++;
-            }
-        }
-
-        $zonas = collect($zonas)
-            ->filter(fn (array $zona): bool => $zona['total'] >= 3)
-            ->map(function (array $zona): array {
-                $zona['problematicas'] = collect($zona['problematicas'])
-                    ->sortByDesc('total')
-                    ->values()
-                    ->all();
-
-                return $zona;
+                return [
+                    'id' => $barrio->id,
+                    'nombre' => $barrio->nombre,
+                    'zonaId' => $barrio->zona?->id,
+                    'zona' => $barrio->zona?->nombre,
+                    'latitud' => $barrio->latitud,
+                    'longitud' => $barrio->longitud,
+                    'legajos' => (int) ($legajosPorBarrio->get($barrio->id)?->first()->total ?? 0),
+                    'intervenciones' => (int) ($intervencionesPorBarrio->get($barrio->id)?->first()->total ?? 0),
+                    'problematicas' => collect($problematicas)->sortByDesc('legajos')->values()->all(),
+                ];
             })
-            ->sortByDesc('total')
+            ->sortByDesc('legajos')
             ->values()
             ->all();
 
         return [
             'disponible' => true,
-            'mensaje' => $zonas === []
-                ? 'No hay zonas con al menos 3 casos para mostrar de forma agregada.'
-                : 'Las zonas se agrupan y no muestran personas ni domicilios individuales.',
-            'zonas' => $zonas,
+            'mensaje' => $barrios === []
+                ? 'No hay casos con barrio cargado en el período seleccionado.'
+                : 'Cada círculo es un barrio: se ubica en su centro, no en los domicilios.',
+            'barrios' => $barrios,
         ];
+    }
+
+    /**
+     * Cuenta legajos o intervenciones por barrio de San Nicolás con coordenadas, y opcionalmente
+     * por problemática vigente del legajo. Agrupado por id de barrio.
+     *
+     * @param  'legajos'|'intervenciones'  $tipo
+     * @return Collection<int|string, Collection<int, object{barrio_id: int, total: int, problematica_id?: int, problematica?: string}>>
+     */
+    private function conteoPorBarrio(string $tipo, Builder $consulta, bool $porProblematica = false): Collection
+    {
+        $query = DB::table('legajos as l')
+            ->join('personas as p', 'p.id', '=', 'l.persona_id')
+            ->join('barrios as b', 'b.id', '=', 'p.barrio_id')
+            ->join('localidades as loc', 'loc.id', '=', 'p.localidad_id')
+            ->where('loc.nombre', 'like', 'San Nicol%')
+            ->whereNotNull('b.latitud')
+            ->whereNotNull('b.longitud');
+
+        if ($tipo === 'intervenciones') {
+            $query->join('intervenciones as i', 'i.legajo_id', '=', 'l.id')
+                ->whereIn('i.id', (clone $consulta)->select('intervenciones.id'));
+            $contar = 'i.id';
+        } else {
+            $query->whereIn('l.id', (clone $consulta)->select('legajos.id'));
+            $contar = 'l.id';
+        }
+
+        if ($porProblematica) {
+            $query->join('legajo_problematica as lp', 'lp.legajo_id', '=', 'l.id')
+                ->join('problematicas as pr', 'pr.id', '=', 'lp.problematica_id')
+                ->select('b.id as barrio_id', 'pr.id as problematica_id', 'pr.nombre as problematica')
+                ->groupBy('b.id', 'pr.id', 'pr.nombre');
+        } else {
+            $query->select('b.id as barrio_id')->groupBy('b.id');
+        }
+
+        return $query
+            ->selectRaw("COUNT(DISTINCT {$contar}) as total")
+            ->get()
+            ->groupBy('barrio_id');
     }
 
     private function modificacionDates(
@@ -916,59 +941,6 @@ class EstadisticasController extends Controller
                 'usuario' => null,
                 'tipo' => class_basename((string) $evento->auditable_type),
             ])
-            ->values()
-            ->all();
-    }
-
-    private function actividadTimeline(CarbonInterface $desde, CarbonInterface $hasta, array $filtros): array
-    {
-        $eventos = collect();
-
-        $eventos = $eventos->merge(
-            $this->personasBaseQuery($filtros)
-                ->whereBetween('creado_en', [$desde->startOfDay(), $hasta->endOfDay()])
-                ->get(['id', 'creado_en'])
-                ->map(fn (Persona $persona) => [
-                    'id' => "persona-alta-{$persona->id}",
-                    'fecha' => $persona->creado_en?->toIso8601String(),
-                    'evento' => 'Alta de persona',
-                    'tipo' => 'Persona',
-                    'usuario' => 'Sistema',
-                ]),
-        );
-
-        $eventos = $eventos->merge(
-            $this->legajosBaseQuery($filtros)
-                ->whereDate('fecha_apertura', '>=', $desde->toDateString())
-                ->whereDate('fecha_apertura', '<=', $hasta->toDateString())
-                ->get(['id', 'fecha_apertura'])
-                ->map(fn (Legajo $legajo) => [
-                    'id' => "legajo-alta-{$legajo->id}",
-                    'fecha' => $legajo->fecha_apertura?->toIso8601String(),
-                    'evento' => 'Apertura de legajo',
-                    'tipo' => 'Legajo',
-                    'usuario' => 'Sistema',
-                ]),
-        );
-
-        $eventos = $eventos->merge(
-            $this->legajosBaseQuery($filtros)
-                ->whereDate('fecha_cierre', '>=', $desde->toDateString())
-                ->whereDate('fecha_cierre', '<=', $hasta->toDateString())
-                ->get(['id', 'fecha_cierre'])
-                ->map(fn (Legajo $legajo) => [
-                    'id' => "legajo-baja-{$legajo->id}",
-                    'fecha' => $legajo->fecha_cierre?->toIso8601String(),
-                    'evento' => 'Cierre de legajo',
-                    'tipo' => 'Legajo',
-                    'usuario' => 'Sistema',
-                ]),
-        );
-
-        return $eventos
-            ->merge($this->modificacionesTimeline($desde, $hasta))
-            ->sortByDesc('fecha')
-            ->take(30)
             ->values()
             ->all();
     }

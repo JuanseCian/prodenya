@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Http\Requests\GenerarAuhPlanillaRequest;
 use App\Models\Acta;
 use App\Models\Auh;
+use App\Models\TipoVinculo;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Validator;
 
@@ -33,7 +34,8 @@ class ValidacionActa
                 'compareciente_domicilio' => $texto,
                 'compareciente_barrio' => ['nullable', 'string', Barrios::regla()],
                 'compareciente_telefono' => ['nullable', 'string', 'max:50'],
-                'vinculo' => ['nullable', 'string', 'max:100'],
+                'vinculo' => ['nullable', 'string', Vinculos::regla()],
+                'vinculo_otro' => ['nullable', 'required_if:vinculo,'.TipoVinculo::OTRO, 'string', 'max:100'],
                 'nino_nombre' => $texto,
                 'nino_dni' => ['nullable', 'string', 'max:20'],
                 'nino_fecha_nacimiento' => ['nullable', 'date'],
@@ -64,6 +66,9 @@ class ValidacionActa
             'citacion_dia.date' => 'El día de la citación no es válido.',
             'compareciente_barrio.in' => 'Elegí un barrio de la lista.',
             'nino_escuela.in' => 'Elegí una escuela de la lista.',
+            'vinculo.in' => 'Elegí un vínculo de la lista.',
+            'vinculo_otro.required_if' => 'Escribí cuál es el vínculo.',
+            'vinculo_otro.max' => 'El vínculo no puede superar los 100 caracteres.',
         ];
 
         if (Acta::esAuh($tipo)) {

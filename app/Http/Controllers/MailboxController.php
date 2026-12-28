@@ -6,6 +6,7 @@ use App\Enums\MailClassificationCategory;
 use App\Enums\MailClassificationPriority;
 use App\Enums\MailClassificationStatus;
 use App\Exceptions\CorreoInstitucionalException;
+use App\Exceptions\SincronizacionEnCursoException;
 use App\Models\AuditoriaEvento;
 use App\Models\DerivacionCaso;
 use App\Models\Legajo;
@@ -290,15 +291,15 @@ class MailboxController extends Controller
             }
 
             try {
-                $synchronized = $google->sync();
+                $synchronized = $google->sync(limite: GoogleGmailService::MAXIMO_POR_ACTUALIZACION);
                 Inertia::flash('toast', [
                     'type' => 'success',
-                    'message' => $synchronized === 1
-                        ? 'Se sincronizó 1 correo nuevo desde Gmail.'
-                        : "Se sincronizaron {$synchronized} correos nuevos desde Gmail.",
+                    'message' => $this->mensajeSincronizados($synchronized, 'desde Gmail', GoogleGmailService::MAXIMO_POR_ACTUALIZACION),
                 ]);
 
                 return back();
+            } catch (SincronizacionEnCursoException $exception) {
+                return back()->withErrors(['mailbox' => $exception->getMessage()]);
             } catch (Throwable $exception) {
                 report($exception);
 
@@ -311,13 +312,13 @@ class MailboxController extends Controller
         }
 
         try {
-            $synchronized = $mailbox->sync();
+            $synchronized = $mailbox->sync(limite: HostingerMailboxService::MAXIMO_POR_ACTUALIZACION);
             Inertia::flash('toast', [
                 'type' => 'success',
-                'message' => $synchronized === 1
-                    ? 'Se sincronizó 1 correo nuevo del correo institucional.'
-                    : "Se sincronizaron {$synchronized} correos nuevos del correo institucional.",
+                'message' => $this->mensajeSincronizados($synchronized, 'del correo institucional', HostingerMailboxService::MAXIMO_POR_ACTUALIZACION),
             ]);
+        } catch (SincronizacionEnCursoException $exception) {
+            return back()->withErrors(['mailbox' => $exception->getMessage()]);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -327,6 +328,22 @@ class MailboxController extends Controller
         }
 
         return back();
+    }
+
+    /**
+     * Mensaje del resultado de una actualización. Si llegó al tope, avisa que puede haber más.
+     */
+    private function mensajeSincronizados(int $cantidad, string $origen, int $limite): string
+    {
+        $mensaje = match ($cantidad) {
+            0 => "No hay correos nuevos {$origen}.",
+            1 => "Se sincronizó 1 correo nuevo {$origen}.",
+            default => "Se sincronizaron {$cantidad} correos nuevos {$origen}.",
+        };
+
+        return $cantidad >= $limite
+            ? $mensaje.' Puede haber más: volvé a tocar Actualizar.'
+            : $mensaje;
     }
 
     public function googleRedirect(Request $request, GoogleGmailService $google): RedirectResponse

@@ -15,6 +15,8 @@ if (!/(\.test|^localhost|^127\.0\.0\.1)$/.test(host)) {
 
 export default defineConfig({
     testDir: 'tests/e2e',
+    globalSetup: './tests/e2e/global-setup.ts',
+    globalTeardown: './tests/e2e/global-teardown.ts',
     outputDir: 'test-results',
     fullyParallel: true,
     forbidOnly: !!process.env.CI,

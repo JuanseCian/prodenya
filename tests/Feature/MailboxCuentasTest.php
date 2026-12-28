@@ -1,12 +1,14 @@
 <?php
 
 use App\Exceptions\CorreoInstitucionalException;
+use App\Exceptions\SincronizacionEnCursoException;
 use App\Mail\MailboxMessage;
 use App\Models\MailMessage;
 use App\Models\User;
 use App\Services\GoogleGmailService;
 use App\Services\HostingerMailboxService;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -181,3 +183,51 @@ test('the mailbox tells apart rejected credentials from an unreachable server', 
         'No se pudo conectar con el servidor de correo correo.example.test. Revisá el nombre del servidor y el puerto.',
     ],
 ]);
+
+test('manual sync brings a capped batch and says when there may be more', function () {
+    $imap = $this->mock(HostingerMailboxService::class);
+    $imap->shouldReceive('sync')
+        ->once()
+        ->with(null, HostingerMailboxService::MAXIMO_POR_ACTUALIZACION)
+        ->andReturn(HostingerMailboxService::MAXIMO_POR_ACTUALIZACION);
+
+    $this->actingAs($this->admin)
+        ->post(route('mailbox.sync'), ['cuenta' => 'institucional'])
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.message', 'Se sincronizaron 50 correos nuevos del correo institucional. Puede haber más: volvé a tocar Actualizar.');
+});
+
+test('manual sync answers right away when another sync of the same mailbox is running', function () {
+    $imap = $this->mock(HostingerMailboxService::class);
+    $imap->shouldReceive('sync')->once()->andThrow(new SincronizacionEnCursoException);
+
+    $this->actingAs($this->admin)
+        ->post(route('mailbox.sync'), ['cuenta' => 'institucional'])
+        ->assertSessionHasErrors(['mailbox' => (new SincronizacionEnCursoException)->getMessage()]);
+});
+
+test('the scheduled sync skips quietly while a manual sync holds the mailbox lock', function () {
+    config([
+        'services.hostinger_mailbox.username' => 'casilla@example.test',
+        'services.hostinger_mailbox.password' => 'clave-ficticia',
+    ]);
+    $candado = Cache::lock('mailbox-sync:hostinger:casilla@example.test', 60);
+    $candado->get();
+
+    $this->artisan('mailbox:sync')
+        ->expectsOutput((new SincronizacionEnCursoException)->getMessage())
+        ->assertSuccessful();
+
+    $candado->release();
+});
+
+test('a mailbox lock can only be taken once at a time', function () {
+    $primero = SincronizacionEnCursoException::tomarCandado('google');
+
+    expect(fn () => SincronizacionEnCursoException::tomarCandado('google'))
+        ->toThrow(SincronizacionEnCursoException::class);
+
+    $primero->release();
+
+    expect(SincronizacionEnCursoException::tomarCandado('google'))->not->toBeNull();
+});

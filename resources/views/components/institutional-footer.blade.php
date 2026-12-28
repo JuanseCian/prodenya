@@ -15,7 +15,7 @@
 <footer class="site-footer-institutional bg-[#173247] text-white" data-site-footer>
     <div class="mx-auto w-full max-w-[1440px] px-5 sm:px-8">
         <div class="flex flex-col items-start justify-between gap-6 pt-8 md:flex-row md:items-center">
-            <a href="{{ $sitioMunicipal ?? route('home') }}" class="inline-flex items-center gap-3" @if ($sitioMunicipal) target="_blank" rel="noopener" @endif aria-label="Sitio oficial de la {{ $institucion['municipio'] }}">
+            <a href="{{ $sitioMunicipal ?? route('home') }}" class="inline-flex items-center gap-3" @if ($sitioMunicipal) target="_blank" rel="noopener" title="Sitio oficial de la {{ $institucion['municipio'] }}" @endif>
                 <img src="{{ asset('assets/img/SN.png') }}" alt="" class="size-8 object-contain">
                 <span class="leading-tight">
                     <strong class="block text-sm font-semibold tracking-[0.12em]">PRODENYA</strong>

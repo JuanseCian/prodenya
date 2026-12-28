@@ -37,6 +37,7 @@ interface Props {
     datos: DatosActa | DatosPlanilla;
     barrios: string[];
     escuelas: string[];
+    vinculos: string[];
     /** Profesionales que pueden ser responsables del acta (vacío en las planillas de AUH). */
     profesionales: Profesional[];
     /** Quien carga el acta, si es profesional: viene elegido. */
@@ -88,6 +89,7 @@ export default function ActaCreate({
     datos: datosIniciales,
     barrios,
     escuelas,
+    vinculos,
     profesionales = [],
     profesionalPorDefecto = null,
 }: Props) {
@@ -550,6 +552,7 @@ export default function ActaCreate({
                             <ActaHoja
                                 barrios={barrios}
                                 escuelas={escuelas}
+                                vinculos={vinculos}
                                 responsableFijo={nombreProfesional || null}
                                 tipo={tipo as TipoActa}
                                 datos={datosActa}
@@ -576,12 +579,6 @@ export default function ActaCreate({
                             </ul>
                         )}
                         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-                            {Object.keys(firmantes).length > 0 && (
-                                <p className="pt-1 text-xs text-muted-foreground sm:mr-auto sm:pt-0">
-                                    Las firmas son opcionales: si se firma en
-                                    papel, descargá el borrador.
-                                </p>
-                            )}
                             <Button asChild variant="ghost">
                                 <Link href={actasRoutes.index.url()}>
                                     Cancelar

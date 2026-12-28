@@ -297,8 +297,9 @@
             /* Los ítems no se mueven al desplegar: el ícono queda centrado en la barra de 72px
                y los textos y rótulos conservan su lugar, solo se vuelven invisibles. */
             .site-sidebar-link { padding-left: 16px; }
-            .site-shell.sidebar-compact:not(.sidebar-peek) .site-sidebar-label,
-            .site-shell.sidebar-compact:not(.sidebar-peek) .site-sidebar-text { opacity: 0; visibility: hidden; }
+            .site-shell.sidebar-compact:not(.sidebar-peek) .site-sidebar-label { opacity: 0; visibility: hidden; }
+            /* El texto del enlace solo se vuelve transparente: sigue siendo su nombre accesible. */
+            .site-shell.sidebar-compact:not(.sidebar-peek) .site-sidebar-text { opacity: 0; }
             .site-shell.sidebar-compact:not(.sidebar-peek) .site-sidebar-link .site-count-badge { font-size: 0; height: 10px; left: 32px; min-width: 10px; padding: 0; position: absolute; top: 7px; }
             .site-shell.sidebar-ready .site-sidebar-label,
             .site-shell.sidebar-ready .site-sidebar-text { transition: opacity 150ms ease; }
@@ -619,7 +620,7 @@
                         @endphp
 
                         <details class="site-user-menu" data-disclosure data-notifications>
-                            <summary class="site-user-menu-trigger" aria-label="Abrir el menú de {{ $headerUser->name }}" aria-expanded="false">
+                            <summary class="site-user-menu-trigger" title="Menú de {{ $headerUser->name }}" aria-expanded="false">
                                 <span class="site-user-menu-identity">
                                     <span class="site-user-menu-trigger-name">{{ $headerUser->name }}</span>
                                     @if ($headerRole)

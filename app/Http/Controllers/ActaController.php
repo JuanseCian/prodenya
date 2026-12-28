@@ -9,12 +9,14 @@ use App\Models\AuditoriaEvento;
 use App\Models\Legajo;
 use App\Models\Persona;
 use App\Models\User;
+use App\Rules\LegajoAbierto;
 use App\Services\ActaDocumentoService;
 use App\Services\ActaService;
 use App\Services\ConversorPdfService;
 use App\Services\PerAdjuntosService;
 use App\Support\Barrios;
 use App\Support\Escuelas;
+use App\Support\Vinculos;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -106,6 +108,7 @@ class ActaController extends Controller
             'profesionalPorDefecto' => $request->user()->tieneRol('profesional') ? $request->user()->id : null,
             'barrios' => Barrios::nombres(),
             'escuelas' => Escuelas::nombres(),
+            'vinculos' => Vinculos::nombres(),
         ]);
     }
 
@@ -298,7 +301,7 @@ class ActaController extends Controller
         abort_unless($request->user()->tieneRol(...Acta::ROLES), 403);
 
         $datos = $request->validate(
-            ['legajo_id' => ['required', 'integer', 'exists:legajos,id']],
+            ['legajo_id' => ['required', 'integer', 'exists:legajos,id', new LegajoAbierto]],
             ['legajo_id.required' => 'Elegí el legajo.', 'legajo_id.exists' => 'El legajo elegido no existe.'],
         );
 
@@ -434,7 +437,7 @@ class ActaController extends Controller
                 'DNI' => $d['compareciente_dni'] ?? null,
                 'Domicilio' => collect([$d['compareciente_domicilio'] ?? null, $d['compareciente_barrio'] ?? null])->filter()->implode(', ') ?: null,
                 'Teléfono' => $d['compareciente_telefono'] ?? null,
-                'Vínculo' => $d['vinculo'] ?? null,
+                'Vínculo' => Vinculos::texto($d),
             ],
             'Niño/a' => [
                 'Nombre' => $d['nino_nombre'] ?? null,

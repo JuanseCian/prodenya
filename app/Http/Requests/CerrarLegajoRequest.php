@@ -12,12 +12,7 @@ class CerrarLegajoRequest extends FormRequest
         $legajo = $this->route('legajo');
 
         return $legajo instanceof Legajo
-            && $this->user()?->tieneRol(
-                'admin',
-                'operador',
-                'coordinador',
-                'administrativo',
-            )
+            && $this->user()?->tieneRol(...Legajo::ROLES_CAMBIO_ESTADO)
             && $this->user()->puedeVerSeccionLegajo('seguimiento');
     }
 

@@ -1423,7 +1423,7 @@ export default function CreatePersona({
                                         <a
                                             key={seccion.id}
                                             href={`#${seccion.id}`}
-                                            className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg border border-border px-3 transition hover:bg-muted lg:border-0 lg:px-2"
+                                            className="relative flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg border border-border px-3 transition hover:bg-muted lg:border-0 lg:px-2"
                                         >
                                             <span
                                                 className={`flex size-5 shrink-0 items-center justify-center rounded-full ${seccion.complete ? 'bg-secondary text-secondary-foreground' : 'border border-border bg-card'}`}

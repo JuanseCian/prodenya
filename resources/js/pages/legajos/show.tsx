@@ -18,12 +18,11 @@ import {
     LockOpen,
     MoreHorizontal,
     Pencil,
-    Plus,
     Send,
     XCircle,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import ActaPreviewDialog from '@/components/acta-preview-dialog';
 import AuhModule, { PlanillasMedidaAbrigo } from '@/components/auh-module';
@@ -43,16 +42,14 @@ import type { ResumenEntramados } from '@/components/entramados-penal';
 import GeneroMarcas, { MarcasGeneroCargando } from '@/components/genero-marcas';
 import type { MarcasGenero } from '@/components/genero-marcas';
 import InputError from '@/components/input-error';
-import IntervencionDesplegable from '@/components/intervencion-desplegable';
+import LegajoCerradoAviso from '@/components/legajo/legajo-cerrado-aviso';
+import LegajoCierreDialog from '@/components/legajo/legajo-cierre-dialog';
+import LegajoIntervenciones from '@/components/legajo/legajo-intervenciones';
 import LegajoDerivacionesDialog from '@/components/legajo-derivaciones-dialog';
 import type { MotivoRechazo } from '@/components/legajo-derivaciones-dialog';
 import MedidasAbrigoModule from '@/components/medidas-abrigo-module';
 import type { MedidaAbrigoResumen } from '@/components/medidas-abrigo-module';
 import ProblematicaLegajo from '@/components/problematica-legajo';
-import type {
-    CambioProblematica,
-    ProblematicaVigente,
-} from '@/components/problematica-legajo';
 import RedFamiliarModule from '@/components/red-familiar-module';
 import type { VinculoFamiliar } from '@/components/red-familiar-module';
 import ResumenErrores from '@/components/resumen-errores';
@@ -60,17 +57,8 @@ import type { ProblematicaOpcion } from '@/components/selector-problematicas';
 import UbicacionPersona, {
     valoresUbicacion,
 } from '@/components/ubicacion-persona';
-import type { UbicacionDetalle } from '@/components/ubicacion-persona';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -81,100 +69,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/user-avatar';
 import legajosRoutes from '@/routes/legajos';
-
-interface LegajoDetalle {
-    id: number;
-    numero_legajo: string;
-    nivel_riesgo: string | null;
-    estado: string | null;
-    origen_derivacion: string | null;
-    observaciones: string | null;
-    fecha_apertura: string | null;
-    fecha_cierre: string | null;
-    motivo_cierre: string | null;
-    cerrado_por: string | null;
-    profesional: string | null;
-    profesional_avatar?: string | null;
-    problematicas: string[];
-    problematica: ProblematicaVigente | null;
-    historial_problematica: CambioProblematica[];
-    tiene_penal_juvenil: boolean;
-    persona: {
-        id: number;
-        nombre_completo: string;
-        dni: string | null;
-        motivo_sin_dni?: string | null;
-        edad: number | null;
-        ubicacion: UbicacionDetalle;
-    } | null;
-}
-
-interface Intervencion {
-    id: number;
-    fecha: string | null;
-    hora: string | null;
-    tipo: string | null;
-    detalle: string;
-    profesional: string | null;
-    profesional_avatar?: string | null;
-    creado_por: string | null;
-    firma_nombre: string | null;
-    firma_aclaracion: string | null;
-    tiene_firma_responsable: boolean;
-    firma_entrevistado_nombre: string | null;
-    firma_entrevistado_aclaracion: string | null;
-    tiene_firma_entrevistado: boolean;
-    acta: {
-        etiqueta: string;
-        firmado: boolean;
-        requiere_firma: boolean;
-        descarga_url: string;
-        vista_url: string;
-        hoja_url: string;
-    } | null;
-}
-
-interface ResponsableDisponible {
-    id: number;
-    name: string;
-    profesion: string | null;
-    rol: string | null;
-}
-
-interface Responsable {
-    id: number;
-    usuario_id: number;
-    nombre: string | null;
-    avatar?: string | null;
-    profesion: string | null;
-    rol: string | null;
-    es_principal: boolean;
-}
-
-interface Derivacion {
-    id: number;
-    estado: string;
-    modo: string;
-    motivo: string;
-    detalle: string | null;
-    fecha_limite: string | null;
-    destinatario_id: number;
-    destinatario: string | null;
-    solicitante: string | null;
-    motivo_rechazo: string | null;
-}
-
-interface Secciones {
-    persona: boolean;
-    seguimiento: boolean;
-    situacion: boolean;
-    vinculos: boolean;
-    intervenciones: boolean;
-    derivaciones: boolean;
-    medidas_abrigo: boolean;
-    auh: boolean;
-    estadisticas: boolean;
-}
+import type {
+    LegajoDetalle,
+    Intervencion,
+    ResponsableDisponible,
+    Responsable,
+    Derivacion,
+    Secciones,
+    PendientesAlCerrar,
+} from '@/types/legajo';
 
 interface Props {
     legajo: LegajoDetalle;
@@ -188,12 +91,16 @@ interface Props {
     puedeGestionarAuh?: boolean;
     status?: string | null;
     intervenciones?: Intervencion[];
+    intervencionesTotal?: number;
+    tiposIntervencion?: string[];
     puedeGestionarIntervenciones?: boolean;
     puedeIniciarDerivaciones?: boolean;
     puedeValorarRechazos?: boolean;
     motivosRechazo?: MotivoRechazo[];
     puedeEditarLegajo?: boolean;
     puedeCambiarEstado?: boolean;
+    estaAbierto?: boolean;
+    pendientesAlCerrar?: PendientesAlCerrar | null;
     puedeExportarWord?: boolean;
     puedePrepararReuna?: boolean;
     reunaPendientes?: number;
@@ -205,6 +112,7 @@ interface Props {
     responsables?: Responsable[];
     derivaciones?: Derivacion[];
     puedeVerVinculos?: boolean;
+    puedeGestionarVinculos?: boolean;
     vinculos?: VinculoFamiliar[];
     tiposVinculo?: string[];
     barrios?: string[];
@@ -276,12 +184,16 @@ export default function LegajoShow({
     auh = null,
     puedeGestionarAuh = false,
     intervenciones = [],
+    intervencionesTotal = 0,
+    tiposIntervencion = [],
     puedeGestionarIntervenciones = false,
     puedeIniciarDerivaciones = false,
     puedeValorarRechazos = false,
     motivosRechazo = [],
     puedeEditarLegajo = false,
     puedeCambiarEstado = false,
+    estaAbierto = true,
+    pendientesAlCerrar = null,
     puedeExportarWord = false,
     puedePrepararReuna = false,
     reunaPendientes = 0,
@@ -293,6 +205,7 @@ export default function LegajoShow({
     responsables = [],
     derivaciones = [],
     puedeVerVinculos = false,
+    puedeGestionarVinculos = false,
     vinculos = [],
     tiposVinculo = [],
     barrios = [],
@@ -303,7 +216,7 @@ export default function LegajoShow({
     genero,
 }: Props) {
     const errors = (usePage().props.errors ?? {}) as Record<string, string>;
-    const cerrado = legajo.estado === 'Cerrado';
+    const cerrado = !estaAbierto;
     /** Derivación indicada en la URL (?derivacion=ID), como la que trae una notificación. */
     const [derivacionDestacada, setDerivacionDestacada] = useState<
         number | null
@@ -336,33 +249,10 @@ export default function LegajoShow({
     };
     const [cierreOpen, setCierreOpen] = useState(false);
     const [vistaActa, setVistaActa] = useState<string | null>(null);
-    const [filtroTipoIntervencion, setFiltroTipoIntervencion] =
-        useState('todas');
     const [seccionActiva, setSeccionActiva] = useState('resumen');
     const [direccionTransicion, setDireccionTransicion] = useState<
         'next' | 'previous'
     >('next');
-    const tiposIntervencionDisponibles = useMemo(
-        () =>
-            Array.from(
-                new Set(
-                    intervenciones
-                        .map((intervencion) => intervencion.tipo)
-                        .filter((tipo): tipo is string => Boolean(tipo)),
-                ),
-            ).sort((a, b) => a.localeCompare(b)),
-        [intervenciones],
-    );
-    const intervencionesFiltradas = useMemo(
-        () =>
-            filtroTipoIntervencion === 'todas'
-                ? intervenciones
-                : intervenciones.filter(
-                      (intervencion) =>
-                          intervencion.tipo === filtroTipoIntervencion,
-                  ),
-        [intervenciones, filtroTipoIntervencion],
-    );
     const legajoEditForm = useForm({
         nivel_riesgo: legajo.nivel_riesgo ?? '',
         origen_derivacion: legajo.origen_derivacion ?? '',
@@ -370,7 +260,6 @@ export default function LegajoShow({
         dni: '',
         ...valoresUbicacion(legajo.persona?.ubicacion),
     });
-    const cierreForm = useForm({ motivo_cierre: '' });
     const [editandoLegajo, setEditandoLegajo] = useState(false);
     const resumenErrors = {
         ...errors,
@@ -378,20 +267,14 @@ export default function LegajoShow({
     } as Record<string, string>;
 
     const cambiarEstado = () => {
-        const accion = cerrado ? 'reabrir' : 'cerrar';
-
         if (!cerrado) {
-            cierreForm.clearErrors();
-            cierreForm.reset();
             setCierreOpen(true);
 
             return;
         }
 
         if (
-            window.confirm(
-                `¿Querés ${accion} el legajo ${legajo.numero_legajo}?`,
-            )
+            window.confirm(`¿Querés reabrir el legajo ${legajo.numero_legajo}?`)
         ) {
             router.patch(
                 legajosRoutes.reabrir.url(legajo.id),
@@ -399,17 +282,6 @@ export default function LegajoShow({
                 { preserveScroll: true },
             );
         }
-    };
-
-    const cerrarLegajo = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        cierreForm.patch(legajosRoutes.cerrar.url(legajo.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                setCierreOpen(false);
-                cierreForm.reset();
-            },
-        });
     };
 
     const iniciarEdicionLegajo = () => {
@@ -600,93 +472,13 @@ export default function LegajoShow({
                 onClose={() => setVistaActa(null)}
             />
 
-            <Dialog open={cierreOpen} onOpenChange={setCierreOpen}>
-                <DialogContent className="overflow-hidden border-[#E8D7DA] bg-[#FFFDFC] p-0 sm:max-w-lg">
-                    <div className="bg-[#FCF1F3] px-6 py-5">
-                        <DialogHeader>
-                            <DialogTitle
-                                className="text-left text-lg text-[#7E3845]"
-                                style={{ fontFamily: FONT_HEADING }}
-                            >
-                                ¿Cerrar este legajo?
-                            </DialogTitle>
-                            <DialogDescription className="mt-1 text-left leading-5 text-[#7E3845]">
-                                Saldrá del seguimiento activo. Indicá el motivo
-                                de cierre.
-                            </DialogDescription>
-                        </DialogHeader>
-                    </div>
-                    <form
-                        onSubmit={cerrarLegajo}
-                        className="grid gap-5 px-6 py-5"
-                    >
-                        <div className="rounded-xl border border-[#DCE3DF] bg-[#F8FAF9] px-4 py-3 text-sm text-[#2C4A5E]">
-                            <span className="font-semibold">
-                                Se registrará como responsable:
-                            </span>{' '}
-                            {usuarioActualNombre}
-                        </div>
-                        <label
-                            className="grid gap-2 text-sm font-semibold text-[#2C4A5E]"
-                            htmlFor="motivo-cierre"
-                        >
-                            Motivo de cierre
-                            <textarea
-                                id="motivo-cierre"
-                                value={cierreForm.data.motivo_cierre}
-                                onChange={(event) =>
-                                    cierreForm.setData(
-                                        'motivo_cierre',
-                                        event.target.value,
-                                    )
-                                }
-                                rows={5}
-                                maxLength={2000}
-                                autoFocus
-                                placeholder="Ej. Finalizó el acompañamiento por cumplimiento de objetivos..."
-                                className="w-full resize-y rounded-xl border border-[#D5D1C6] bg-white px-3 py-2.5 text-sm font-normal text-[#2B2F36] transition outline-none focus:border-[#A84635] focus:ring-2 focus:ring-[#A84635]/20"
-                                aria-invalid={Boolean(
-                                    cierreForm.errors.motivo_cierre,
-                                )}
-                                aria-describedby="motivo-cierre-ayuda motivo-cierre-error"
-                            />
-                            <span
-                                id="motivo-cierre-ayuda"
-                                className="text-xs font-normal text-[#616c7c]"
-                            >
-                                Queda registrado en el legajo.
-                            </span>
-                            <InputError
-                                id="motivo-cierre-error"
-                                message={cierreForm.errors.motivo_cierre}
-                                className="text-xs"
-                            />
-                        </label>
-                        <DialogFooter>
-                            <button
-                                type="button"
-                                onClick={() => setCierreOpen(false)}
-                                className={actionSecondaryClass}
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={
-                                    cierreForm.processing ||
-                                    !cierreForm.data.motivo_cierre.trim()
-                                }
-                                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#A84635] px-4 text-xs font-bold text-white transition hover:bg-[#8E392D] focus-visible:ring-2 focus-visible:ring-[#E8A49B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9"
-                            >
-                                <Lock size={15} />
-                                {cierreForm.processing
-                                    ? 'Cerrando...'
-                                    : 'Confirmar cierre'}
-                            </button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <LegajoCierreDialog
+                open={cierreOpen}
+                onOpenChange={setCierreOpen}
+                legajoId={legajo.id}
+                usuarioActualNombre={usuarioActualNombre}
+                pendientes={pendientesAlCerrar}
+            />
 
             <main
                 className="admin-page-shell legajo-detail-page min-h-screen px-3 py-4 sm:px-5 sm:py-6 lg:px-6"
@@ -1022,6 +814,15 @@ export default function LegajoShow({
                     </div>
                 </section>
 
+                {cerrado && (
+                    <LegajoCerradoAviso
+                        fechaCierre={legajo.fecha_cierre}
+                        motivo={legajo.motivo_cierre}
+                        puedeReabrir={puedeCambiarEstado}
+                        onReabrir={cambiarEstado}
+                    />
+                )}
+
                 {puedePrepararReuna && reunaPendientes > 0 && (
                     <div
                         role="status"
@@ -1143,20 +944,21 @@ export default function LegajoShow({
                                                             </p>
                                                             {legajo.persona ? (
                                                                 <dl className="mt-3 grid gap-4 sm:grid-cols-2">
-                                                                    <div className="sm:col-span-2">
-                                                                        <Dato etiqueta="Nombre">
-                                                                            <Link
-                                                                                href={`/personas/${legajo.persona.id}`}
-                                                                                className="font-semibold text-[#2C4A5E] underline"
-                                                                            >
-                                                                                {
-                                                                                    legajo
-                                                                                        .persona
-                                                                                        .nombre_completo
-                                                                                }
-                                                                            </Link>
-                                                                        </Dato>
-                                                                    </div>
+                                                                    <Dato
+                                                                        etiqueta="Nombre"
+                                                                        className="sm:col-span-2"
+                                                                    >
+                                                                        <Link
+                                                                            href={`/personas/${legajo.persona.id}`}
+                                                                            className="font-semibold text-[#2C4A5E] underline"
+                                                                        >
+                                                                            {
+                                                                                legajo
+                                                                                    .persona
+                                                                                    .nombre_completo
+                                                                            }
+                                                                        </Link>
+                                                                    </Dato>
                                                                     <Dato etiqueta="DNI">
                                                                         {legajo
                                                                             .persona
@@ -1302,63 +1104,64 @@ export default function LegajoShow({
                                                                         }
                                                                     </span>
                                                                 </Dato>
-                                                                <div className="sm:col-span-2">
-                                                                    <Dato etiqueta="Origen de la derivación">
-                                                                        {editandoLegajo ? (
-                                                                            <div className="grid gap-1.5">
-                                                                                <Input
-                                                                                    value={
+                                                                <Dato
+                                                                    etiqueta="Origen de la derivación"
+                                                                    className="sm:col-span-2"
+                                                                >
+                                                                    {editandoLegajo ? (
+                                                                        <div className="grid gap-1.5">
+                                                                            <Input
+                                                                                value={
+                                                                                    legajoEditForm
+                                                                                        .data
+                                                                                        .origen_derivacion
+                                                                                }
+                                                                                onChange={(
+                                                                                    event,
+                                                                                ) =>
+                                                                                    legajoEditForm.setData(
+                                                                                        'origen_derivacion',
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                    )
+                                                                                }
+                                                                                className="h-10 border-[#D5D1C6] bg-white text-sm font-normal text-[#2B2F36] shadow-none"
+                                                                            />
+                                                                            {legajoEditForm
+                                                                                .errors
+                                                                                .origen_derivacion && (
+                                                                                <span className="text-xs font-medium text-[#A84635]">
+                                                                                    {
                                                                                         legajoEditForm
-                                                                                            .data
+                                                                                            .errors
                                                                                             .origen_derivacion
                                                                                     }
-                                                                                    onChange={(
-                                                                                        event,
-                                                                                    ) =>
-                                                                                        legajoEditForm.setData(
-                                                                                            'origen_derivacion',
-                                                                                            event
-                                                                                                .target
-                                                                                                .value,
-                                                                                        )
-                                                                                    }
-                                                                                    className="h-10 border-[#D5D1C6] bg-white text-sm font-normal text-[#2B2F36] shadow-none"
-                                                                                />
-                                                                                {legajoEditForm
-                                                                                    .errors
-                                                                                    .origen_derivacion && (
-                                                                                    <span className="text-xs font-medium text-[#A84635]">
-                                                                                        {
-                                                                                            legajoEditForm
-                                                                                                .errors
-                                                                                                .origen_derivacion
-                                                                                        }
-                                                                                    </span>
-                                                                                )}
-                                                                            </div>
-                                                                        ) : (
-                                                                            legajo.origen_derivacion
-                                                                        )}
-                                                                    </Dato>
-                                                                </div>
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                    ) : (
+                                                                        legajo.origen_derivacion
+                                                                    )}
+                                                                </Dato>
                                                             </dl>
                                                             {cerrado && (
-                                                                <div className="mt-5 grid gap-3 rounded-xl border border-[#E8D7DA] bg-[#FFF8F8] p-4 sm:grid-cols-2">
+                                                                <dl className="mt-5 grid gap-3 rounded-xl border border-[#E8D7DA] bg-[#FFF8F8] p-4 sm:grid-cols-2">
                                                                     <div className="sm:col-span-2">
-                                                                        <p className="text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.1em] text-[#A84635] uppercase">
+                                                                        <dt className="text-[length:calc(0.62rem_+_2px)] font-bold tracking-[0.1em] text-[#A84635] uppercase">
                                                                             Motivo
                                                                             registrado
-                                                                        </p>
-                                                                        <p className="mt-1 text-sm leading-6 whitespace-pre-line text-[#2B2F36]">
+                                                                        </dt>
+                                                                        <dd className="mt-1 text-sm leading-6 whitespace-pre-line text-[#2B2F36]">
                                                                             {legajo.motivo_cierre ??
                                                                                 'Sin motivo informado'}
-                                                                        </p>
+                                                                        </dd>
                                                                     </div>
                                                                     <Dato etiqueta="Cerró el legajo">
                                                                         {legajo.cerrado_por ??
                                                                             'Usuario no disponible'}
                                                                     </Dato>
-                                                                </div>
+                                                                </dl>
                                                             )}
                                                         </div>
                                                     )}
@@ -1380,7 +1183,7 @@ export default function LegajoShow({
                                                     </CardTitle>
                                                 </CardHeader>
                                                 <CardContent className="px-5 py-5">
-                                                    <dl className="grid gap-4 sm:grid-cols-2">
+                                                    <div className="grid gap-4 sm:grid-cols-2">
                                                         <ProblematicaLegajo
                                                             legajoId={legajo.id}
                                                             problematica={
@@ -1400,45 +1203,49 @@ export default function LegajoShow({
                                                                 !editandoLegajo
                                                             }
                                                         />
-                                                        <Dato etiqueta="Observaciones">
-                                                            {editandoLegajo ? (
-                                                                <div className="grid gap-1.5">
-                                                                    <textarea
-                                                                        value={
-                                                                            legajoEditForm
-                                                                                .data
-                                                                                .observaciones
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            legajoEditForm.setData(
-                                                                                'observaciones',
-                                                                                event
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                        rows={4}
-                                                                        className="w-full resize-y rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-sm font-normal text-[#2B2F36] outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
-                                                                    />
-                                                                    {legajoEditForm
-                                                                        .errors
-                                                                        .observaciones && (
-                                                                        <span className="text-xs font-medium text-[#A84635]">
-                                                                            {
+                                                        <dl>
+                                                            <Dato etiqueta="Observaciones">
+                                                                {editandoLegajo ? (
+                                                                    <div className="grid gap-1.5">
+                                                                        <textarea
+                                                                            value={
                                                                                 legajoEditForm
-                                                                                    .errors
+                                                                                    .data
                                                                                     .observaciones
                                                                             }
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                            ) : (
-                                                                legajo.observaciones
-                                                            )}
-                                                        </Dato>
-                                                    </dl>
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                legajoEditForm.setData(
+                                                                                    'observaciones',
+                                                                                    event
+                                                                                        .target
+                                                                                        .value,
+                                                                                )
+                                                                            }
+                                                                            rows={
+                                                                                4
+                                                                            }
+                                                                            className="w-full resize-y rounded-lg border border-[#D5D1C6] bg-white px-3 py-2 text-sm font-normal text-[#2B2F36] outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20"
+                                                                        />
+                                                                        {legajoEditForm
+                                                                            .errors
+                                                                            .observaciones && (
+                                                                            <span className="text-xs font-medium text-[#A84635]">
+                                                                                {
+                                                                                    legajoEditForm
+                                                                                        .errors
+                                                                                        .observaciones
+                                                                                }
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    legajo.observaciones
+                                                                )}
+                                                            </Dato>
+                                                        </dl>
+                                                    </div>
                                                     {genero !== null && (
                                                         <BloqueGenero
                                                             marcas={genero}
@@ -1619,6 +1426,7 @@ export default function LegajoShow({
                                         tiposVinculo={tiposVinculo}
                                         barrios={barrios}
                                         fontHeading={FONT_HEADING}
+                                        puedeGestionar={puedeGestionarVinculos}
                                     />
                                 </section>
                             </div>
@@ -1659,127 +1467,17 @@ export default function LegajoShow({
                                     <GrupoTitulo id="titulo-intervenciones">
                                         Intervenciones
                                     </GrupoTitulo>
-                                    <Card className={tarjetaClass}>
-                                        <CardHeader className="flex flex-col gap-3 border-b border-[#E4E8E5] bg-[#F8FAF9] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                                            <CardTitle
-                                                className={tituloCard}
-                                                style={{
-                                                    fontFamily: FONT_HEADING,
-                                                }}
-                                            >
-                                                Historial de intervenciones
-                                            </CardTitle>
-                                            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                                                {tiposIntervencionDisponibles.length >
-                                                    0 && (
-                                                    <label className="order-2 sm:order-none">
-                                                        <span className="sr-only">
-                                                            Filtrar por tipo
-                                                        </span>
-                                                        <select
-                                                            value={
-                                                                filtroTipoIntervencion
-                                                            }
-                                                            onChange={(event) =>
-                                                                setFiltroTipoIntervencion(
-                                                                    event.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="h-11 w-full rounded-md border border-[#DCE3DF] bg-white px-3 text-sm font-medium text-[#2C4A5E] transition outline-none focus:border-[#2C4A5E] focus:ring-2 focus:ring-[#2C4A5E]/20 sm:h-10 sm:w-auto"
-                                                        >
-                                                            <option value="todas">
-                                                                Todos los tipos
-                                                            </option>
-                                                            {tiposIntervencionDisponibles.map(
-                                                                (tipo) => (
-                                                                    <option
-                                                                        key={
-                                                                            tipo
-                                                                        }
-                                                                        value={
-                                                                            tipo
-                                                                        }
-                                                                    >
-                                                                        {tipo}
-                                                                    </option>
-                                                                ),
-                                                            )}
-                                                        </select>
-                                                    </label>
-                                                )}
-                                                {puedeGestionarIntervenciones && (
-                                                    <Link
-                                                        href={`/legajos/${legajo.id}/intervenciones/create`}
-                                                        className="order-1 inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#2C4A5E] px-4 text-sm font-semibold text-white transition hover:bg-[#1F394B] sm:order-none sm:h-10"
-                                                    >
-                                                        <Plus size={16} />
-                                                        Registrar intervención
-                                                    </Link>
-                                                )}
-                                            </div>
-                                        </CardHeader>
-                                        <CardContent className="px-5 py-5 sm:px-6">
-                                            {intervenciones.length === 0 ? (
-                                                <div className="rounded-md border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-5 py-8 text-center">
-                                                    <p className="text-sm font-semibold text-[#2C4A5E]">
-                                                        Sin intervenciones
-                                                        registradas.
-                                                    </p>
-                                                </div>
-                                            ) : intervencionesFiltradas.length ===
-                                              0 ? (
-                                                <div className="rounded-md border border-dashed border-[#DCE3DF] bg-[#FAFBFA] px-5 py-8 text-center">
-                                                    <p className="text-sm font-semibold text-[#2C4A5E]">
-                                                        No hay intervenciones
-                                                        del tipo seleccionado.
-                                                    </p>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setFiltroTipoIntervencion(
-                                                                'todas',
-                                                            )
-                                                        }
-                                                        className="mt-1 min-h-11 text-sm font-semibold text-[#2C4A5E] underline sm:min-h-0"
-                                                    >
-                                                        Quitar filtro
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <ul className="divide-y divide-[#E4E8E5] overflow-hidden rounded-xl border border-[#DCE3DF]">
-                                                    {intervencionesFiltradas.map(
-                                                        (intervencion) => (
-                                                            <IntervencionDesplegable
-                                                                key={
-                                                                    intervencion.id
-                                                                }
-                                                                intervencion={
-                                                                    intervencion
-                                                                }
-                                                                legajoId={
-                                                                    legajo.id
-                                                                }
-                                                                reuna={
-                                                                    puedePrepararReuna
-                                                                }
-                                                                puedeEditar={
-                                                                    puedeGestionarIntervenciones
-                                                                }
-                                                                onVerActa={(
-                                                                    url,
-                                                                ) =>
-                                                                    setVistaActa(
-                                                                        url,
-                                                                    )
-                                                                }
-                                                            />
-                                                        ),
-                                                    )}
-                                                </ul>
-                                            )}
-                                        </CardContent>
-                                    </Card>
+                                    <LegajoIntervenciones
+                                        legajoId={legajo.id}
+                                        intervenciones={intervenciones}
+                                        total={intervencionesTotal}
+                                        tipos={tiposIntervencion}
+                                        puedeGestionar={
+                                            puedeGestionarIntervenciones
+                                        }
+                                        reuna={puedePrepararReuna}
+                                        onVerActa={setVistaActa}
+                                    />
                                 </section>
                             </div>
                         )}

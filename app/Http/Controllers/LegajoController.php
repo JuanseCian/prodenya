@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CambiarProblematicaRequest;
 use App\Http\Requests\CerrarLegajoRequest;
+use App\Http\Requests\ReabrirLegajoRequest;
 use App\Http\Requests\StorePersonaRequest;
 use App\Http\Requests\UpdateLegajoRequest;
 use App\Models\Acta;
@@ -22,10 +23,12 @@ use App\Models\Persona;
 use App\Models\Problematica;
 use App\Models\Provincia;
 use App\Models\SubProblematica;
+use App\Models\TipoIntervencion;
 use App\Models\User;
 use App\Models\VinculoFamiliar;
 use App\Services\AuhPlanillaService;
 use App\Services\CoberturaSaludService;
+use App\Services\DerivacionNotificationService;
 use App\Services\EntramadosLookupService;
 use App\Services\GeneroLookupService;
 use App\Services\LegajoEstadisticasExcelService;
@@ -51,6 +54,8 @@ use Throwable;
 class LegajoController extends Controller
 {
     private const NIVELES_RIESGO = ['Bajo', 'Medio', 'Alto', 'Critico'];
+
+    private const INTERVENCIONES_POR_PAGINA = 20;
 
     private const RANGOS_EDAD = [
         '0-5' => ['label' => '0 a 5 años', 'min' => 0, 'max' => 5],
@@ -755,10 +760,6 @@ class LegajoController extends Controller
             'problematicas',
             'profesional',
             'cerradoPor',
-            'intervenciones.tipo',
-            'intervenciones.profesional',
-            'intervenciones.creadoPor',
-            'intervenciones.acta',
             'derivaciones.destinatario',
             'derivaciones.solicitante',
             'responsablesActivos.usuario.rol',
@@ -778,11 +779,14 @@ class LegajoController extends Controller
             'estadisticas' => $usuario->puedeVerSeccionLegajo('estadisticas'),
         ];
         $puedeVerVinculos = $secciones['vinculos'];
-        $puedeIniciarDerivaciones = $secciones['derivaciones'] && (
+        // Un legajo cerrado queda en solo lectura: se ve y se descarga, pero no acepta cargas nuevas.
+        $abierto = $legajo->estaAbierto();
+        $puedeIniciarDerivaciones = $abierto && $secciones['derivaciones'] && (
             $usuario->tieneRol('admin', 'coordinador')
             || ($usuario->tieneRol('profesional') && (int) $legajo->profesional_id === (int) $usuario->id)
         );
-        $puedeEditarLegajo = $usuario->tieneRol('admin', 'administrativo')
+        $puedeEditarLegajo = $abierto
+            && $usuario->tieneRol('admin', 'administrativo')
             && $secciones['seguimiento']
             && $secciones['situacion'];
         $cudActual = $secciones['persona']
@@ -906,7 +910,7 @@ class LegajoController extends Controller
             'provincias' => $puedeEditarLegajo && $secciones['persona']
                 ? Provincia::orderBy('nombre')->get(['id', 'nombre'])
                 : [],
-            'puedeGestionarCud' => $usuario->esAdmin() || $usuario->tieneRol('coordinador'),
+            'puedeGestionarCud' => $abierto && ($usuario->esAdmin() || $usuario->tieneRol('coordinador')),
             'cud' => $cudActual ? [
                 'id' => $cudActual->id,
                 'numero_cud' => $cudActual->numero_cud,
@@ -934,7 +938,7 @@ class LegajoController extends Controller
                 ->map(fn (CoberturaSalud $cobertura) => $coberturaSaludService->resumen($cobertura, $legajo))
                 ->values()
                 ->all(),
-            'puedeGestionarCoberturaSalud' => $secciones['persona'],
+            'puedeGestionarCoberturaSalud' => $abierto && $secciones['persona'],
             'medidasAbrigo' => $secciones['medidas_abrigo'] ? $legajo->medidasAbrigo->map(fn (MedidaAbrigo $medida) => [
                 'id' => $medida->id,
                 'ubicacion' => $medida->ubicacion,
@@ -954,60 +958,42 @@ class LegajoController extends Controller
                     'descarga_url' => route('legajos.medidas-abrigo.actas.descargar', [$legajo, $acta]),
                 ])->values()->all(),
             ])->values()->all() : [],
-            'puedeGestionarAuh' => $secciones['auh'] && $usuario->tieneRol(...Auh::ROLES_GESTION),
+            'puedeGestionarAuh' => $abierto && $secciones['auh'] && $usuario->tieneRol(...Auh::ROLES_GESTION),
             'auh' => $secciones['auh'] ? $this->resumenAuh($legajo, $auhActual) : null,
             'status' => session('status'),
             'usuarioActualId' => $request->user()->id,
             'usuarioActualNombre' => $request->user()->name,
-            'puedeGestionarIntervenciones' => $secciones['intervenciones'] && $request->user()->tieneRol(...Intervencion::ROLES_GESTION),
+            'puedeGestionarIntervenciones' => $abierto && $secciones['intervenciones'] && $request->user()->tieneRol(...Intervencion::ROLES_GESTION),
             'puedeIniciarDerivaciones' => $puedeIniciarDerivaciones,
             'puedeValorarRechazos' => $secciones['derivaciones'] && $usuario->tieneRol('admin', 'coordinador'),
             'motivosRechazo' => collect(DerivacionCaso::MOTIVOS_RECHAZO)
                 ->map(fn (array $motivo, string $codigo) => ['codigo' => $codigo, 'etiqueta' => $motivo['etiqueta']])
                 ->values(),
             'puedeEditarLegajo' => $puedeEditarLegajo,
-            'puedeVincularEntramados' => $muestraEntramados && $request->user()->tieneRol('admin', 'administrativo'),
+            'puedeVincularEntramados' => $abierto && $muestraEntramados && $request->user()->tieneRol('admin', 'administrativo'),
             'problematicasDisponibles' => $puedeEditarLegajo ? ValidacionProblematica::catalogo() : [],
             'problematicaOtrosId' => $puedeEditarLegajo ? Problematica::idOtros() : null,
             'entramados' => $entramados,
             'genero' => $generoLookupService->configurado() && $secciones['situacion']
                 ? Inertia::defer(fn () => $this->marcasGenero($legajo, $usuario, $vinculos, $generoLookupService))
                 : null,
-            'puedeCambiarEstado' => $request->user()->tieneRol('admin', 'operador', 'coordinador', 'administrativo')
+            'puedeCambiarEstado' => $puedeCambiarEstado = $usuario->tieneRol(...Legajo::ROLES_CAMBIO_ESTADO)
                 && $secciones['seguimiento'],
+            'estaAbierto' => $abierto,
+            'pendientesAlCerrar' => $abierto && $puedeCambiarEstado ? $legajo->pendientesAlCerrar() : null,
             'puedeExportarWord' => $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo')
                 && collect($secciones)->every(fn (bool $visible): bool => $visible),
             'puedePrepararReuna' => $puedePrepararReuna = $request->user()->tieneRol('admin', 'coordinador', 'profesional', 'administrativo'),
             'reunaPendientes' => $puedePrepararReuna ? count(app(ReunaPendientesService::class)->pendientesDeLegajo($request->user(), $legajo)) : 0,
             'responsablesDisponibles' => $puedeIniciarDerivaciones ? $this->responsablesActivos() : [],
             'puedeVerVinculos' => $puedeVerVinculos,
+            'puedeGestionarVinculos' => $abierto && $puedeVerVinculos,
             'vinculos' => $vinculos,
             'tiposVinculo' => $puedeVerVinculos ? VinculoFamiliar::TIPOS : [],
             'barrios' => $puedeVerVinculos ? Barrios::nombres() : [],
-            'intervenciones' => $secciones['intervenciones'] ? $legajo->intervenciones->map(fn (Intervencion $intervencion) => [
-                'id' => $intervencion->id,
-                'fecha' => $intervencion->fecha_intervencion?->format('d/m/Y'),
-                'hora' => $intervencion->hora_intervencion,
-                'tipo' => $intervencion->tipo?->nombre,
-                'acta' => $intervencion->acta ? [
-                    'etiqueta' => $intervencion->acta->etiqueta(),
-                    'firmado' => $intervencion->acta->firmado,
-                    'requiere_firma' => Acta::firmantesDe($intervencion->acta->tipo) !== [],
-                    'descarga_url' => route('actas.descargar', $intervencion->acta),
-                    'vista_url' => route('actas.vista', $intervencion->acta),
-                    'hoja_url' => route('actas.hoja', $intervencion->acta),
-                ] : null,
-                'detalle' => $intervencion->detalle,
-                'profesional' => $intervencion->profesional?->name,
-                'profesional_avatar' => $intervencion->profesional?->avatar,
-                'creado_por' => $intervencion->creadoPor?->name,
-                'firma_nombre' => $intervencion->firma_nombre,
-                'firma_aclaracion' => $intervencion->firma_aclaracion,
-                'tiene_firma_responsable' => filled($intervencion->firma_archivo_path),
-                'firma_entrevistado_nombre' => $intervencion->firma_entrevistado_nombre,
-                'firma_entrevistado_aclaracion' => $intervencion->firma_entrevistado_aclaracion,
-                'tiene_firma_entrevistado' => filled($intervencion->firma_entrevistado_archivo_path),
-            ])->values() : [],
+            'intervenciones' => $secciones['intervenciones'] ? $this->paginaIntervenciones($legajo, 0)['items'] : [],
+            'intervencionesTotal' => $secciones['intervenciones'] ? $legajo->intervenciones()->count() : 0,
+            'tiposIntervencion' => $secciones['intervenciones'] ? $this->tiposIntervencionDelLegajo($legajo) : [],
             'responsables' => $secciones['derivaciones'] ? $legajo->responsablesActivos->map(fn ($responsable) => [
                 'id' => $responsable->id,
                 'usuario_id' => $responsable->usuario_id,
@@ -1032,6 +1018,88 @@ class LegajoController extends Controller
                 'rechazo_valoracion' => $derivacion->rechazo_valoracion,
             ])->values() : [],
         ]);
+    }
+
+    /**
+     * Intervenciones del legajo de a {@see self::INTERVENCIONES_POR_PAGINA}, de la más reciente a la más antigua.
+     * La pantalla del legajo trae la primera página y "Ver más" pide las siguientes.
+     *
+     * @return array{items: list<array<string, mixed>>, hay_mas: bool}
+     */
+    private function paginaIntervenciones(Legajo $legajo, int $desde, ?string $tipo = null): array
+    {
+        $intervenciones = $legajo->intervenciones()
+            ->with(['tipo', 'profesional', 'creadoPor', 'acta'])
+            ->when($tipo !== null, fn ($query) => $query->whereHas('tipo', fn ($tipos) => $tipos->where('nombre', $tipo)))
+            ->skip($desde)
+            ->take(self::INTERVENCIONES_POR_PAGINA + 1)
+            ->get();
+
+        return [
+            'items' => array_values($intervenciones
+                ->take(self::INTERVENCIONES_POR_PAGINA)
+                ->map(fn (Intervencion $intervencion): array => $this->filaIntervencion($intervencion))
+                ->all()),
+            'hay_mas' => $intervenciones->count() > self::INTERVENCIONES_POR_PAGINA,
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function tiposIntervencionDelLegajo(Legajo $legajo): array
+    {
+        return array_values(TipoIntervencion::query()
+            ->whereIn('id', Intervencion::query()->where('legajo_id', $legajo->id)->select('tipo_intervencion_id'))
+            ->orderBy('nombre')
+            ->pluck('nombre')
+            ->all());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function filaIntervencion(Intervencion $intervencion): array
+    {
+        return [
+            'id' => $intervencion->id,
+            'fecha' => $intervencion->fecha_intervencion?->format('d/m/Y'),
+            'hora' => $intervencion->hora_intervencion,
+            'tipo' => $intervencion->tipo?->nombre,
+            'acta' => $intervencion->acta ? [
+                'etiqueta' => $intervencion->acta->etiqueta(),
+                'firmado' => $intervencion->acta->firmado,
+                'requiere_firma' => Acta::firmantesDe($intervencion->acta->tipo) !== [],
+                'descarga_url' => route('actas.descargar', $intervencion->acta),
+                'vista_url' => route('actas.vista', $intervencion->acta),
+                'hoja_url' => route('actas.hoja', $intervencion->acta),
+            ] : null,
+            'detalle' => $intervencion->detalle,
+            'profesional' => $intervencion->profesional?->name,
+            'profesional_avatar' => $intervencion->profesional?->avatar,
+            'creado_por' => $intervencion->creadoPor?->name,
+            'firma_nombre' => $intervencion->firma_nombre,
+            'firma_aclaracion' => $intervencion->firma_aclaracion,
+            'tiene_firma_responsable' => filled($intervencion->firma_archivo_path),
+            'firma_entrevistado_nombre' => $intervencion->firma_entrevistado_nombre,
+            'firma_entrevistado_aclaracion' => $intervencion->firma_entrevistado_aclaracion,
+            'tiene_firma_entrevistado' => filled($intervencion->firma_entrevistado_archivo_path),
+        ];
+    }
+
+    /**
+     * Página siguiente del historial de intervenciones ("Ver más"), opcionalmente filtrada por tipo.
+     */
+    public function intervenciones(Request $request, Legajo $legajo): JsonResponse
+    {
+        $this->authorizeLegajoSection($request->user(), $legajo, 'intervenciones');
+
+        $datos = $request->validate([
+            'desde' => ['nullable', 'integer', 'min:0'],
+            'tipo' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        return response()->json($this->paginaIntervenciones($legajo, (int) ($datos['desde'] ?? 0), $datos['tipo'] ?? null));
     }
 
     public function exportarWord(Request $request, Legajo $legajo, LegajoWordExportService $exportador): BinaryFileResponse
@@ -1180,45 +1248,75 @@ class LegajoController extends Controller
             ->with('status', 'La problemática del legajo se actualizó y el cambio quedó registrado.');
     }
 
-    public function cerrar(CerrarLegajoRequest $request, Legajo $legajo)
+    /**
+     * Cierra el legajo y cancela sus derivaciones pendientes, avisando a cada destinatario.
+     * Las tareas abiertas y la medida de abrigo vigente no se tocan: el diálogo de cierre las informa.
+     */
+    public function cerrar(CerrarLegajoRequest $request, Legajo $legajo, DerivacionNotificationService $notificador): RedirectResponse
     {
-        $this->authorizeLegajoSection($request->user(), $legajo, 'seguimiento');
+        if (! $legajo->estaAbierto()) {
+            return back()->withErrors(['general' => 'El legajo ya está cerrado.']);
+        }
 
-        return $this->cambiarEstado(
-            $legajo,
-            'Cerrado',
-            "Legajo {$legajo->numero_legajo} cerrado.",
-            [
-                'motivo_cierre' => $request->validated('motivo_cierre'),
-                'cerrado_por' => $request->user()->id,
-            ],
-        );
-    }
+        $usuario = $request->user();
+        $canceladas = 0;
 
-    public function reabrir(Request $request, Legajo $legajo)
-    {
-        $this->authorizeLegajoSection($request->user(), $legajo, 'seguimiento');
-
-        return $this->cambiarEstado($legajo, 'Abierto', "Legajo {$legajo->numero_legajo} reabierto.", [
-            'motivo_cierre' => null,
-            'cerrado_por' => null,
-        ]);
-    }
-
-    private function cambiarEstado(Legajo $legajo, string $estado, string $mensaje, array $datos = [])
-    {
         try {
-            $legajo->update($datos + [
-                'estado' => $estado,
-                'fecha_cierre' => $estado === 'Cerrado' ? today() : null,
+            DB::transaction(function () use ($legajo, $request, $usuario, $notificador, &$canceladas): void {
+                $legajo->update([
+                    'estado' => Legajo::ESTADO_CERRADO,
+                    'fecha_cierre' => today(),
+                    'motivo_cierre' => $request->validated('motivo_cierre'),
+                    'cerrado_por' => $usuario->id,
+                ]);
+
+                DerivacionCaso::query()
+                    ->where('legajo_id', $legajo->id)
+                    ->where('estado', DerivacionCaso::ESTADO_PENDIENTE)
+                    ->get()
+                    ->each(function (DerivacionCaso $derivacion) use ($usuario, $notificador, &$canceladas): void {
+                        $derivacion->marcarCancelada();
+                        $notificador->notificarCancelacion($derivacion, $usuario, 'porque se cerró el legajo');
+                        $canceladas++;
+                    });
+            });
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['general' => 'No se pudo cerrar el legajo.']);
+        }
+
+        $mensaje = "Legajo {$legajo->numero_legajo} cerrado.";
+
+        if ($canceladas > 0) {
+            $mensaje .= $canceladas === 1
+                ? ' Se canceló 1 derivación pendiente.'
+                : " Se cancelaron {$canceladas} derivaciones pendientes.";
+        }
+
+        return back()->with('status', $mensaje);
+    }
+
+    public function reabrir(ReabrirLegajoRequest $request, Legajo $legajo): RedirectResponse
+    {
+        if ($legajo->estaAbierto()) {
+            return back()->withErrors(['general' => 'El legajo ya está abierto.']);
+        }
+
+        try {
+            $legajo->update([
+                'estado' => Legajo::ESTADO_ABIERTO,
+                'fecha_cierre' => null,
+                'motivo_cierre' => null,
+                'cerrado_por' => null,
             ]);
         } catch (Throwable $e) {
             report($e);
 
-            return back()->withErrors(['general' => 'No se pudo cambiar el estado del legajo.']);
+            return back()->withErrors(['general' => 'No se pudo reabrir el legajo.']);
         }
 
-        return back()->with('status', $mensaje);
+        return back()->with('status', "Legajo {$legajo->numero_legajo} reabierto.");
     }
 
     private function filaLegajo(Legajo $legajo, User $usuario): array

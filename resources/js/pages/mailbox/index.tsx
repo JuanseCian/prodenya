@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import { toast } from 'sonner';
 
 import { MessageSendingIndicator } from '@/components/message-sending-indicator';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +36,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useDetalleCorreo } from '@/hooks/use-detalle-correo';
 import legajosRoutes from '@/routes/legajos';
 import mailbox from '@/routes/mailbox';
 
@@ -50,6 +52,9 @@ interface Cuenta {
 }
 
 /** Cuenta que recibió o envió cada mensaje, según su proveedor. */
+/** Espera máxima de "Actualizar" antes de soltar el botón (el servidor sigue en segundo plano). */
+const ESPERA_MAXIMA_SINCRONIZACION_MS = 45_000;
+
 const cuentaDeProveedor: Record<string, CuentaClave> = {
     hostinger: 'institucional',
     google: 'gmail',
@@ -220,7 +225,14 @@ export default function Mailbox({
     );
     const [folder, setFolder] = useState<Folder>(filtros.folder);
     const [mensajeId, setMensajeId] = useState<number | null>(null);
-    const [mensajeDetalle, setMensajeDetalle] = useState<Mensaje | null>(null);
+    const {
+        detalle: mensajeDetalle,
+        error: errorDetalle,
+        cargando: cargandoDetalle,
+        recargar: recargarDetalle,
+    } = useDetalleCorreo<Mensaje>(
+        mensajeId !== null ? mailbox.show.url(mensajeId) : null,
+    );
     const [mensajeSeleccionado, setMensajeSeleccionado] =
         useState<Mensaje | null>(null);
     const [estado, setEstado] = useState('Clasificado');
@@ -320,32 +332,6 @@ export default function Mailbox({
     ]);
 
     useEffect(() => {
-        if (!mensajeId) {
-            return;
-        }
-
-        const controller = new AbortController();
-        fetch(mailbox.show.url(mensajeId), { signal: controller.signal })
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error('No se pudo cargar el correo.');
-                }
-
-                return response.json();
-            })
-            .then((result: { message: Mensaje }) =>
-                setMensajeDetalle(result.message),
-            )
-            .catch((error: Error) => {
-                if (error.name !== 'AbortError') {
-                    setMensajeDetalle(null);
-                }
-            });
-
-        return () => controller.abort();
-    }, [mensajeId]);
-
-    useEffect(() => {
         if (!mensajeSeleccionado || legajoQuery.trim().length < 2) {
             return;
         }
@@ -370,10 +356,6 @@ export default function Mailbox({
     );
 
     const abrirMensaje = (mensaje: Mensaje) => {
-        if (mensaje.id !== mensajeId) {
-            setMensajeDetalle(null);
-        }
-
         setMensajeId(mensaje.id);
 
         if (!mensaje.is_read) {
@@ -436,7 +418,7 @@ export default function Mailbox({
                 preserveScroll: true,
                 onSuccess: () => {
                     setMensajeSeleccionado(null);
-                    setMensajeDetalle(null);
+                    recargarDetalle();
                 },
                 onFinish: () => setGuardandoDerivacion(false),
             },
@@ -449,7 +431,7 @@ export default function Mailbox({
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => setMensajeDetalle(null),
+                onSuccess: () => recargarDetalle(),
             },
         );
     };
@@ -549,11 +531,29 @@ export default function Mailbox({
     };
 
     const sincronizar = () => {
+        let limite = 0;
         setSyncing(true);
         router.post(
             mailbox.sync.url(),
             cuentaActual ? { cuenta: cuentaActual } : {},
-            { preserveScroll: true, onFinish: () => setSyncing(false) },
+            {
+                preserveScroll: true,
+                // Si el servidor de correo no responde, el botón no queda girando: se corta la espera.
+                onCancelToken: ({ cancel }) => {
+                    limite = window.setTimeout(
+                        cancel,
+                        ESPERA_MAXIMA_SINCRONIZACION_MS,
+                    );
+                },
+                onCancel: () =>
+                    toast.warning(
+                        'El servidor de correo tarda en responder. Los correos nuevos van a aparecer solos en unos minutos.',
+                    ),
+                onFinish: () => {
+                    window.clearTimeout(limite);
+                    setSyncing(false);
+                },
+            },
         );
     };
 
@@ -566,7 +566,6 @@ export default function Mailbox({
     };
 
     const detalle = mensajeId ? (mensajeDetalle ?? mensajeLista) : null;
-    const cargandoDetalle = mensajeId !== null && mensajeDetalle === null;
     const previousPage = mensajes.links[0];
     const nextPage = mensajes.links[mensajes.links.length - 1];
 
@@ -1204,6 +1203,21 @@ export default function Mailbox({
                                                 <Check className="size-3.5" />
                                                 Confirmar sugerencia
                                             </Button>
+                                        )}
+                                        {errorDetalle && (
+                                            <span
+                                                className="ml-auto inline-flex items-center gap-2 text-xs font-semibold text-destructive"
+                                                role="alert"
+                                            >
+                                                {errorDetalle}
+                                                <button
+                                                    type="button"
+                                                    onClick={recargarDetalle}
+                                                    className="inline-flex min-h-11 items-center rounded-md px-2 text-primary underline-offset-2 hover:underline sm:min-h-8"
+                                                >
+                                                    Reintentar
+                                                </button>
+                                            </span>
                                         )}
                                         {cargandoDetalle && (
                                             <span

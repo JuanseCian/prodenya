@@ -5,7 +5,9 @@ use App\Models\AuhArchivo;
 use App\Models\Escuela;
 use App\Models\Legajo;
 use App\Models\Persona;
+use App\Models\TipoVinculo;
 use App\Models\User;
+use App\Support\Vinculos;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -775,4 +777,62 @@ test('an unsigned phone acta leaves the signature line and blank lines for a pap
         ->toContain('……………………………')
         ->and(substr_count($vacia, '<w:p>'))->toBeGreaterThan(substr_count($completa, '<w:p>') + 10)
         ->and($completa)->toContain('Relato breve.');
+});
+
+test('the vinculo of an acta is chosen from the tipos_vinculo catalog and only "Otro" is written by hand', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+
+    $this->actingAs($admin)
+        ->get(route('actas.create', 'inicial'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('vinculos', fn ($vinculos) => collect($vinculos)->first() === 'Padre'
+                && collect($vinculos)->last() === 'Otro'
+                && collect($vinculos)->contains('Abuela materna')
+                && collect($vinculos)->count() === 17));
+
+    $this->actingAs($admin)
+        ->post(route('actas.store', 'inicial'), conProfesional(['vinculo' => 'Vecina']))
+        ->assertSessionHasErrors(['vinculo' => 'Elegí un vínculo de la lista.']);
+
+    $this->actingAs($admin)
+        ->post(route('actas.store', 'inicial'), conProfesional(['vinculo' => 'Otro']))
+        ->assertSessionHasErrors(['vinculo_otro' => 'Escribí cuál es el vínculo.']);
+
+    $this->actingAs($admin)
+        ->post(route('actas.store', 'inicial'), conProfesional(['vinculo' => 'Otro', 'vinculo_otro' => 'Madrina']))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)
+        ->post(route('actas.store', 'inicial'), conProfesional(['vinculo' => 'Abuela materna', 'vinculo_otro' => 'sobrante']))
+        ->assertSessionHasNoErrors();
+
+    [$otro, $catalogo] = Acta::query()->oldest('id')->get()->all();
+
+    expect($otro->datos['vinculo'])->toBe('Otro')
+        ->and($otro->datos['vinculo_otro'])->toBe('Madrina')
+        ->and($catalogo->datos['vinculo'])->toBe('Abuela materna')
+        ->and($catalogo->datos['vinculo_otro'])->toBeNull()
+        ->and(documentoDeActa($otro)[0])->toContain('Madrina')
+        ->and(documentoDeActa($catalogo)[0])->toContain('abuela materna');
+});
+
+test('an inactive vinculo is no longer offered nor accepted', function () {
+    $admin = User::factory()->create(['rol_id' => 1]);
+    TipoVinculo::query()->where('nombre', 'Cuñado')->update(['activo' => false]);
+
+    $this->actingAs($admin)
+        ->get(route('actas.create', 'inicial'))
+        ->assertInertia(fn (Assert $page) => $page->where('vinculos', fn ($vinculos) => ! collect($vinculos)->contains('Cuñado')));
+
+    $this->actingAs($admin)
+        ->post(route('actas.store', 'inicial'), conProfesional(['vinculo' => 'Cuñado']))
+        ->assertSessionHasErrors(['vinculo' => 'Elegí un vínculo de la lista.']);
+});
+
+test('the vinculo text reads the hand-written one for "Otro", the catalog in lowercase and keeps older free text', function () {
+    expect(Vinculos::texto(['vinculo' => 'Otro', 'vinculo_otro' => ' Madrina ']))->toBe('Madrina')
+        ->and(Vinculos::texto(['vinculo' => 'Otro']))->toBeNull()
+        ->and(Vinculos::texto(['vinculo' => 'Tía']))->toBe('tía')
+        ->and(Vinculos::texto(['vinculo' => 'referente barrial']))->toBe('referente barrial')
+        ->and(Vinculos::texto([]))->toBeNull();
 });
